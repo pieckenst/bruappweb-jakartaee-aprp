@@ -300,7 +300,7 @@ enyo.kind({
 		if (this.slidingCache.has(inSliding)) return;
 		this.slidingCache.set(inSliding, {
 			flex: inSliding.flex,
-			width: inSliding._enyoAutoFlexExtent && inSliding._enyoAutoFlexExtent.width ? null : inSliding.domStyles.width,
+			width: inSliding._enyoAutoFlexExtent && inSliding._enyoAutoFlexExtent.width && inSliding.domStyles.width === "0px" ? null : inSliding.domStyles.width,
 			peekWidth: inSliding.peekWidth,
 			fixedWidth: inSliding.fixedWidth
 		});
