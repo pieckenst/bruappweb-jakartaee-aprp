@@ -18,14 +18,19 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Restore Enyo 1.0 at the project's pinned revision
-        shell: pwsh
-        run: ./scripts/restore-enyo.ps1
+      - name: Verify the vendored Enyo tree
+        run: |
+          test -f src/main/webapp/enyo/framework/source/dependency-loader.js
+          test -f src/main/webapp/enyo/framework/build/enyo-build.js
       - name: Syntax and integration contract
-        run: node tests/ui/motion-contract.cjs
+        run: |
+          node tests/ui/motion-contract.cjs
+          node tests/ui/vendor-contract.cjs
       - name: Install browser test tooling
         run: |
           npm install --no-save --no-package-lock playwright
           npx playwright install --with-deps chromium
-      - name: Browser fixture (mock server, real Enyo)
-        run: node tests/ui/browser-motion.cjs
+      - name: Browser fixture (source/debug mode)
+        run: ENYO_MODE=source node tests/ui/browser-motion.cjs
+      - name: Browser fixture (shipped bundle)
+        run: ENYO_MODE=build node tests/ui/browser-motion.cjs

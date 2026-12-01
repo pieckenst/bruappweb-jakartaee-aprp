@@ -1,0 +1,29 @@
+# Enyo 1: original framework review and first modernization pass
+
+Based on the vendored main commit aea89f0 and Luna Motion PR #1. The source loader had local diagnostics; keep opt-in diagnostics through trusted launch flag `traceDependencies=true`. No Java routes or database settings changed.
+
+## Findings and changes
+
+| Area | Finding | Change |
+| --- | --- | --- |
+| Bootstrap | Query parameters select boot scripts, iframe parent access can throw, script-name matching misses cache-busting URLs. | Restrict executable boot settings to trusted script launch attributes; tolerate cross-origin embedding; safely escape resource attributes. |
+| Dependency loader | Inline error attributes interpolate paths; HTTPS relative package detection and query suffix handling are incomplete; alias cycles can hang; parent package metadata is not restored. | Safe URL/attribute handling, capture resource errors, bounded alias expansion, HTTPS and suffix support, restored package metadata. |
+| Animation | Old RAF handle doubles as a running flag; stopping inside onAnimate can reschedule; final value and zero duration can be inconsistent. | Separate frame handle and run generation, prefer standard RAF, stop/restart guards, explicit final frame. |
+| Control | Native animations/observers have no lifecycle; unconditional id unregister can delete a newer registration. | animateNode, cancelNodeMotion, observeSize, unobserveSize, cleanup and identity guard. |
+| CustomButton | Disabling or finishing a drag can leave depressed visual state. | Clear transient state; add native keyboard-friendly enyo.MotionButton with busy/disabled semantics. |
+| Popup | Repeated render can attach duplicate transition listeners; child events can hide popup; no transition fallback; deferred opens can complete after closing. | Single listener pair, close timer based on computed duration, cancel deferred callbacks; guard afterOpen and popup counters. |
+| Dispatcher | Popup closing out of order releases another popup's capture. | Optional target-specific release, preserving legacy stack behavior. |
+| SlidingPane | Uses viewport width even when nested; empty view can throw. | Use actual control width with fallback and null guard. |
+| App | TV focus skipped submit buttons; busy status could remain; header/dialog used generic controls. | Native MotionButton, focus filtering, idle reset, core dialog animation. |
+
+## Source / bundle policy
+
+The eight touched source modules are copied as readable sections into their matching existing markers in `framework/build/enyo-build.js`, not a whole-bundle re-minification. This preserves untouched vendor code and makes the diff inspectable. `tests/ui/vendor-contract.cjs` checks exact section parity and syntax. Future changes to these source sections must update the bundle too. The stock vendor build process and every other source module have not been comprehensively audited.
+
+## Verification
+
+Run the browser fixture twice: `ENYO_MODE=source node tests/ui/browser-motion.cjs` and `ENYO_MODE=build node tests/ui/browser-motion.cjs` (PowerShell: set `$env:ENYO_MODE` first). CI tests both real boot paths and the patched primitives in Chromium; mock HTTP fixtures are not real GlassFish/SQL Server. No full original Enyo test suite, legacy Palm hardware, other browsers or real JSF lifecycle validation is implied.
+
+## Further work
+
+Native scroll strategy and legacy gesture arbitration, full keyboard/pointer accessibility of original non-native controls, all Popup edge cases, adaptive nested SlidingPane gestures, and systematic theme assets are follow-up audit areas. Avoid replacing custom scrollers with CSS overflow in existing virtual lists without measuring their event and offset contracts.

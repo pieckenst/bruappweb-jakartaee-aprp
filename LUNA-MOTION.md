@@ -31,3 +31,7 @@ The extension is separate from the vendor source so the old Enyo build can still
 ## Browser smoke test
 
 With Node.js, the restored vendor tree, and Playwright installed (test-only), run `node tests/ui/browser-motion.cjs`. Use `npm install --no-save --no-package-lock playwright` and `npx playwright install chromium` if needed. The test uses actual Enyo 1 and mock HTTP responses; it does not start GlassFish or SQL Server.
+
+## Vendored framework update
+
+The main branch now includes Enyo (aea89f0); the restore script is only for older checkouts. See [ENYO-CORE-AUDIT.md](ENYO-CORE-AUDIT.md) for original source fixes and the two-mode test policy.

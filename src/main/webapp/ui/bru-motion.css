@@ -166,3 +166,10 @@
 .bru-toast.visible{transform:translateY(0) scale(1)}
 .bru-main .lab7-loading{display:flex;align-items:center;justify-content:center;min-height:110px}
 .bru-main .bru-empty,.bru-main .lab7-error,.bru-main .lab6-empty{animation:bru-fade-in var(--bru-normal) ease-out}
+
+/* Native Enyo button primitives and legacy themed button states. */
+.enyo-motion-button,.bru-shell .enyo-custom-button,.bru-dialog .enyo-custom-button{transition:filter var(--bru-fast),transform var(--bru-fast) var(--bru-spring),box-shadow var(--bru-normal);touch-action:manipulation}
+.enyo-motion-button:active,.bru-shell .enyo-button-down,.bru-dialog .enyo-button-down{transform:translateY(1px) scale(.97);filter:brightness(.93)}
+.enyo-motion-button[disabled]{opacity:.56;cursor:default}
+.enyo-motion-button[aria-busy=true]{animation:bru-working 900ms ease-in-out infinite alternate}
+@media(prefers-reduced-motion:reduce){.enyo-motion-button,.enyo-custom-button{animation:none!important;transition:none!important}}

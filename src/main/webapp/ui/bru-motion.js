@@ -124,8 +124,9 @@
         if(!n||!n.open||component.bruClosing)return;
         if(reduced.matches||!n.animate){n.close(value);return;}
         component.bruClosing=true;
-        var a=n.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(9px) scale(.98)'}],{duration:135,easing:'ease-in',fill:'forwards'});
-        a.finished.then(function(){if(n.open)n.close(value);},function(){if(n.open)n.close(value);});
+        var a=component.animateNode([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(9px) scale(.98)'}],{duration:135,easing:'ease-in'});
+        if(!a){n.close(value);return;}
+        a.finished.then(function(){if(n.open&&n.isConnected)n.close(value);},function(){if(n.open)n.close(value);});
     }
     if(window.BruConfirmDialog){
         BruConfirmDialog.prototype.cancelDialog=function(){closeWithMotion(this,'no');};

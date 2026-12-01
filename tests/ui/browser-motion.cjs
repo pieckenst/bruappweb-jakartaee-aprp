@@ -4,7 +4,8 @@ const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),
 const {chromium}=require('playwright');
 const root=path.resolve('src/main/webapp'),read=p=>fs.readFileSync(path.join(root,p),'utf8');
 const scripts=['ui/bru-ui.js','ui/bru-motion.js','app.js','lab6.js','lab7.js','lab8.js'];
-const head='<meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><script>window.enyo={enyoPath:"/enyo/framework/",args:{},isBuild:true};</script><script src="/enyo/framework/build/enyo-build.js"></script><link rel=stylesheet href="/enyo/framework/build/enyo-build.css"><link rel=stylesheet href="/ui/bru-ui.css"><link rel=stylesheet href="/ui/bru-motion.css">'+scripts.map(s=>'<script src="/'+s+'"></script>').join('');
+const mode=process.env.ENYO_MODE||'source';
+const head='<meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><script src="/enyo/framework/enyo.js" launch="'+(mode==='source'?'debug=true':'build=true')+'"></script>';
 const carTable='<table class="lab6-car-table"><thead><tr><th>ID</th><th>Модель</th><th>Цена</th></tr></thead><tbody><tr><td>1</td><td>KIA</td><td class="lab6-price">15000</td></tr></tbody></table>';
 const row='<tr><td>1</td><td>Иванов Иван Иванович</td><td>Отдел информационных технологий</td><td>г. Могилёв, ул. Ленинская, 10</td><td>18,50</td><td><input type="submit" class="bru-danger" value="Удалить"></td></tr>';
 const empTable='<table class="lab8-table"><thead><tr><th>ID</th><th>ФИО</th><th>Отдел</th><th>Адрес</th><th>Оклад</th><th>Действие</th></tr></thead><tbody>'+row+'</tbody></table>';
@@ -35,7 +36,25 @@ const server=http.createServer((req,res)=>{
   const page=await browser.newPage({viewport:{width:1920,height:1080}});
   const errors=[];page.on('pageerror',e=>errors.push(String(e)));
   const base='http://127.0.0.1:'+server.address().port;
-  await page.goto(base+'/lab8.xhtml');await page.locator('.bru-nav-item').last().waitFor();
+  await page.goto(base+'/lab8.xhtml?app=unexpected.js&enyoPath=/bad');await page.locator('.bru-nav-item').last().waitFor();
+  assert.equal(await page.evaluate(()=>!!enyo.isBuild),mode==='build');
+  const core=await page.evaluate(async()=>{
+    const host=document.createElement('div');document.body.appendChild(host);
+    const button=new enyo.MotionButton({content:'Test'});button.renderInto(host);
+    const node=button.hasNode();button.setBusy(true);
+    const disabled=node.disabled&&node.getAttribute('aria-busy')==='true';
+    button.setBusy(false);const enabled=!node.disabled;
+    const animation=button.animateNode([{opacity:0},{opacity:1}],{duration:1000});
+    button.destroy();const canceled=!animation||animation.playState==='idle';host.remove();
+    let steps=0,stops=0,ends=0;
+    const a=new enyo.Animation({duration:1000,onAnimate:function(){steps++;this.stop();},onStop:function(){stops++;},onEnd:function(){ends++;}});
+    a.play();await new Promise(r=>setTimeout(r,80));
+    let zero;
+    new enyo.Animation({duration:0,start:1,end:3,onAnimate:function(v){zero=v;}}).play();
+    const d=enyo.dispatcher, first={},second={};d.capture(first);d.capture(second);d.release(first);const capture=d.captureTarget===second;d.release(second);
+    return {disabled,enabled,canceled,steps,stops,ends,zero,capture};
+  });
+  assert.deepEqual(core,{disabled:true,enabled:true,canceled:true,steps:1,stops:1,ends:0,zero:3,capture:true});
   await page.locator('.bru-header-actions button').last().click();
   await page.locator('[data-record-mode=table]').click();
   await page.waitForTimeout(360);
@@ -72,6 +91,6 @@ const server=http.createServer((req,res)=>{
   await page.goto(base+'/my.htm');await page.locator('.lab6-car-table').first().waitFor();
   assert(await page.locator('.bru-main button').first().evaluate(el=>parseFloat(getComputedStyle(el).transitionDuration)<.01));
   assert.deepEqual(errors,[]);
-  console.log('Enyo browser motion smoke passed (mock backend)');
+  console.log('Enyo browser motion smoke passed (mock backend, '+mode+')');
  }finally{if(browser)await browser.close();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
