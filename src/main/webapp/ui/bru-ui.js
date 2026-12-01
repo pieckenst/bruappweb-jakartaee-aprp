@@ -1,10 +1,10 @@
 /* Shared Enyo 1 components. Native controls inside the content keep JSP/JSF semantics. */
 (function () {
     var pages = [
-        {id:'home', icon:'⌂', name:'Обзор', detail:'Среда выполнения', url:'index.jsp'},
-        {id:'lab6', icon:'06', name:'ЛР № 6', detail:'Spring MVC', url:'my.htm'},
-        {id:'lab7', icon:'07', name:'ЛР № 7', detail:'Hibernate / SQL', url:'lab7.jsp'},
-        {id:'lab8', icon:'08', name:'ЛР № 8', detail:'Jakarta Faces', url:'lab8.xhtml'}
+        {id:'home', iconName:'home', icon:'⌂', name:'Обзор', detail:'Среда выполнения', url:'index.jsp'},
+        {id:'lab6', iconName:'car', icon:'06', name:'ЛР № 6', detail:'Spring MVC', url:'my.htm'},
+        {id:'lab7', iconName:'student', icon:'07', name:'ЛР № 7', detail:'Hibernate / SQL', url:'lab7.jsp'},
+        {id:'lab8', iconName:'employee', icon:'08', name:'ЛР № 8', detail:'Jakarta Faces', url:'lab8.xhtml'}
     ];
     function store(key, value) { try { if (value !== undefined) localStorage.setItem('bru.'+key,value); else return localStorage.getItem('bru.'+key); } catch (_) {} }
     function setting(key, allowed, fallback) { var v=store(key); return allowed.indexOf(v)>=0?v:fallback; }

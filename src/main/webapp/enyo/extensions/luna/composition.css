@@ -56,3 +56,14 @@
 .luna-list-text,.luna-toast-message,.luna-dashboard-fact dd{word-break:normal;overflow-wrap:break-word;text-wrap:pretty}
 .luna-panel-labels,.luna-panel-detail,.luna-empty-detail,.luna-search-result,.luna-workspace-card{word-break:normal;overflow-wrap:break-word;text-wrap:pretty}
 :root[data-bru-layout=tv] :is(.luna-command-menu,.luna-toolbar-command) .luna-icon{width:24px;height:24px}
+
+/* Optical size hierarchy, following SystemUI and Just Type's distinct icon roles. */
+.luna-empty-symbol .luna-icon,.luna-empty-inline .luna-icon{opacity:1;color:var(--luna-icon-muted)}
+.luna-toast-symbol{display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;border-radius:8px;color:var(--luna-icon-muted);background:linear-gradient(#151b2255,#ffffff16);box-shadow:inset 0 1px 3px #0005,0 1px 0 #ffffff20}
+.luna-toast[data-severity=success] .luna-toast-symbol{color:var(--luna-success)}
+.luna-toast[data-severity=warning] .luna-toast-symbol{color:var(--luna-warning)}
+.luna-toast[data-severity=error] .luna-toast-symbol{color:var(--luna-danger)}
+.luna-toast-dismiss .luna-icon{width:18px;height:18px}
+.luna-workspace-card .bru-emblem>.luna-icon{width:65%;height:65%;filter:drop-shadow(0 1px 0 #0005)}
+.luna-toast-message{line-height:1.45}
+@media(max-width:420px){.luna-toast{gap:7px}.luna-toast-symbol{flex-basis:30px;width:30px;height:30px}.luna-toast-symbol .luna-icon{width:19px;height:19px}}

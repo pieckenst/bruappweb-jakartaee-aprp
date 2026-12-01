@@ -44,7 +44,7 @@
 .luna-enhanced .enyo-checkbox[data-luna-state=disabled]{opacity:1}
 :root[data-luna-rendering=vector] .enyo-checkbox[data-luna-state=disabled]{opacity:.5}
 
-/* Surface-local foregrounds: white graphite chrome is not the light page theme.
+/* Surface-local foregrounds: light glyphs on graphite chrome is not the light page theme.
    Raised control glyphs follow their own text, not the document accent. */
 :root{--luna-icon-muted:#505d69;--luna-font-family:"Prelude","Segoe UI",Roboto,Arial,sans-serif}
 :root[data-bru-theme=dark]{--luna-icon-muted:#c5d0dc}

@@ -17,3 +17,10 @@
 /* Search remains a usable field rather than shrinking between two commands. */
 .bru-actions>.luna-search{flex:1 1 210px;min-width:min(100%,210px)}
 @media(max-width:700px){.bru-actions>.luna-search{flex:1 1 100%;min-width:0}.bru-actions>.luna-search~button{flex:1 1 auto}.bru-brand-title{font-size:14px;line-height:1.18}.bru-brand-sub{font-size:10px}.bru-header-actions{max-width:48%}.bru-actionbar-commands{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.bru-actionbar-commands button{min-width:0;padding:7px;line-height:1.25;overflow-wrap:break-word;text-wrap:pretty}.bru-footer-tech{max-width:40%;text-wrap:pretty}.bru-footer .bru-live-status{text-align:right}.bru-main .bru-hero p{text-wrap:pretty;overflow-wrap:break-word}}
+
+/* Small chrome never consumes the brand's wrapping space. */
+.bru-header-actions [data-bru-app-menu],.bru-footer [data-bru-notifications]{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.bru-footer [data-bru-notifications] .luna-icon{width:16px;height:16px}
+.bru-actionbar-commands button .luna-command-label{min-width:0}
+@media(max-width:700px){.bru-header-actions [data-bru-app-menu]{flex:0 0 34px;width:34px;padding:4px;min-height:34px}.bru-app-menu-label{display:none}.bru-header-actions [data-bru-app-menu] .luna-icon{width:20px;height:20px}}
+@media(max-width:380px){.bru-footer [data-bru-notifications]{flex:0 0 32px;width:32px}.bru-notification-label{display:none}}

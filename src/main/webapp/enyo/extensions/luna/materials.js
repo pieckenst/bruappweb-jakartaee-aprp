@@ -2,6 +2,10 @@
 (function(){
  var M=enyo.LunaMotion,T=enyo.LunaTheme,root=document.documentElement;
  var paths={
+  car:"M3 16v-5l3-6h12l3 6v5H3zM3 11h18M5 16v3h3v-3M16 16v3h3v-3M6 13h2M16 13h2",
+  student:"M2 8l10-5 10 5-10 5zM6 10v6c3 3 9 3 12 0v-6M21 9v7",
+  employee:"M4 5h16v15H4zM9 5V3h6v2M12 9a2 2 0 1 0 0 4a2 2 0 0 0 0-4M8 17c0-4 8-4 8 0",
+  error:"M12 2a10 10 0 1 0 0 20a10 10 0 0 0 0-20M8 8l8 8M16 8l-8 8",
   home:"M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10",
   filter:"M3 5h18l-7 8v6l-4 2v-8z",
   reset:"M4 10a8 8 0 1 1 1 7M4 4v6h6",

@@ -3,11 +3,11 @@
     var M=enyo.LunaMotion;
     function btn(label,cls,fn){var b=document.createElement("button");b.type="button";b.className=cls;b.textContent=label;b.onclick=fn;return b;}
     enyo.kind({name:"enyo.LunaToast",kind:"enyo.LunaBoundControl",className:"luna-toast luna-surface",published:{message:"",severity:"success",actionLabel:""},events:{onDismiss:"",onAction:""},
-        components:[{name:"message",className:"luna-toast-message"},{name:"actions",className:"luna-toast-actions"}],
+        components:[{name:"symbol",className:"luna-toast-symbol",domAttributes:{"aria-hidden":"true"}},{name:"message",className:"luna-toast-message"},{name:"actions",className:"luna-toast-actions"}],
         create:function(){this.inherited(arguments);this.addClass("luna-toast");this.addClass("luna-surface");this.setAttribute("data-surface","graphite");},
         rendered:function(){this.inherited(arguments);this.syncToast();},
         messageChanged:function(){this.syncToast();},severityChanged:function(){this.syncToast();},actionLabelChanged:function(){this.syncToast();},
-        syncToast:function(){var n=this.hasNode();if(!n)return;var self=this,a=this.$.actions.hasNode();n.dataset.severity=this.severity;n.setAttribute("role",this.severity==="error"?"alert":"status");this.$.message.setContent(String(this.message||""));a.replaceChildren();if(this.actionLabel)a.appendChild(btn(this.actionLabel,"luna-toast-action",function(){self.doAction();}));var dismiss=btn("×","luna-toast-dismiss",function(){self.doDismiss();});dismiss.setAttribute("aria-label","Закрыть уведомление");a.appendChild(dismiss);}
+        syncToast:function(){var n=this.hasNode();if(!n)return;var self=this,a=this.$.actions.hasNode();n.dataset.severity=this.severity;var symbol=this.$.symbol.hasNode();if(symbol&&enyo.LunaIcons){var glyph={success:"check",error:"error",warning:"warning",info:"info"}[this.severity]||"info";symbol.replaceChildren(enyo.LunaIcons.create(glyph));}n.setAttribute("role",this.severity==="error"?"alert":"status");this.$.message.setContent(String(this.message||""));a.replaceChildren();if(this.actionLabel)a.appendChild(btn(this.actionLabel,"luna-toast-action",function(){self.doAction();}));var dismiss=btn("×","luna-toast-dismiss",function(){self.doDismiss();});dismiss.setAttribute("aria-label","Закрыть уведомление");if(enyo.LunaIcons)dismiss.replaceChildren(enyo.LunaIcons.create("close"));a.appendChild(dismiss);}
     });
     var queue=[],active=new Map(),host=null,serial=0;
     function root(){if(host&&host.isConnected)return host;host=document.createElement("div");host.className="luna-toast-stack";host.setAttribute("aria-label","Уведомления");document.body.appendChild(host);return host;}
