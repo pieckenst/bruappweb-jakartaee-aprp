@@ -37,6 +37,7 @@ jobs:
         run: |
           node tests/ui/motion-contract.cjs
           node tests/ui/vendor-contract.cjs
+          node tests/ui/luna-contract.cjs
       - name: Install browser test tooling
         run: |
           npm install --no-save --no-package-lock playwright
@@ -45,3 +46,8 @@ jobs:
         run: ENYO_MODE=source node tests/ui/browser-motion.cjs
       - name: Browser fixture (shipped bundle)
         run: ENYO_MODE=build node tests/ui/browser-motion.cjs
+
+      - name: Luna component showcase (source and bundle)
+        run: |
+          ENYO_MODE=source node tests/ui/browser-luna.cjs
+          ENYO_MODE=build node tests/ui/browser-luna.cjs

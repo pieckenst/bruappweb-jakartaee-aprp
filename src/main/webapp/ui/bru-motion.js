@@ -4,6 +4,7 @@
     'use strict';
     var ui=window.BruUI, root=document.documentElement;
     if(!ui||!window.enyo)return;
+    var sharedMotion=enyo.LunaMotion;
     var reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
     var observed=new Set(), widths=new WeakMap(), seenRows=new WeakSet(), animations=new WeakMap();
     var observer, installed=false, initial=true, transitioning=false, navTimer, navTimeout, navHost, navOverlay, working, scrollFrame=0;
@@ -33,7 +34,7 @@
             var t=finalPositions.get(n);if(!t||!t.width||!t.height)return;
             var dx=r.left-t.left,dy=r.top-t.top;
             if(Math.abs(dx)+Math.abs(dy)>2){
-                animate(n,[{transform:'translate('+dx+'px,'+dy+'px)',opacity:.78},{transform:'translate(0,0)',opacity:1}],{duration:280,easing:'cubic-bezier(.22,.75,.22,1)'});
+                animate(n,[{transform:'translate('+dx+'px,'+dy+'px)',opacity:.78},{transform:'translate(0,0)',opacity:1}],{duration:280,easing:sharedMotion?sharedMotion.easing.standard:'cubic-bezier(.22,.75,.22,1)'});
             }else if(Math.abs(r.width-t.width)>12||Math.abs(r.height-t.height)>12){
                 animate(n,[{opacity:.72},{opacity:1}],{duration:210,easing:'ease-out'});
             }

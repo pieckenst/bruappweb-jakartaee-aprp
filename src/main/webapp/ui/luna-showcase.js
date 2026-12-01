@@ -1,0 +1,38 @@
+/* Live component bench, no mocked visual controls or backend writes. */
+enyo.kind({name:"LunaShowcase",kind:"Control",className:"luna-demo",
+    components:[
+        {nodeTag:"a",content:"← Лабораторный практикум",domAttributes:{href:"index.jsp"}},
+        {nodeTag:"h1",content:"Enyo · компоненты и движение"},
+        {content:"Heritage / Onyx · webOS, Smartisan и ColorOS"},
+        {className:"luna-demo-row",components:[
+            {kind:"enyo.MotionButton",content:"Сменить тему",onclick:"theme"},
+            {kind:"enyo.MotionButton",content:"Узкая компоновка",onclick:"narrow"},
+            {kind:"enyo.MotionButton",content:"Широкая компоновка",onclick:"wide"}
+        ]},
+        {name:"grid",className:"luna-demo-grid",components:[
+            {kind:"enyo.LunaSurface",className:"luna-demo-card",components:[{nodeTag:"h2",content:"Механические контролы"},
+                {className:"luna-demo-row",components:[{kind:"enyo.LunaSwitch",name:"switcher",label:"Тестовый переключатель",onChange:"changed"},{content:"Перетяните ползунок или нажмите"}]},
+                {kind:"enyo.LunaProgressText",name:"progress",value:38,label:"Готовность"},
+                {className:"luna-demo-row",components:[{kind:"enyo.MotionButton",content:"− 10%",onclick:"minus"},{kind:"enyo.MotionButton",content:"+ 10%",onclick:"plus"}]}
+            ]},
+            {kind:"enyo.LunaSurface",className:"luna-demo-card",surface:"graphite",components:[{nodeTag:"h2",content:"Плавающие поверхности"},
+                {kind:"enyo.MotionButton",name:"menuButton",content:"Команды",domAttributes:{type:"button","aria-haspopup":"dialog","aria-expanded":"false"},onclick:"menu"},
+                {kind:"enyo.LunaCommandMenu",name:"commands",commands:[{id:"open",label:"Открыть"},{id:"edit",label:"Редактировать"},{id:"delete",label:"Удалить (демонстрация)",danger:true},{id:"disabled",label:"Недоступно",disabled:true}],onCommand:"command"},
+                {content:"Графитовая поверхность остаётся тёмной в светлой теме."}
+            ]},
+            {kind:"enyo.LunaSurface",className:"luna-demo-card",surface:"inset",components:[{nodeTag:"h2",content:"Барабанный селектор"},
+                {kind:"enyo.LunaWheelPicker",name:"wheel",items:["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"],index:2,label:"Месяц",onChange:"wheelChanged"}]},
+            {kind:"enyo.LunaSurface",className:"luna-demo-card",components:[{nodeTag:"h2",content:"Строки и действия"},
+                {kind:"enyo.LunaSwipeItem",label:"Сотрудник · пример",actionLabel:"Архив",onAction:"action"},
+                {content:"Сдвиг влево или кнопка с многоточием открывают действие."}]},
+            {kind:"enyo.LunaSurface",className:"luna-demo-card",components:[{nodeTag:"h2",content:"Индикаторы загрузки"},
+                {className:"luna-demo-row",components:[{kind:"enyo.LunaSpinner",variant:"classic",label:"Классический"},{kind:"enyo.LunaSpinner",variant:"arc",label:"Дуга"},{kind:"enyo.LunaSpinner",variant:"orbit",label:"Орбита"},{kind:"enyo.LunaSpinner",variant:"cycle",label:"Составной"}]}]}
+        ]},
+        {name:"status",className:"luna-demo-status",domAttributes:{role:"status","aria-live":"polite"},content:"Готово"}
+    ],
+    rendered:function(){this.inherited(arguments);this.removeClass("enyo-fit");},
+    theme:function(){BruUI.toggleTheme();},narrow:function(){this.$.grid.applyStyle("max-width","360px");},wide:function(){this.$.grid.applyStyle("max-width",null);},
+    changed:function(sender,value){this.$.status.setContent(value?"Включено":"Выключено");},minus:function(){this.$.progress.setValue(Math.max(0,this.$.progress.value-10));},plus:function(){this.$.progress.setValue(Math.min(100,this.$.progress.value+10));},
+    menu:function(){this.$.commands.openFor(this.$.menuButton.hasNode());},command:function(sender,id){this.$.status.setContent("Команда: "+id);},
+    wheelChanged:function(sender,event){this.$.status.setContent("Месяц: "+event.value);},action:function(){this.$.status.setContent("Демонстрационное действие выполнено. Данные не изменены.");}
+});
