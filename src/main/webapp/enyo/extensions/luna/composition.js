@@ -18,9 +18,9 @@
  M.cancelCommands=function(host){if(!host)return;commandRuns.delete(host);Array.from(host.children).forEach(function(n){M.cancel(n);n.inert=false;});host.removeAttribute("aria-busy");};
  enyo.kind({name:"enyo.LunaComponentSwap",kind:"Control",className:"luna-component-swap",published:{selected:0},events:{onSwap:""},
   rendered:function(){this.inherited(arguments);this._applySwap(false);},selectedChanged:function(){this._applySwap(true);},
-  _applySwap:function(animate){var pages=this.getControls(),index=M.clamp(Math.floor(Number(this.selected)||0),0,Math.max(0,pages.length-1)),old=pages[this._shown],next=pages[index],self=this,token=this._swapToken=(this._swapToken||0)+1;this.selected=index;this._shown=index;
+  _applySwap:function(animate){var pages=this.getControls(),index=M.clamp(Math.floor(Number(this.selected)||0),0,Math.max(0,pages.length-1)),old=pages[this._shown],next=pages[index],self=this,token=this._swapToken=(this._swapToken||0)+1;this.selected=index;
    if(!next)return;pages.forEach(function(p){var n=p.hasNode();if(n){M.cancel(n);Array.from(n.querySelectorAll("[data-luna-part]")).forEach(M.cancel);n.inert=p!==next;}});
-   function enter(){if(self.destroyed||token!==self._swapToken)return;pages.forEach(function(p){p.setShowing(p===next);});var n=next.hasNode();if(n){n.inert=false;var parts=Array.from(n.querySelectorAll("[data-luna-part]"));if(animate)M.stagger(parts.length?parts:[n],[{opacity:0,transform:"translateY(10px)"},{opacity:1,transform:"none"}],{duration:200,easing:M.easing.standard});}if(animate)self.doSwap(index);}
+   function enter(){if(self.destroyed||token!==self._swapToken)return;self._shown=index;pages.forEach(function(p){p.setShowing(p===next);});var n=next.hasNode();if(n){n.inert=false;var parts=Array.from(n.querySelectorAll("[data-luna-part]"));if(animate)M.stagger(parts.length?parts:[n],[{opacity:0,transform:"translateY(10px)"},{opacity:1,transform:"none"}],{duration:200,easing:M.easing.standard});}if(animate)self.doSwap(index);}
    if(!animate||!old||old===next||M.reduced()||!old.hasNode()){enter();return;}
    var out=old.hasNode(),parts=Array.from(out.querySelectorAll("[data-luna-part]"));waitAnimations((parts.length?parts:[out]).map(function(n){return M.animate(n,[sample(n),{opacity:0,transform:"translateY(-8px)"}],{duration:300,easing:M.easing.standard,fill:"both"});}),enter);
   },
