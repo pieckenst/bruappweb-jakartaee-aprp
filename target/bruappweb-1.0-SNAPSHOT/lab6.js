@@ -53,191 +53,26 @@ function lab6RenderCars(list) {
 }
 
 enyo.kind({
-    name: "Lab6CarApp",
-    kind: "VFlexBox",
-    flex: 1,
-
-    components: [
-        {
-            kind: "PageHeader",
-            components: [
-                {
-                    content: "Лабораторная работа №6",
-                    flex: 1
-                },
-                {
-                    kind: "Button",
-                    caption: "Главная",
-                    onclick: "goHome"
-                }
-            ]
-        },
-
-        {
-            name: "content",
-            flex: 1,
-            className: "lab6-scroll-area",
-            allowHtml: true
-        },
-
-        {
-            kind: "Toolbar",
-            components: [
-                {
-                    content: "Технология Model-View-Controller"
-                },
-                {
-                    kind: "Spacer"
-                },
-                {
-                    content: "bruappweb"
-                }
-            ]
-        }
-    ],
-
+    name: "Lab6CarApp", kind: "BruShell", page: "lab6", technology: "Spring MVC · JSP · Enyo",
     rendered: function() {
         this.inherited(arguments);
         if (this.lab6Initialized) return;
         this.lab6Initialized = true;
         this.renderPage();
     },
-
     renderPage: function() {
-        var html =
-            '<div class="lab6-page">' +
-
-                '<div class="lab6-heading">' +
-                    '<div class="lab6-title">' +
-                        'Технология Model-View-Controller' +
-                    '</div>' +
-                    '<div class="lab6-subtitle">' +
-                        'Серверная модель Java — Spring MVC — JSP / Enyo' +
-                    '</div>' +
-                '</div>' +
-
-                '<div class="lab6-section">' +
-                    '<div class="lab6-section-title">' +
-                        'Список автомобилей' +
-                    '</div>' +
-
-                    '<div id="lab6-car-list">' +
-                        document.getElementById("lab6-initial-cars").innerHTML +
-                    '</div>' +
-                '</div>' +
-
-                '<div class="lab6-section">' +
-                    '<div class="lab6-section-title">' +
-                        'Поиск цены по модели' +
-                    '</div>' +
-
-                    '<div class="lab6-form">' +
-                        '<input ' +
-                            'id="lab6-model-search" ' +
-                            'class="lab6-input" ' +
-                            'type="text" ' +
-                            'placeholder="Введите модель">' +
-
-                        '<button ' +
-                            'id="lab6-find-button" ' +
-                            'class="lab6-button" ' +
-                            'type="button">' +
-                            'Найти' +
-                        '</button>' +
-                    '</div>' +
-
-                    '<div ' +
-                        'id="lab6-search-result" ' +
-                        'class="lab6-result">' +
-                        'Введите модель и нажмите «Найти».' +
-                    '</div>' +
-                '</div>' +
-
-                '<div class="lab6-section">' +
-                    '<div class="lab6-section-title">' +
-                        'Добавление автомобиля' +
-                    '</div>' +
-
-                    '<div class="lab6-form">' +
-                        '<input ' +
-                            'id="lab6-new-model" ' +
-                            'class="lab6-input lab6-model-input" ' +
-                            'type="text" ' +
-                            'placeholder="Модель">' +
-
-                        '<input ' +
-                            'id="lab6-new-price" ' +
-                            'class="lab6-input lab6-price-input" ' +
-                            'type="number" ' +
-                            'min="1" ' +
-                            'placeholder="Цена">' +
-
-                        '<button ' +
-                            'id="lab6-add-button" ' +
-                            'class="lab6-button" ' +
-                            'type="button">' +
-                            'Добавить' +
-                        '</button>' +
-                    '</div>' +
-                '</div>' +
-
-                '<div class="lab6-section">' +
-                    '<div class="lab6-section-title">' +
-                        'Автомобили не дороже указанной цены' +
-                    '</div>' +
-
-                    '<div class="lab6-form">' +
-                        '<input ' +
-                            'id="lab6-max-price" ' +
-                            'class="lab6-input" ' +
-                            'type="number" ' +
-                            'min="0" ' +
-                            'placeholder="Максимальная цена">' +
-
-                        '<button ' +
-                            'id="lab6-filter-button" ' +
-                            'class="lab6-button" ' +
-                            'type="button">' +
-                            'Фильтровать' +
-                        '</button>' +
-                    '</div>' +
-
-                    '<div id="lab6-filter-result">' +
-                        document.getElementById("lab6-initial-cars").innerHTML +
-                    '</div>' +
-                '</div>' +
-
-                '<div class="lab6-section lab6-theory">' +
-                    '<div class="lab6-section-title">' +
-                        'Краткое теоретическое содержание' +
-                    '</div>' +
-
-                    '<p>' +
-                        '<b>Model</b> представляет данные приложения. ' +
-                        'В данной работе моделью является автомобиль ' +
-                        'с идентификатором, моделью и ценой. Данные хранятся в Java-классе CarManager на сервере.' +
-                    '</p>' +
-
-                    '<p>' +
-                        '<b>View</b> представляет пользовательский интерфейс, ' +
-                        'через который отображаются данные и вводятся параметры поиска.' +
-                    '</p>' +
-
-                    '<p>' +
-                        '<b>Controller</b> обрабатывает действия пользователя ' +
-                        'и связывает модель с представлением. MyController обрабатывает HTTP-запросы через Spring MVC.' +
-                    '</p>' +
-                '</div>' +
-
-            '</div>';
-
-        this.$.content.setContent(html);
-
+        var initial = document.getElementById("lab6-initial-cars").innerHTML;
+        var field = function(id,label,type,extra){return '<div class="bru-field"><label for="'+id+'">'+label+'</label><input id="'+id+'" type="'+type+'" '+(extra||'')+'></div>';};
+        var btn = function(id,label,cls){return '<button type="button" id="'+id+'" class="'+(cls||'')+'">'+label+'</button>';};
+        var list = BruUI.panel('Каталог автомобилей', '<div class="bru-record-tools"><span class="bru-count">Записей: <strong data-count-target="lab6-car-list">0</strong></span>'+BruUI.recordSwitcher()+'</div><div id="lab6-car-list">'+initial+'</div>');
+        var filtered = BruUI.panel('Результаты фильтрации', '<div class="bru-record-tools"><span class="bru-count">Найдено: <strong data-count-target="lab6-filter-result">0</strong></span><button type="button" id="lab6-reset-filter">Сбросить</button></div><div id="lab6-filter-result">'+initial+'</div>');
+        var find = BruUI.panel('Поиск цены по модели',field('lab6-model-search','Модель','text','placeholder="Например, KIA"')+btn('lab6-find-button','Найти','bru-primary')+'<div id="lab6-search-result" class="bru-result" role="status" style="margin-top:12px">Введите модель автомобиля.</div>');
+        var add = BruUI.panel('Добавление автомобиля',field('lab6-new-model','Модель','text','maxlength="200"')+field('lab6-new-price','Цена','number','min="1" step="1"')+btn('lab6-add-button','Добавить автомобиль','bru-positive'));
+        var filter = BruUI.panel('Фильтр по цене',field('lab6-max-price','Максимальная цена','number','min="0" step="1"')+btn('lab6-filter-button','Применить фильтр','bru-primary'));
+        this.$.content.setContent('<div>'+BruUI.hero('06','Каталог автомобилей','Model · View · Controller — операции выполняются на Java-сервере')+'<div class="bru-workspace"><div class="bru-stack">'+list+filtered+'</div><div class="bru-stack bru-tools">'+find+add+filter+'</div></div>'+BruUI.theory('<p><b>Model:</b> Car и CarManager хранят модель и состояние на сервере.</p><p><b>View:</b> JSP / JSTL выводят начальное представление, Enyo обновляет интерфейс.</p><p><b>Controller:</b> MyController обрабатывает запросы Spring MVC и возвращает данные.</p>')+'</div>');
         this.bindEvents();
-        var cells = this.$.content.hasNode().querySelectorAll(".lab6-price");
-        for (var i = 0; i < cells.length; i++) {
-            cells[i].textContent = lab6FormatPrice(cells[i].textContent.trim());
-        }
+        this.$.content.hasNode().querySelectorAll('.lab6-price').forEach(function(cell){cell.textContent=lab6FormatPrice(cell.textContent.trim());});
+        BruUI.mount();
     },
 
     bindEvents: function() {
@@ -245,6 +80,8 @@ enyo.kind({
         document.getElementById("lab6-find-button").onclick = function() { self.findPrice(); };
         document.getElementById("lab6-add-button").onclick = function() { self.addCar(); };
         document.getElementById("lab6-filter-button").onclick = function() { self.filterCars(); };
+        document.getElementById("lab6-reset-filter").onclick = function() { self.resetFilter(); };
+        [["lab6-new-model","addCar"],["lab6-new-price","addCar"],["lab6-max-price","filterCars"]].forEach(function(pair){document.getElementById(pair[0]).onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();self[pair[1]]();}};});
         document.getElementById("lab6-model-search").onkeydown = function(event) {
             if (event.key === "Enter" || event.keyCode === 13) self.findPrice();
         };
@@ -252,8 +89,9 @@ enyo.kind({
 
     setBusy: function(busy) {
         this.lab6Busy = busy;
-        ["lab6-find-button", "lab6-add-button", "lab6-filter-button"].forEach(function(id) {
-            document.getElementById(id).disabled = busy;
+        if (typeof BruUI !== "undefined") BruUI.busy(busy);
+        ["lab6-find-button", "lab6-add-button", "lab6-filter-button", "lab6-reset-filter"].forEach(function(id) {
+            var el = document.getElementById(id); if (el) el.disabled = busy;
         });
     },
 
@@ -272,13 +110,14 @@ enyo.kind({
         var result = document.getElementById("lab6-search-result");
         if (!model) { result.textContent = "Введите модель автомобиля."; return; }
         this.setBusy(true);
-        result.textContent = "Поиск...";
+        result.innerHTML = '<span class="bru-spinner"></span>Поиск…';
         try {
             var car = await this.request("lab6/search.htm?" + new URLSearchParams({model: model}));
             result.innerHTML = "Цена автомобиля <b>" + lab6EscapeHtml(car.model) +
                 "</b>: <b>" + lab6FormatPrice(car.price) + "</b>";
+            this.message("Автомобиль найден.");
         } catch (error) {
-            result.textContent = error.message;
+            result.textContent = error.message; this.message(error.message,"error");
         } finally { this.setBusy(false); }
     },
 
@@ -288,9 +127,9 @@ enyo.kind({
         var priceInput = document.getElementById("lab6-new-price");
         var model = modelInput.value.trim();
         var price = Number(priceInput.value);
-        if (!model) { window.alert("Введите модель автомобиля."); return; }
+        if (!model) { this.message("Введите модель автомобиля.","error"); return; }
         if (!priceInput.value.trim() || !Number.isSafeInteger(price) || price <= 0) {
-            window.alert("Введите корректную целую цену."); return;
+            this.message("Введите корректную целую цену.","error"); return;
         }
         this.setBusy(true);
         try {
@@ -304,7 +143,8 @@ enyo.kind({
             document.getElementById("lab6-max-price").value = "";
             modelInput.value = "";
             priceInput.value = "";
-        } catch (error) { window.alert(error.message); }
+            this.message("Автомобиль добавлен.");
+        } catch (error) { this.message(error.message,"error"); }
         finally { this.setBusy(false); }
     },
 
@@ -314,16 +154,26 @@ enyo.kind({
         var result = document.getElementById("lab6-filter-result");
         var price = Number(input.value);
         if (!input.value.trim() || !Number.isSafeInteger(price) || price < 0) {
-            window.alert("Введите корректную максимальную цену."); return;
+            this.message("Введите корректную максимальную цену.","error"); return;
         }
         this.setBusy(true);
         try {
             var list = await this.request("lab6/filter.htm?" + new URLSearchParams({maxPrice: String(price)}));
             result.innerHTML = lab6RenderCars(list);
-        } catch (error) { window.alert(error.message); }
+            this.message("Найдено автомобилей: " + list.length);
+        } catch (error) { this.message(error.message,"error"); }
         finally { this.setBusy(false); }
     },
 
+    message: function(message, type) {
+        if (typeof BruUI !== "undefined") BruUI.notify(message,type); else if(type==="error") window.alert(message);
+    },
+    resetFilter: async function() {
+        if(this.lab6Busy)return;
+        this.setBusy(true);
+        try {var list=await this.request("lab6/cars.htm");document.getElementById("lab6-filter-result").innerHTML=lab6RenderCars(list);document.getElementById("lab6-max-price").value="";this.message("Фильтр сброшен.");}
+        catch(error){this.message(error.message,"error");}finally{this.setBusy(false);}
+    },
     goHome: function() {
         window.location.href = lab6Base() + "index.jsp";
     }
