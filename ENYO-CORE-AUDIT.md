@@ -48,3 +48,6 @@ Range math, endpoint snapping, empty ranges, progress re-targeting and accessibl
 ## Fourth pass: original button controls, themes and containers
 
 Checkbox and radio keyboard semantics, checked/disabled attributes, explicit zero radio values and roving radio focus; spinner start/stop persistence, toolbar deferred callback cleanup, Carousel visibility/zero-origin handling, VirtualList hidden resize guard, SlidingView transform and form gesture guards. Shared vendor CSS for interaction and reduced motion without replacing Heritage/Onyx assets. Browser regression covers checkbox/radio input and spinner state. Broader gesture and virtual-list performance benchmarking remain outside the scope of these focused fixes.
+
+## Review follow-up II
+The vendor recovery command now exports the patched HEAD tree, not the unmodified upstream revision. CI checks the recovery in a disposable worktree. Drawer keeps the destination state in domStyles during motion so rerendering is safe. Re-entrant Animator.play explicitly gives the newest call precedence and returns the active animation; destroying an animator cannot start a new one via onStop. Dialog exit does not retain a transparent fill state.

@@ -6,6 +6,7 @@ on:
       - 'tests/ui/**'
       - '.github/workflows/enyo-motion.yml'
       - 'scripts/restore-enyo.ps1'
+      - 'pom.xml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,6 +23,16 @@ jobs:
         run: |
           test -f src/main/webapp/enyo/framework/source/dependency-loader.js
           test -f src/main/webapp/enyo/framework/build/enyo-build.js
+      - name: Restore patched vendor in a scratch worktree
+        shell: bash
+        run: |
+          scratch="$(mktemp -d)"
+          trap 'git worktree remove --force "$scratch" || true; rmdir "$scratch" 2>/dev/null || true' EXIT
+          git worktree add --detach "$scratch" HEAD
+          rm -rf "$scratch/src/main/webapp/enyo"
+          pwsh -NoProfile -File "$scratch/scripts/restore-enyo.ps1"
+          git -C "$scratch" -c core.fileMode=false diff --exit-code -- src/main/webapp/enyo
+          test ! -e "$scratch/src/main/webapp/enyo/.git"
       - name: Syntax and integration contract
         run: |
           node tests/ui/motion-contract.cjs

@@ -13,6 +13,7 @@ enyo.kind({
 		this._animate = enyo.bind(this, "animate");
 	},
 	play: function() {
+		// A newer re-entrant play() from onStop takes precedence over this call.
 		if(this.animating){this.stop();if(this.animating)return this;}
 		this.easingFunc=this.easingFunc||enyo.easing.linear;
 		this.repeated=0;
@@ -93,14 +94,16 @@ enyo.kind({
 	},
 	//* @protected
 	destroy: function() {
-		this.stop();
+		this._destroying=true;this.stop();
 		this.inherited(arguments);
 	},
 	//* @public
 	//* Run animation function, interating from `inStart` to `inEnd` over the animation duration
 	play: function(inStart, inEnd) {
+		if(this.destroyed||this._destroying)return;
 		this.stop();
-		if(this._animation)return;
+		// onStop may call play() itself: the latest request wins.
+		if(this._animation)return this._animation;
 		this._animation = new enyo.Animation({
 			duration: this.duration,
 			repeat: this.repeat,
@@ -114,7 +117,8 @@ enyo.kind({
 			onStop: enyo.bind(this, "doStop"),
 			onEnd: enyo.bind(this, "doEnd")
 		});
-		this._animation.play();
+		var animation=this._animation;
+		animation.play();return animation;
 	},
 	//* Stop the animation
 	stop: function() {

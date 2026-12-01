@@ -1,37 +1,43 @@
-# Restore an exported pinned upstream tree only for older checkouts without vendored Enyo.
+# Restore the *patched* Enyo tree from this checkout's HEAD, not upstream Enyo.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$vendor = Join-Path $root 'src/main/webapp/enyo'
-$entry = Join-Path $vendor 'framework/enyo.js'
-$bundle = Join-Path $vendor 'framework/build/enyo-build.js'
-$revision = 'a34a6e0b90d4c4dee56b5bcacd0e93010a9acba8'
+$relative = 'src/main/webapp/enyo'
+$vendor = Join-Path $root $relative
+function Assert-EnyoTree([string]$tree) {
+    $entry = Join-Path $tree 'framework/enyo.js'
+    $bundle = Join-Path $tree 'framework/build/enyo-build.js'
+    $button = Join-Path $tree 'framework/source/base/controls/CustomButton.js'
+    $control = Join-Path $tree 'framework/source/dom/Control.js'
+    foreach ($file in @($entry, $bundle, $button, $control)) {
+        if (!(Test-Path -LiteralPath $file -PathType Leaf)) { throw "Enyo tree incomplete: $file" }
+    }
+    if (!(Select-String -LiteralPath $button -SimpleMatch 'enyo.MotionButton' -Quiet) -or
+        !(Select-String -LiteralPath $control -SimpleMatch 'animateNode' -Quiet) -or
+        !(Select-String -LiteralPath $bundle -SimpleMatch 'enyo.MotionButton' -Quiet)) {
+        throw 'Enyo tree is missing the project patches. Inspect it before restoring.'
+    }
+    if (Test-Path -LiteralPath (Join-Path $tree '.git')) {
+        throw 'Enyo contains nested Git metadata. Preserve it outside the web root before proceeding.'
+    }
+}
 if (Test-Path -LiteralPath $vendor) {
-    if (!(Test-Path -LiteralPath $entry) -or !(Test-Path -LiteralPath $bundle)) {
-        throw 'Enyo directory exists but is incomplete. Inspect it before restoring.'
-    }
-    if (Test-Path -LiteralPath (Join-Path $vendor '.git')) {
-        $installedRevision = git -C $vendor rev-parse HEAD
-        if ($LASTEXITCODE -ne 0 -or $installedRevision -ne $revision) { throw 'Existing nested Enyo repository is not at the pinned revision.' }
-        Write-Warning 'Pinned nested clone already exists. Export or remove its Git metadata manually before deployment.'
-    } else {
-        Write-Host "Enyo source tree already present: $vendor"
-    }
+    Assert-EnyoTree $vendor
+    Write-Host "Patched Enyo tree already present: $vendor"
     exit 0
 }
-# Work in a private staging directory, never delete an existing vendor tree on failure.
 $staging = Join-Path ([System.IO.Path]::GetTempPath()) ('bru-enyo-' + [guid]::NewGuid().ToString('N'))
 try {
-    git clone --no-checkout https://github.com/enyojs/enyo-1.0.git $staging
-    if ($LASTEXITCODE -ne 0) { throw 'Enyo clone failed' }
-    git -C $staging checkout --detach $revision
-    if ($LASTEXITCODE -ne 0) { throw 'Enyo checkout failed' }
-    $installedRevision = git -C $staging rev-parse HEAD
-    if ($LASTEXITCODE -ne 0 -or $installedRevision -ne $revision) { throw 'Enyo revision verification failed' }
-    if (!(Test-Path -LiteralPath (Join-Path $staging 'framework/enyo.js')) -or !(Test-Path -LiteralPath (Join-Path $staging 'framework/build/enyo-build.js'))) { throw 'Enyo source or bundle not found' }
-    Remove-Item -LiteralPath (Join-Path $staging '.git') -Recurse -Force
-    if (Test-Path -LiteralPath $vendor) { throw 'Enyo directory appeared during restoration. Inspect it before retrying.' }
-    Move-Item -LiteralPath $staging -Destination $vendor
-    Write-Host "Enyo restored: $revision"
+    New-Item -ItemType Directory -Path $staging | Out-Null
+    $archive = Join-Path $staging 'vendor.zip'
+    $expanded = Join-Path $staging 'export'
+    git -C $root archive --format=zip "--output=$archive" HEAD -- $relative
+    if ($LASTEXITCODE -ne 0) { throw 'HEAD does not contain the patched Enyo tree. Switch to a commit that vendors Enyo.' }
+    Expand-Archive -LiteralPath $archive -DestinationPath $expanded
+    $exported = Join-Path $expanded $relative
+    Assert-EnyoTree $exported
+    if (Test-Path -LiteralPath $vendor) { throw 'Enyo appeared during restoration. Existing files will not be overwritten.' }
+    Move-Item -LiteralPath $exported -Destination $vendor
+    Write-Host 'Patched Enyo restored from HEAD.'
 } finally {
     if (Test-Path -LiteralPath $staging) { Remove-Item -LiteralPath $staging -Recurse -Force }
 }

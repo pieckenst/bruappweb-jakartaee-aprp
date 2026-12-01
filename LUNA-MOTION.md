@@ -12,13 +12,13 @@ It follows HP phone Quick Launch and webOS card motion, with tactile Smartisan-s
 
 ## Fresh checkout
 
-The original main tree does not contain `src/main/webapp/enyo`. If that directory is missing, restore the pinned Enyo 1 tree before Maven packaging:
+The patched Enyo 1 tree is tracked in Git. If the entire vendor directory is accidentally missing, restore it from the current checkout's HEAD before Maven packaging:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\restore-enyo.ps1
 ```
 
-The revision is from the existing project vendor tree. Existing Enyo installations are left untouched. Enyo is Apache 2.0; retain its license when redistributing. No new runtime package or CDN is introduced.
+The recovery script exports the patched tracked tree, verifies the required kinds, and refuses to overwrite an incomplete or unpatched existing directory. It does not download upstream Enyo or copy Git metadata. Enyo is Apache 2.0; retain its license when redistributing. No new runtime package or CDN is introduced.
 
 ## Verification checklist
 
@@ -26,7 +26,7 @@ Run Clean and Build in NetBeans, deploy to GlassFish, and open all four screens.
 
 References: https://www.palminfocenter.com/news/10150/hp-touchpad-review/ and https://developer.chrome.com/docs/web-platform/view-transitions/cross-document.
 
-The extension is separate from the vendor source so the old Enyo build can still be restored without patching generated framework internals. No live GlassFish validation is implied by this commit.
+The extension now includes coordinated modifications to original Enyo source modules and the shipped bundle; both must be restored from the same commit. No live GlassFish validation is implied by this commit.
 
 ## Browser smoke test
 
@@ -34,4 +34,4 @@ With Node.js, the restored vendor tree, and Playwright installed (test-only), ru
 
 ## Vendored framework update
 
-The main branch now includes Enyo (aea89f0); the restore script is only for older checkouts. See [ENYO-CORE-AUDIT.md](ENYO-CORE-AUDIT.md) for original source fixes and the two-mode test policy.
+The main branch includes Enyo (aea89f0); the recovery script is for a missing vendor directory in a checkout containing the patched tree. See [ENYO-CORE-AUDIT.md](ENYO-CORE-AUDIT.md) for original source fixes and the two-mode test policy.

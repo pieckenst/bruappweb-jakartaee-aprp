@@ -139,10 +139,11 @@
             if(completed)return;
             completed=true;clearTimeout(timer);component.bruClosing=false;
             if(n.open&&n.isConnected&&component.hasNode()===n)n.close(value);
+            component.cancelNodeMotion();
         }
         if(reduced.matches||!n.animate){done();return;}
         try{
-            animation=component.animateNode([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(9px) scale(.98)'}],{duration:135,easing:'ease-in',fill:'forwards'});
+            animation=component.animateNode([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(9px) scale(.98)'}],{duration:135,easing:'ease-in'});
             if(!animation){done();return;}
             // Older WAAPI implementations expose events but not finished promises.
             if(animation.finished&&typeof animation.finished.then==='function')animation.finished.then(done,done);

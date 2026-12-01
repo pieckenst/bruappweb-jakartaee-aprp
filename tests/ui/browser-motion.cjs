@@ -115,6 +115,21 @@ const server=http.createServer((req,res)=>{
     host.remove();return {check,zero,radioKey,stopped,spinning};
   });
   assert.deepEqual(extra,{check:true,zero:true,radioKey:true,stopped:true,spinning:true});
+  const interrupted=await page.evaluate(async()=>{
+    const host=document.createElement('div');document.body.appendChild(host);
+    const drawer=new enyo.BasicDrawer({components:[{style:'height:70px;',content:'Redraw'}]});
+    drawer.renderInto(host);drawer.removeClass('enyo-fit');
+    drawer.setOpen(false);drawer.render();
+    const closed=drawer.hasNode().style.display==='none'&&drawer.hasNode().style.height==='0px';
+    drawer.setOpen(true);drawer.render();
+    const opened=drawer.hasNode().style.display!=='none'&&drawer.hasNode().style.height==='auto';
+    drawer.destroy();
+    const a=new enyo.Animator({duration:1000});
+    a.play(0,1);a.doStop=function(){a.doStop=function(){};a.play(8,9);};
+    a.play(2,3);const newest=a._animation.start===8&&a._animation.end===9;
+    a.destroy();host.remove();return {closed,opened,newest};
+  });
+  assert.deepEqual(interrupted,{closed:true,opened:true,newest:true});
   // Regression: native cancel follows motion, but cannot undo accepted confirmation.
   const dialogs=await page.evaluate(async()=>{
     function wait(ms){return new Promise(r=>setTimeout(r,ms));}

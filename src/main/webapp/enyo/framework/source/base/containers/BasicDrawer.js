@@ -85,8 +85,11 @@ enyo.kind({
 		// Read the actual animated height before canceling a previous transition.
 		var from=node.getBoundingClientRect().height,open=this.open,to=open?this.getOpenHeight():0,self=this;
 		this.cancelNodeMotion();
-		this.applyStyle("height",from+"px");
-		this.applyStyle("display",null);
+		// Persistent styles describe the destination, while this DOM node animates.
+		// If rendering interrupts the transition, the replacement node is already correct.
+		node.style.height=from+"px";node.style.display="";
+		this.domStyles.height=open?"auto":"0px";
+		this.domStyles.display=open?null:"none";
 		var animation=this.animateNode([{height:from+"px"},{height:to+"px"}],
 			{duration:open?260:190,easing:"cubic-bezier(.22,.75,.22,1)",fill:"both"});
 		var finish=function(){

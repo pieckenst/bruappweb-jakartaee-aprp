@@ -2157,6 +2157,7 @@ enyo.kind({
 		this._animate = enyo.bind(this, "animate");
 	},
 	play: function() {
+		// A newer re-entrant play() from onStop takes precedence over this call.
 		if(this.animating){this.stop();if(this.animating)return this;}
 		this.easingFunc=this.easingFunc||enyo.easing.linear;
 		this.repeated=0;
@@ -2237,14 +2238,16 @@ enyo.kind({
 	},
 	//* @protected
 	destroy: function() {
-		this.stop();
+		this._destroying=true;this.stop();
 		this.inherited(arguments);
 	},
 	//* @public
 	//* Run animation function, interating from `inStart` to `inEnd` over the animation duration
 	play: function(inStart, inEnd) {
+		if(this.destroyed||this._destroying)return;
 		this.stop();
-		if(this._animation)return;
+		// onStop may call play() itself: the latest request wins.
+		if(this._animation)return this._animation;
 		this._animation = new enyo.Animation({
 			duration: this.duration,
 			repeat: this.repeat,
@@ -2258,7 +2261,8 @@ enyo.kind({
 			onStop: enyo.bind(this, "doStop"),
 			onEnd: enyo.bind(this, "doEnd")
 		});
-		this._animation.play();
+		var animation=this._animation;
+		animation.play();return animation;
 	},
 	//* Stop the animation
 	stop: function() {
@@ -6636,8 +6640,11 @@ enyo.kind({
 		// Read the actual animated height before canceling a previous transition.
 		var from=node.getBoundingClientRect().height,open=this.open,to=open?this.getOpenHeight():0,self=this;
 		this.cancelNodeMotion();
-		this.applyStyle("height",from+"px");
-		this.applyStyle("display",null);
+		// Persistent styles describe the destination, while this DOM node animates.
+		// If rendering interrupts the transition, the replacement node is already correct.
+		node.style.height=from+"px";node.style.display="";
+		this.domStyles.height=open?"auto":"0px";
+		this.domStyles.display=open?null:"none";
 		var animation=this.animateNode([{height:from+"px"},{height:to+"px"}],
 			{duration:open?260:190,easing:"cubic-bezier(.22,.75,.22,1)",fill:"both"});
 		var finish=function(){
