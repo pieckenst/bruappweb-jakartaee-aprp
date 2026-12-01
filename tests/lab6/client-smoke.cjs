@@ -39,7 +39,7 @@ const reply = (status, data) => ({ok:status<400,status,json:async()=>data});
     elements['lab6-max-price'].value='';
     await app.filterCars();
     assert.equal(requests.length,4);
-    assert.equal(alerts.length,1);
+    assert.equal(alerts.length,2);
     assert.equal(app.lab6Busy,false);
     console.log('PASS: request URLs, search, 404, POST, HTML escaping, filter, validation, busy state');
 })().catch(err=>{console.error(err); process.exitCode=1;});

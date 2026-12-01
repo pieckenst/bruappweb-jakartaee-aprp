@@ -8,7 +8,7 @@
 <%@page contentType="text/html" pageEncoding="UTF-8"%>
 
 <!DOCTYPE html>
-<html>
+<html lang="ru">
     <head>
 
         <meta http-equiv="Content-Type"
@@ -17,7 +17,7 @@
         <meta name="viewport"
               content="width=device-width, initial-scale=1.0">
 
-        <title>Server Information</title>
+        <title>Лабораторный практикум</title>
 
         <script
             src="enyo/framework/enyo.js"

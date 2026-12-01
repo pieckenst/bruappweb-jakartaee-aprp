@@ -22,6 +22,7 @@ public class Lab8Bean implements Serializable {
     private double wage;
 
     private String searchName;
+    private String activeSearch = "";
     private String output;
 
     private int nextId = 5;
@@ -83,7 +84,7 @@ public class Lab8Bean implements Serializable {
             return;
         }
 
-        if (wage <= 0) {
+        if (!Double.isFinite(wage) || wage <= 0) {
 
             output = "Оплата должна быть больше нуля.";
             return;
@@ -119,50 +120,25 @@ public class Lab8Bean implements Serializable {
                 "\" удалён.";
     }
 
-    public void searchEmployees() {
-
-        if (searchName == null ||
-                searchName.trim().isEmpty()) {
-
-            output = "Введите фамилию для поиска.";
-            return;
-        }
-
-        String search = searchName
-                .trim()
-                .toLowerCase(Locale.ROOT);
-
+    public List<Employee> getVisibleEmployees() {
+        if (activeSearch.isEmpty()) return employees;
         List<Employee> result = new ArrayList<>();
-
         for (Employee employee : employees) {
-
-            String employeeName = employee.getFio();
-
-            if (employeeName != null &&
-                    employeeName
-                            .toLowerCase(Locale.ROOT)
-                            .contains(search)) {
-
+            if (employee.getFio() != null && employee.getFio().toLowerCase(Locale.ROOT).contains(activeSearch)) {
                 result.add(employee);
             }
         }
+        return result;
+    }
 
-        if (result.isEmpty()) {
-
-            output = "Сотрудники не найдены.";
-
-        } else {
-
-            output =
-                    "Найдено сотрудников: " +
-                    result.size();
-        }
+    public void searchEmployees() {
+        activeSearch = searchName == null ? "" : searchName.trim().toLowerCase(Locale.ROOT);
+        output = "Найдено сотрудников: " + getVisibleEmployees().size();
     }
 
     public void clearSearch() {
-
         searchName = "";
-
+        activeSearch = "";
         output = "Поиск сброшен.";
     }
 

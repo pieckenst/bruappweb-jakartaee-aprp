@@ -1,6 +1,8 @@
 package hiberlabvis;
 
 import java.util.List;
+import java.util.Locale;
+import java.util.function.Consumer;
 
 import org.hibernate.Session;
 import org.hibernate.Transaction;
@@ -33,96 +35,50 @@ public class StudRepository {
                             "from Stud where lower(fio) like :fio order by fio",
                             Stud.class
                     )
-                    .setParameter("fio", "%" + fio.toLowerCase() + "%")
+                    .setParameter("fio", "%" + fio.toLowerCase(Locale.ROOT) + "%")
                     .getResultList();
         }
     }
 
-    public void insert(Stud student) {
-        Transaction transaction = null;
-
-        try (Session session = HibernateUtil
-                .getSessionFactory()
-                .openSession()) {
-
-            transaction = session.beginTransaction();
-
-            if (session.get(Stud.class, student.getFio()) != null) {
-                throw new IllegalArgumentException(
-                        "Студент с таким ФИО уже существует."
-                );
+    private void inTransaction(Consumer<Session> operation) {
+        try (Session session = HibernateUtil.getSessionFactory().openSession()) {
+            Transaction transaction = session.beginTransaction();
+            try {
+                operation.accept(session);
+                transaction.commit();
+            } catch (RuntimeException ex) {
+                try {
+                    if (transaction.isActive()) transaction.rollback();
+                } catch (RuntimeException rollbackError) {
+                    ex.addSuppressed(rollbackError);
+                }
+                throw ex;
             }
-
-            session.persist(student);
-
-            transaction.commit();
-
-        } catch (RuntimeException ex) {
-            if (transaction != null) {
-                transaction.rollback();
-            }
-
-            throw ex;
         }
+    }
+
+    public void insert(Stud student) {
+        inTransaction(session -> {
+            if (session.get(Stud.class, student.getFio()) != null) {
+                throw new IllegalArgumentException("Студент с таким ФИО уже существует.");
+            }
+            session.persist(student);
+        });
     }
 
     public void updateAge(String fio, int age) {
-        Transaction transaction = null;
-
-        try (Session session = HibernateUtil
-                .getSessionFactory()
-                .openSession()) {
-
-            transaction = session.beginTransaction();
-
+        inTransaction(session -> {
             Stud student = session.get(Stud.class, fio);
-
-            if (student == null) {
-                throw new IllegalArgumentException(
-                        "Студент не найден."
-                );
-            }
-
+            if (student == null) throw new IllegalArgumentException("Студент не найден.");
             student.setAge(age);
-
-            transaction.commit();
-
-        } catch (RuntimeException ex) {
-            if (transaction != null) {
-                transaction.rollback();
-            }
-
-            throw ex;
-        }
+        });
     }
 
     public void delete(String fio) {
-        Transaction transaction = null;
-
-        try (Session session = HibernateUtil
-                .getSessionFactory()
-                .openSession()) {
-
-            transaction = session.beginTransaction();
-
+        inTransaction(session -> {
             Stud student = session.get(Stud.class, fio);
-
-            if (student == null) {
-                throw new IllegalArgumentException(
-                        "Студент не найден."
-                );
-            }
-
+            if (student == null) throw new IllegalArgumentException("Студент не найден.");
             session.remove(student);
-
-            transaction.commit();
-
-        } catch (RuntimeException ex) {
-            if (transaction != null) {
-                transaction.rollback();
-            }
-
-            throw ex;
-        }
+        });
     }
 }

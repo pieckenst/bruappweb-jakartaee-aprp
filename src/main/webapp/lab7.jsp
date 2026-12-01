@@ -1,8 +1,9 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <!DOCTYPE html>
-<html>
+<html lang="ru">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Лабораторная работа №7</title>
 
     <script
@@ -10,12 +11,7 @@
         launch="debug=true">
     </script>
 
-    <link
-        rel="stylesheet"
-        type="text/css"
-        href="lab7.css">
 
-    <script src="lab7.js"></script>
 </head>
 
 <body>

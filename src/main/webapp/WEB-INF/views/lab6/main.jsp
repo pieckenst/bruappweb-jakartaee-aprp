@@ -1,9 +1,10 @@
 <%@page contentType="text/html" pageEncoding="UTF-8"%>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <!DOCTYPE html>
-<html>
+<html lang="ru">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Лабораторная работа №6</title>
 
     <script
@@ -11,12 +12,7 @@
         launch="debug=true">
     </script>
 
-    <link
-        rel="stylesheet"
-        type="text/css"
-        href="<c:url value='/lab6.css'/>">
 
-    <script src="<c:url value='/lab6.js'/>"></script>
 </head>
 
 <body>
