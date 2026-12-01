@@ -2,10 +2,10 @@
    All mutations use the existing server handlers; no replacement CRUD model. */
 (function(){
     var ui=window.BruUI,M=enyo.LunaMotion,activeMenu=null;
-    function openCommands(anchor,commands,callback){
+    function openCommands(anchor,commands,callback,label){
         if(activeMenu)activeMenu.closePanel();
         var host=document.createElement("div");document.body.appendChild(host);
-        var menu=new enyo.LunaCommandMenu({commands:commands,label:"Действия с записью"}),closed=false;
+        var menu=new enyo.LunaCommandMenu({commands:commands,label:label||"Действия с записью"}),closed=false;
         function dispose(){if(closed)return;closed=true;if(activeMenu===menu)activeMenu=null;menu.destroy();host.remove();}
         menu.doCommand=function(id){if(anchor.isConnected)callback(id);};
         menu.doPanelClose=function(){queueMicrotask(dispose);};
@@ -13,7 +13,7 @@
     }
     function button(label,cls){var b=document.createElement("button");b.type="button";b.className=cls;b.textContent=label;return b;}
     function get(id){return document.getElementById(id);}
-    function set(id,value){var n=get(id);if(n){n.value=value;if(ui.openSearch)ui.openSearch(n);}return n;}
+    function set(id,value){var n=get(id);if(n){if(ui.revealControl)ui.revealControl(n);n.value=value;if(ui.openSearch)ui.openSearch(n);}return n;}
     function run(id){var n=get(id);if(n&&!n.disabled)n.click();}
     function rowMenu(row,anchor){
         if(!row.isConnected||row.closest("[aria-busy=true]"))return;
@@ -41,7 +41,7 @@
                 if(id==="delete"){set("lab7-delete-fio",fio);run("lab7-delete");}
             }else{
                 if(id==="delete"&&remove&&remove.isConnected&&!remove.disabled)remove.click();
-                if(id==="search"){var field=get("searchForm:searchName")||document.querySelector('[id$=":searchName"]');if(field){field.value=fio;if(ui.openSearch)ui.openSearch(field);field.focus();}}
+                if(id==="search"){var field=get("searchForm:searchName")||document.querySelector('[id$=":searchName"]');if(field){if(ui.revealControl)ui.revealControl(field);field.value=fio;if(ui.openSearch)ui.openSearch(field);field.focus();}}
             }
         });
     }
