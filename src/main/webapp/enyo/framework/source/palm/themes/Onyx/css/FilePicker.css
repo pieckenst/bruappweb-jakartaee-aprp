@@ -32,11 +32,11 @@
 	
 	.enyo-filepicker-mainview .enyo-group,
 	.enyo-filepicker-mainview .group {
-		-webkit-border-image: url(../images-1.5/modaldialog-group-unlabeled.png) 21 21 stretch stretch;
+		-webkit-border-image: url(../images-1.5/dialog-group-unlabeled.png) 21 21 stretch stretch;
 	}
 	
 	.enyo-filepicker-mainview .enyo-group.labeled {
-		-webkit-border-image: url(../images-1.5/modaldialog-group-labeled.png) 54 21 21 21 stretch stretch;
+		-webkit-border-image: url(../images-1.5/dialog-group-labeled.png) 54 21 21 21 stretch stretch;
 	}
 }
 

@@ -5,7 +5,7 @@
 :root[data-luna-density=touch]{--luna-control-height:52px;--luna-row-height:66px;--luna-spacing:16px;--luna-font:17px}
 :root[data-bru-layout=tv]{--luna-control-height:52px;--luna-row-height:70px;--luna-spacing:18px}
 :root[data-luna-motion=slow]{--luna-press:160ms;--luna-release:250ms;--luna-motion-scale:2.5}
-:root[data-luna-motion=off] :is(.luna-enhanced *,.bru-shell *,dialog *){animation-duration:0s!important;transition-duration:0s!important;scroll-behavior:auto!important}
+:root[data-luna-motion=off] :is(.luna-enhanced *,.bru-shell *,dialog *){animation:none!important;transition-duration:0s!important;scroll-behavior:auto!important}
 .luna-enhanced :is(.enyo-button,.enyo-radiobutton,.enyo-picker-button,.enyo-motion-button,.bru-button){transition:filter var(--luna-release),box-shadow var(--luna-release),background var(--luna-release),transform var(--luna-release);min-height:var(--luna-control-height)}
 .luna-enhanced :is(.enyo-button,.enyo-radiobutton,.enyo-picker-button):not(.enyo-button-disabled){background:linear-gradient(var(--luna-raised-top),var(--luna-raised-bottom));border:var(--luna-border);border-radius:var(--luna-radius);color:var(--luna-text);box-shadow:var(--luna-highlight),0 1px 3px #0002;text-shadow:none}
 .luna-enhanced .enyo-radiogroup{display:flex;max-width:100%;overflow-x:auto;border:var(--luna-border);border-radius:var(--luna-radius);background:var(--luna-inset);box-shadow:var(--luna-track-shadow)}

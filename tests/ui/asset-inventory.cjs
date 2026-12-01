@@ -21,7 +21,7 @@ for(const theme of ['Heritage','Onyx']){
   records.push({theme,name,width,height,bytes:buf.length,sha256:crypto.createHash('sha256').update(buf).digest('hex'),parity});
  }
  for(const file of walk(src).filter(f=>f.endsWith('.css'))){
-  const css=fs.readFileSync(file,'utf8');
+  const css=fs.readFileSync(file,'utf8').replace(/\/\*[\s\S]*?\*\//g,'');
   for(const match of css.matchAll(/url\((?:['"])?(\.\.\/images[^)'"]+)(?:['"])?\)/g)){
    const target=path.resolve(path.dirname(file),match[1]);if(!fs.existsSync(target))missing.push({file:path.relative(src,file),asset:match[1],theme});
   }
@@ -31,6 +31,7 @@ for(const [name,dimensions] of Object.entries(expected))for(const [i,dir] of ['i
  const a=records.find(r=>r.theme==='Onyx'&&r.name===dir+'/'+name+'.png');assert(a,name);assert.deepEqual([a.width,a.height],dimensions[i],name);assert(a.parity,name);
 }
 const ratioExceptions=[];for(const a of records.filter(r=>r.theme==='Onyx'&&r.name.startsWith('images/'))){const hi=records.find(r=>r.theme==='Onyx'&&r.name===a.name.replace('images/','images-1.5/'));if(hi&&(hi.width!==1.5*a.width||hi.height!==1.5*a.height))ratioExceptions.push({asset:a.name,normal:[a.width,a.height],hidpi:[hi.width,hi.height]});}
+assert.deepEqual(differences,[],'Original source/build theme asset mismatch');assert.deepEqual(missing,[],'Active CSS references to missing artwork');
 const result={count:records.length,byteParityDifferences:differences,missingCssReferences:missing,ratioExceptions,assets:records};
 if(process.argv[2])fs.writeFileSync(process.argv[2],JSON.stringify(result,null,2));
 console.log(JSON.stringify({count:records.length,parityDifferences:differences,missingCssReferences:missing,ratioExceptions},null,2));

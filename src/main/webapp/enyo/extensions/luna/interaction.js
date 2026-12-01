@@ -21,12 +21,17 @@
     Object.keys(defaults).forEach(function(k){apply(k,read(k)||defaults[k],false)||apply(k,defaults[k],false);});
     html.classList.add("luna-enhanced");
     var T=root.enyo.LunaTheme={get:function(k){return settings[k];},set:function(k,v){if(!apply(k,v,true))return false;doc.dispatchEvent(new CustomEvent("luna-themechange",{detail:{key:k,value:v}}));return true;},choices:values};
-    root.addEventListener("storage",function(e){if(e.key&&e.key.startsWith("luna.")){var k=e.key.slice(5);if(values[k])apply(k,e.newValue||defaults[k],false);}});
+    root.addEventListener("storage",function(e){if(e.key&&e.key.startsWith("luna.")){var k=e.key.slice(5),v=e.newValue||defaults[k];if(values[k]&&apply(k,v,false))doc.dispatchEvent(new CustomEvent("luna-themechange",{detail:{key:k,value:v}}));}});
     var reduced=M.reduced,animate=M.animate,timeline=M.timeline;
     M.reduced=function(){return reduced()||T.get("motion")==="off";};
     M.timeScale=function(){return T.get("motion")==="slow"?2.5:1;};
-    M.animate=function(n,frames,options){options=Object.assign({},options);["duration","delay"].forEach(function(k){if(typeof options[k]==="number")options[k]*=M.timeScale();});return animate(n,frames,options);};
-    M.timeline=function(update,complete){var t=timeline(update,complete),play=t.play;t.play=function(a,b,d,e){return play(a,b,d*M.timeScale(),e);};return t;};
+    var runningAnimations=new Set(),runningTimelines=new Set();
+    M.animate=function(n,frames,options){options=Object.assign({},options);["duration","delay"].forEach(function(k){if(typeof options[k]==="number")options[k]*=M.timeScale();});var a=animate(n,frames,options);if(a){runningAnimations.add(a);function clean(){runningAnimations.delete(a);}a.addEventListener("finish",clean,{once:true});a.addEventListener("cancel",clean,{once:true});}return a;};
+    M.timeline=function(update,complete){var destination=0,live=false,t=timeline(update,function(){live=false;runningTimelines.delete(t);if(complete)complete();}),play=t.play,cancel=t.cancel;
+        t.cancel=function(){live=false;runningTimelines.delete(t);cancel();};t.play=function(a,b,d,e){destination=b;live=true;runningTimelines.add(t);return play(a,b,d*M.timeScale(),e);};
+        t.finish=function(){if(live)play(destination,destination,0);};return t;};
+    function finishMotion(){if(!M.reduced())return;Array.from(runningAnimations).forEach(function(a){try{a.finish();}catch(_){a.cancel();}});Array.from(runningTimelines).forEach(function(t){t.finish();});}
+    doc.addEventListener("luna-themechange",function(e){if(e.detail.key==="motion")finishMotion();});var motionMedia=root.matchMedia("(prefers-reduced-motion: reduce)");if(motionMedia.addEventListener)motionMedia.addEventListener("change",finishMotion);
     M.mod=function(n,count){return ((n%count)+count)%count;};
     M.velocity=function(samples){if(samples.length<2)return 0;var last=samples[samples.length-1],s=samples.filter(function(v){return last.t-v.t<=120;});if(s.length<2)return 0;
         var mt=s.reduce(function(a,b){return a+b.t;},0)/s.length,mp=s.reduce(function(a,b){return a+b.p;},0)/s.length,num=0,den=0;s.forEach(function(v){num+=(v.t-mt)*(v.p-mp);den+=(v.t-mt)*(v.t-mt);});return den?num/den:0;};

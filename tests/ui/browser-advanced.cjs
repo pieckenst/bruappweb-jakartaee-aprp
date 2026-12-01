@@ -18,10 +18,11 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
  const pane=make(enyo.Pane,{style:'height:100px;position:relative',components:[{content:'A'},{content:'B'},{content:'C'}]});pane.selectViewByIndex(1,true);await wait(45);pane.selectViewByIndex(2,true);await wait(380);const paneOk=pane.getViewIndex()===2&&pane.getViewList().filter(v=>v.showing).length===1&&!pane._transitioning;
  const wheel=make(enyo.LunaWheelPicker,{items:['0','1','2','3','4','5','6'],index:1,cyclic:true});wheel.settle(5,350);await wait(60);wheel.settle(2,180);await wait(260);const wheelOk=wheel.index===2&&wheel.hasNode().children[2].getAttribute('aria-selected')==='true';
  const s=new enyo.ScrollStrategy({vertical:true,horizontal:false});s.bottomBoundary=-1000;s.startDrag({pageX:0,pageY:0});s.drag({pageX:0,pageY:600});s.y=s.y0=s.uy;s.dragDrop({});await wait(65);const current=s.y;s.startDrag({pageX:0,pageY:0});s.drag({pageX:0,pageY:0});const regrab=Math.abs(s.uy-current)<.01;s.dragDrop({});await wait(330);const returned=Math.abs(s.y)<.01&&!s.isScrolling();s.destroy();
+ let final=0,completed=0;const timeline=enyo.LunaMotion.timeline(v=>{final=v;},()=>completed++);timeline.play(0,100,1000);await wait(30);enyo.LunaTheme.set("motion","off");const preference=final===100&&completed===1;enyo.LunaTheme.set("motion","normal");
  const id=enyo.LunaNotifications.show({message:'Queued',duration:0}),id2=enyo.LunaNotifications.show({message:'Second',duration:0});enyo.LunaNotifications.dismiss(id);await wait(220);const toast=enyo.LunaNotifications.count()===1;enyo.LunaNotifications.clear();await wait(220);
  const popups=[new enyo.Popup(),new enyo.Popup(),new enyo.Popup()];popups[0].open();popups[1].open();const z=popups[1]._zIndex;popups[0].close();popups[2].open();const stack=popups[2]._zIndex>z;popups.forEach(p=>p.destroy());
- toolbar.destroy();pane.destroy();wheel.destroy();host.remove();return {staged,paneOk,wheelOk,regrab,returned,toast,stack};});
- assert.deepEqual(motion,{staged:true,paneOk:true,wheelOk:true,regrab:true,returned:true,toast:true,stack:true},JSON.stringify(device));
+ toolbar.destroy();pane.destroy();wheel.destroy();host.remove();return {staged,paneOk,wheelOk,regrab,returned,toast,stack,preference};});
+ assert.deepEqual(motion,{staged:true,paneOk:true,wheelOk:true,regrab:true,returned:true,toast:true,stack:true,preference:true},JSON.stringify(device));
  await page.setViewportSize({width:device.height,height:device.width});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'rotation overflow');
  assert.deepEqual(errors,[]);await page.close();console.log('Advanced motion/layout passed',device);
  }
