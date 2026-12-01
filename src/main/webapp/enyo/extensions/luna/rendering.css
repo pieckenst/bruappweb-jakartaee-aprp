@@ -51,3 +51,32 @@
 .luna-enhanced .enyo-radio-toolbutton-group .enyo-tool-button-client.enyo-button-depressed{box-shadow:inset 0 3px 6px #0005;background:linear-gradient(var(--luna-segment-top),var(--luna-segment-bottom))}
 .luna-enhanced .enyo-progress-slider-alt-bar{background:linear-gradient(#8794a2,#b6c0cb);border-radius:6px;opacity:.5}
 .luna-enhanced .enyo-progress-slider{background:var(--luna-inset);border:var(--luna-border);border-radius:8px;box-shadow:var(--luna-track-shadow);border-image:none}
+
+/* Native nine-slice selectors have state-specific specificity. Remove the
+   raster layer explicitly only in enhanced/vector modes, leaving original intact. */
+.luna-enhanced :is(.enyo-button,.enyo-radiobutton,.enyo-tabbutton,.enyo-picker-button,.enyo-toggle-button-bar,.enyo-progress-bar,.enyo-progress-bar-inner,.enyo-progress-button,.enyo-progress-button-inner,.enyo-slider-progress,.enyo-tool-button-client,.enyo-modaldialog,.enyo-input,.enyo-group){border-image:none!important;-webkit-border-image:none!important}
+.luna-enhanced .enyo-input{box-sizing:border-box;min-height:var(--luna-control-height);padding:7px 10px;border-width:1px!important;display:flex;align-items:center;color:var(--luna-text);font-size:calc(var(--luna-font)*var(--luna-ui-scale))}
+.luna-enhanced .enyo-input .enyo-input-spacing{margin:0;min-width:0;flex:1}
+.luna-enhanced .enyo-input .enyo-input-input{box-sizing:border-box;width:100%;min-width:0;min-height:22px;color:var(--luna-text);font:inherit;padding:0;cursor:text}
+.luna-enhanced .enyo-input .enyo-input-input::placeholder{color:var(--luna-muted);opacity:.85}
+.luna-enhanced .enyo-input.enyo-tool-input{margin:0;padding:5px 8px;min-height:var(--luna-control-height)}
+.luna-enhanced .enyo-input.enyo-tool-input .enyo-input-input{color:var(--luna-text);font:inherit}
+.luna-enhanced .enyo-input.enyo-rounded-input{border-radius:calc(var(--luna-control-height)/2)}
+.luna-enhanced .enyo-input.enyo-input-focus{border-color:var(--luna-accent-ink);box-shadow:var(--luna-field-shadow),0 0 0 2px var(--luna-focus)}
+.luna-enhanced .enyo-item>.enyo-input{margin:0}
+.luna-enhanced .enyo-radiogroup :is(.enyo-radiobutton,.enyo-tabbutton){flex:1 0 auto;width:auto!important;min-width:max-content;padding:6px 12px;white-space:nowrap;box-sizing:border-box;line-height:1.25;font-size:calc(var(--luna-font)*var(--luna-ui-scale));overflow:visible}
+.luna-enhanced .enyo-radiogroup{scrollbar-width:thin;align-items:stretch}
+.luna-enhanced .enyo-radiogroup .enyo-tabbutton{margin:0}
+.luna-enhanced .enyo-radiogroup :is(.enyo-radiobutton,.enyo-tabbutton)[aria-checked=true]{background:transparent;color:var(--luna-text)}
+.luna-enhanced .enyo-tool-button{padding:3px;box-shadow:none}
+.luna-enhanced .enyo-tool-button-client{display:flex;align-items:center;justify-content:center;min-height:30px;margin:0;padding:4px 8px;line-height:1.25;white-space:normal;overflow-wrap:break-word;text-wrap:pretty;box-sizing:border-box}
+.luna-enhanced .enyo-tool-button-client.enyo-tool-button-captioned{border:1px solid var(--luna-edge);padding:5px 8px}
+.luna-enhanced .enyo-picker-button{border:var(--luna-border);padding:3px 4px;box-sizing:border-box;min-width:0}
+.luna-enhanced .enyo-picker-button-caption{padding-inline:3px;line-height:1.3}
+.luna-enhanced .enyo-listselector{box-sizing:border-box;min-height:var(--luna-control-height);padding:4px 8px;border:var(--luna-border);border-radius:7px;background:linear-gradient(var(--luna-raised-top),var(--luna-raised-bottom));box-shadow:var(--luna-highlight)}
+.luna-enhanced .enyo-listselector-label{color:var(--luna-muted);line-height:1.4;margin:0 6px}
+.luna-enhanced .enyo-listselector-item{color:var(--luna-text);min-width:0}
+.luna-demo .enyo-toolbar{min-width:0;max-width:100%;box-sizing:border-box}
+.luna-demo .enyo-toolbar .enyo-tool-button{min-width:0}
+.luna-catalog-grid .luna-demo-card{min-width:0;overflow-wrap:break-word}
+.luna-catalog-grid .luna-demo-card>.enyo-radiogroup{max-width:100%}
