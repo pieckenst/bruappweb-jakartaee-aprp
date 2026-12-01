@@ -14,3 +14,8 @@ new vm.Script(read('enyo.js'));new vm.Script(bundle);
 console.log('Patched original Enyo source sections match the shipped bundle.');
 
 const checkbox=read('source/palm/themes/Onyx/css/CheckBox.css').trim().replaceAll('../images','palm/themes/Onyx/images');assert(read('build/enyo-build.css').includes('/* palm/themes/Onyx/css/CheckBox.css */\n\n'+checkbox+'\n'),'Checkbox CSS source/bundle mismatch');
+
+// The index mirrors the actual vendor JSON tree; fallback probes must not hide missing files.
+function walk(dir,base=dir){return fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(dir+'/'+e.name,base):e.name.endsWith('.json')&&e.name!=='resource-index.json'?[dir.slice(base.length+1)+'/'+e.name].map(p=>p.replace(/^\//,'')):[]).sort();}
+for(const mode of ['source','build']){const dir=root+mode+'/g11n';assert.deepEqual(JSON.parse(read(mode+'/g11n/resource-index.json')),walk(dir),mode+' locale index');}
+assert.equal(read('source/g11n/resource-index.json'),read('build/g11n/resource-index.json'));
