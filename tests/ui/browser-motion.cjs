@@ -37,6 +37,7 @@ const server=http.createServer((req,res)=>{
   const page=await browser.newPage({viewport:{width:1920,height:1080}});
   const errors=[];page.on('pageerror',e=>errors.push(e.stack||String(e)));
   const base='http://127.0.0.1:'+server.address().port;
+  await page.goto(base+'/index.jsp');await page.locator('.luna-workspace-card').first().waitFor();assert.equal(await page.locator('.luna-workspace-card[href]').count(),3);assert.equal(await page.locator('.luna-dashboard-fact').count(),6);
   await page.goto(base+'/lab8.xhtml?app=unexpected.js&enyoPath=/bad');await page.locator('.bru-nav-item').last().waitFor();
   assert.equal(await page.evaluate(()=>!!enyo.isBuild),mode==='build');
   const core=await page.evaluate(async()=>{

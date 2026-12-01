@@ -62,4 +62,17 @@
  enyo.kind({name:"enyo.LunaPullout",kind:"enyo.Toaster",className:"enyo-toaster luna-pullout",published:{title:"Панель"},chrome:[{name:"animator",kind:"enyo.Animator",onAnimate:"animate",onEnd:"finishAnimate"},{name:"handle",kind:"enyo.MotionButton",className:"luna-pullout-grab",slidingHandler:true,content:"",domAttributes:{type:"button","aria-label":"Закрыть панель"},onclick:"close"},{name:"heading",className:"luna-pullout-heading"},{name:"client",className:"luna-pullout-content"}],
   componentsReady:function(){this.inherited(arguments);this.titleChanged();},titleChanged:function(){if(this.$.heading)this.$.heading.setContent(this.title);}
  });
+ // A workspace overview has real destinations or an explicit local selection callback.
+ enyo.kind({name:"enyo.LunaWorkspaceOverview",kind:"enyo.LunaBoundControl",className:"luna-workspace-overview",published:{items:null,selected:null},events:{onChoose:""},
+  rendered:function(){this.inherited(arguments);this.paintOverview();},itemsChanged:function(){this.paintOverview();},selectedChanged:function(){this.paintOverview();},
+  paintOverview:function(){var host=this.hasNode();if(!host)return;var self=this,focused=document.activeElement,key=focused&&focused.dataset.workspaceKey;host.replaceChildren();
+   (this.items||[]).forEach(function(item){var n=item.href?element("a","luna-workspace-card bru-launch"):button("",function(){self.doChoose(item);},"luna-workspace-card bru-launch");n.dataset.workspaceKey=String(item.id);if(item.href)n.href=item.href;if(item.id===self.selected){if(item.href)n.setAttribute("aria-current","page");else n.setAttribute("aria-pressed","true");}else if(!item.href)n.setAttribute("aria-pressed","false");
+    var badge=element("span","bru-emblem",item.emblem||"");if(!item.emblem)badge.appendChild(enyo.LunaIcons.create(item.icon||"folder"));n.append(badge,element("strong","",item.label),element("span","",item.detail||""));host.appendChild(n);if(key===n.dataset.workspaceKey)n.focus({preventScroll:true});});
+  }
+ });
+ enyo.kind({name:"enyo.LunaDashboard",kind:"enyo.LunaBoundControl",className:"luna-dashboard",published:{facts:null,workspaces:null},
+  components:[{name:"overview",kind:"enyo.LunaWorkspaceOverview"},{name:"factsHost",nodeTag:"dl",className:"luna-dashboard-facts"}],
+  rendered:function(){this.inherited(arguments);this.workspacesChanged();this.factsChanged();},workspacesChanged:function(){if(this.$.overview)this.$.overview.setItems(this.workspaces);},
+  factsChanged:function(){var host=this.$.factsHost&&this.$.factsHost.hasNode();if(!host)return;host.replaceChildren();(this.facts||[]).forEach(function(f){var n=element("div","luna-dashboard-fact");n.append(element("dt","",f.label),element("dd","",f.value==null?"Недоступно":String(f.value)));host.appendChild(n);});}
+ });
 })();
