@@ -8547,31 +8547,60 @@ enyo.kind({
 
 // palm/controls/button/CheckBox.js
 
+/**
+A box that shows or hides a check mark when clicked.
+The onChange event is fired when it is clicked. Use getChecked() to fetch
+the checked status.
+
+	{kind: "CheckBox", onChange: "checkboxClicked"}
+
+	checkboxClicked: function(inSender) {
+		if (inSender.getChecked()) {
+			 this.log("I've been checked!");
+		}
+	}
+*/
 enyo.kind({
-name: "enyo.CheckBox",
-kind: enyo.Button,
-cssNamespace: "enyo-checkbox",
-className: "enyo-checkbox",
-published: {
-checked: !1
-},
-events: {
-onChange: ""
-},
-create: function() {
-this.inherited(arguments), this.checkedChanged();
-},
-captionChanged: function() {},
-checkedChanged: function() {
-this.stateChanged("checked");
-},
-mousedownHandler: function(a, b, c) {
-this.disabled || (this.setChecked(!this.checked), this.doChange());
-},
-mouseupHandler: function(a, b, c) {},
-mouseoutHandler: function(a, b, c) {
-this.setHot(!1);
-}
+	name: "enyo.CheckBox",
+	kind: enyo.Button,
+	cssNamespace: "enyo-checkbox",
+	className: "enyo-checkbox",
+	domAttributes:{role:"checkbox",tabindex:"0","aria-checked":"false"},
+	published: {
+		checked: false
+	},
+	events: {
+		/**
+		The onChange event fires when the user checks or unchecks the checkbox,
+		but not when the state is changed programmatically.
+		*/
+		onChange: ''
+	},
+	//* @protected
+	create: function() {
+		this.inherited(arguments);
+		this.checkedChanged();
+	},
+	captionChanged: function() {
+	},
+	checkedChanged: function() {
+		this.stateChanged("checked");
+		this.setAttribute("aria-checked",String(!!this.checked));
+	},
+	disabledChanged:function(){
+		this.inherited(arguments);this.setAttribute("aria-disabled",String(!!this.disabled));
+		this.setAttribute("tabindex",this.disabled?"-1":"0");
+	},
+	clickHandler:function(inSender,e){
+		if(this.disabled)return;
+		this.setChecked(!this.checked);this.doChange();
+		return this.inherited(arguments);
+	},
+	keydownHandler:function(inSender,e){
+		if(e.key===" "||e.key==="Enter"){
+			e.preventDefault();if(!e.repeat&&!this.disabled)this.clickHandler(inSender,e);return true;
+		}
+	}
 });
 
 // palm/controls/PrevNextBanner.js
@@ -9616,24 +9645,34 @@ className: "enyo-croppable-image"
 // palm/controls/image/RotatingImage.js
 
 enyo.kind({
-name: "enyo.RotatingImage",
-kind: enyo.Control,
-className: "enyo-rotating-image",
-published: {
-imageSrc: ""
-},
-stop: function() {
-this.removeClass("enyo-rotating-image");
-},
-start: function() {
-this.addClass("enyo-rotating-image");
-},
-imageSrcChanged: function() {
-this.imageSrc ? this.applyStyle("background-image", "url(" + this.imageSrc + ")") : this.applyStyle("background-image", null);
-},
-create: function() {
-this.inherited(arguments), this.imageSrcChanged();
-}
+	name: "enyo.RotatingImage",
+	kind: enyo.Control,
+	className: "enyo-rotating-image",
+	published: {
+		//* Background image to rotate. Set to a falsy value to use a background-image supplied by a stylesheet.
+		imageSrc: "",
+		running:true
+	},
+	stop: function() {
+		this.setRunning(false);
+	},
+	start: function() {
+		this.setRunning(true);
+	},
+	runningChanged:function(){this.addRemoveClass("enyo-rotating-image",this.running&&this.showing);},
+	showingChanged:function(){this.inherited(arguments);this.runningChanged();},
+	//* @protected
+	imageSrcChanged: function() {
+		if (this.imageSrc) {
+			this.applyStyle("background-image", "url(" + this.imageSrc + ")");
+		} else {
+			this.applyStyle("background-image", null);
+		}
+	},
+	create: function() {
+		this.inherited(arguments);
+		this.imageSrcChanged();this.runningChanged();
+	}
 });
 
 // palm/controls/Spinner.js
@@ -9749,81 +9788,165 @@ b && this.applyToView(b, "reset", []);
 // palm/controls/Carousel.js
 
 enyo.kind({
-name: "enyo.CarouselInternal",
-kind: enyo.BasicCarousel,
-components: [ {
-name: "left",
-kind: "Control"
-}, {
-name: "center",
-kind: "Control"
-}, {
-name: "right",
-kind: "Control"
-} ],
-centerIndex: 1,
-fetchView: function(a) {
-var b = {
-left: 0,
-center: 1,
-right: 2
-}, c = b[a];
-c = this.index === 0 ? c - 1 : this.index == 2 ? c + 1 : c;
-var d = this.getControls()[c];
-return d ? this.findView(d) : null;
-},
-fetchCurrentView: function() {
-return this.fetchView("center");
-},
-newView: function(a, b, c) {
-a.setShowing(b ? !0 : !1), b && (a.destroyControls(), this.createView(a, b, {
-kind: b.kind || this.defaultKind,
-owner: this.owner,
-width: "100%",
-height: "100%",
-accelerated: this.accelerated
-}), c && a.render());
-},
-moveView: function(a, b) {
-a.showing || a.show(), b.setContainer(a), b.setParent(a);
-},
-findView: function(a) {
-var b = a.getControls();
-if (b.length) return b[0];
-},
-scrollStop: function() {
-this.inherited(arguments);
-if (!this._controlSize) return;
-var a = this.scrollH ? this._controlSize.width : this._controlSize.height;
-this.startPos && (this.pos >= this.startPos + a || this.pos <= this.startPos - a) && this.index == 1 && this.oldIndex == this.index && (this.index = this.index + (this.startPos < this.pos ? 1 : -1), this.snapFinish());
-},
-snapFinish: function() {
-this.adjustViews(), this.inherited(arguments);
-},
-previous: function() {
-(this.index !== 1 || this.$.left.showing) && this.inherited(arguments);
-},
-next: function() {
-(this.index !== 1 || this.$.right.showing) && this.inherited(arguments);
-}
-}), enyo.kind({
-name: "enyo.Carousel",
-kind: enyo.CarouselInternal,
-events: {
-onGetLeft: "",
-onGetRight: ""
-},
-setCenterView: function(a) {
-this.newView(this.$.left, this.doGetLeft(!1)), this.newView(this.$.center, a), this.newView(this.$.right, this.doGetRight(!1)), this.index = this.centerIndex, this.hasNode() && this.render();
-},
-adjustViews: function() {
-var a = this.index > this.oldIndex, b;
-if (this.index != this.centerIndex || !this._info) this._info = this["doGet" + (a ? "Right" : "Left")](!0);
-if (this.index != this.centerIndex && this._info) {
-var c = a ? this.$.right : this.$.left, d = a ? this.$.left : this.$.right, e = this.findView(this.$.center);
-this.moveView(this.$.center, this.findView(c)), this.newView(c, this._info, !0), d.destroyControls(), this.moveView(d, e), this.setIndex(this.centerIndex);
-}
-}
+	name: "enyo.CarouselInternal",
+	kind: enyo.BasicCarousel,
+	components: [
+		{name: "left", kind: "Control"},
+		{name: "center", kind: "Control"},
+		{name: "right", kind: "Control"}
+	],
+	centerIndex: 1,
+	/**
+	 Fetches the view corresponding to the view position "center", "left" or "right".
+	 "center" would always refer to the view currently displayed.  "left" and "right" would be the left/right of currently displayed.
+	 Use this function to update the view already being shown.
+	 @param {String} position of the view to be fetched.  Possible values are "center", "left" or "right".
+	 */
+	fetchView: function(inViewPos) {
+		var vm = {left: 0, center: 1, right: 2};
+		var i = vm[inViewPos];
+		i = this.index === 0 ? i-1 : (this.index == 2 ? i+1 : i);
+		var c = this.getControls()[i];
+		return c&&c.showing?this.findView(c):null;
+	},
+	/**
+	 Returns the currently displayed view.
+	 */
+	fetchCurrentView: function() {
+		return this.fetchView("center");
+	},
+	//* @protected
+	newView: function(inViewHolder, inInfo, inRender) {
+		inViewHolder.setShowing(inInfo ? true : false);
+		if (inInfo) {
+			inViewHolder.destroyControls();
+			this.createView(inViewHolder, inInfo, {
+				kind: inInfo.kind || this.defaultKind, owner: this.owner, width: "100%", height: "100%", accelerated: this.accelerated
+			});
+			inRender && inViewHolder.render();
+		}
+	},
+	moveView: function(inViewHolder, inView) {
+		if(!inViewHolder||!inView)return;
+		if (!inViewHolder.showing) {
+			inViewHolder.show();
+		}
+		inView.setContainer(inViewHolder);
+		inView.setParent(inViewHolder);
+	},
+	findView: function(inControl) {
+		var c = inControl.getControls();
+		if (c.length) {
+			return c[0];
+		}
+	},
+	scrollStop: function() {
+		this.inherited(arguments);
+		if (!this._controlSize) {
+			return;
+		}
+		var s = this.scrollH ? this._controlSize.width : this._controlSize.height;
+		if (this.startPos!=null && (this.pos >= this.startPos + s || this.pos <= this.startPos - s) && this.index == 1 && this.oldIndex == this.index) {
+			// scroll pass the next view so need to trigger snapFinish manually
+			this.index = this.index + (this.startPos < this.pos ? 1 : -1);
+			this.snapFinish();
+		}
+	},
+	snapFinish: function() {
+		this.adjustViews();
+		this.inherited(arguments);
+	},
+	previous: function() {
+		if (this.index !== 1 || this.$.left.showing) {
+			this.inherited(arguments);
+		}
+	},
+	next: function() {
+		if (this.index !== 1 || this.$.right.showing) {
+			this.inherited(arguments);
+		}
+	}
+});
+
+/**
+A control that provides the ability to slide back and forth between different views without having to load all the views initially.
+
+A single carousel could contain thousands of views/images.  Loading all of them into memory at once would not be feasible.
+Carousel solves this problem by only holding onto the center view (C), the previous view (P), and the next view (N).
+Additional views are loaded as the user flips through the items in the Carousel.
+
+	| 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+	              P   C   N
+
+To initialize a carousel:
+
+	{kind: "Carousel", flex: 1, onGetLeft: "getLeft", onGetRight: "getRight"}
+
+Use <code>setCenterView</code> to set the center view, and the <code>onGetLeft</code> and <code>onGetRight</code> events to build a scrolling list of views.
+
+	create: function() {
+		this.inherited(arguments);
+		this.$.carousel.setCenterView(this.getView(this.index));
+	},
+	getView: function(inIndex) {
+		return {kind: "HFlexBox", align: "center", pack: "center", content: inIndex};
+	},
+	getLeft: function(inSender, inSnap) {
+		inSnap && this.index--;
+		return this.getView(this.index-1);
+	},
+	getRight: function(inSender, inSnap) {
+		inSnap && this.index++;
+		return this.getView(this.index+1);
+	}
+*/
+enyo.kind({
+	name: "enyo.Carousel",
+	kind: enyo.CarouselInternal,
+	events: {
+		/**
+		 Gets the left view and also indicates if it is fired after a left transition.
+		 */
+		onGetLeft: "",
+		/**
+		 Gets the right view and also indicates if it is fired after a right transition.
+		 */
+		onGetRight: ""
+	},
+	/**
+	 Sets the view to be used as the center view.
+	 This function will create the center view and fires events onGetLeft and onGetRight to get the view infos
+	 for creating left and right views.
+	 @param {Object} inInfo A config block describing the view control.
+	 */
+	setCenterView: function(inInfo) {
+		this.newView(this.$.left, this.doGetLeft(false));
+		this.newView(this.$.center, inInfo);
+		this.newView(this.$.right, this.doGetRight(false));
+		this.index = this.centerIndex;
+		if (this.hasNode()) {
+			this.render();
+		}
+	},
+	//* @protected
+	adjustViews: function() {
+		var goRight = this.index > this.oldIndex, src;
+		if (this.index != this.centerIndex || !this._info) {
+			this._info = this["doGet" + (goRight ? "Right" : "Left")](true);
+		}
+		if (this.index != this.centerIndex) {
+			if (this._info) {
+				var vh1 = goRight ? this.$.right : this.$.left;
+				var vh2 = goRight ? this.$.left : this.$.right;
+				var v = this.findView(this.$.center);
+				this.moveView(this.$.center, this.findView(vh1));
+				this.newView(vh1, this._info, true);
+				vh2.destroyControls();
+				this.moveView(vh2, v);
+				this.setIndex(this.centerIndex);
+			}
+		}
+	}
 });
 
 // palm/controls/VirtualCarousel.js
@@ -10067,29 +10190,55 @@ kind: enyo.Header
 
 // palm/controls/Toolbar.js
 
+/**
+A container for items presented at the bottom of the screen. By default, the
+items are instances of <a href="#enyo.ToolButton">ToolButton</a>.
+
+Example toolbar with three buttons equally spaced apart:
+
+	{kind: "Toolbar", components: [
+		{caption: "foo"},
+		{kind: "Spacer"},
+		{caption: "bar"},
+		{kind: "Spacer"},
+		{caption: "baz"}
+	]}
+
+Other controls to put in a Toolbar are <a href="#enyo.RadioToolButtonGroup">RadioToolButtonGroup</a> and <a href="#enyo.ToolButtonGroup">ToolButtonGroup</a>.
+*/
 enyo.kind({
-name: "enyo.Toolbar",
-kind: enyo.HFlexBox,
-published: {
-fadeOnKeyboard: !1
-},
-chrome: [ {
-kind: "enyo.ApplicationEvents",
-onKeyboardShown: "fadeHandler"
-} ],
-pack: "center",
-align: "center",
-className: "enyo-toolbar",
-defaultKind: "ToolButton",
-fadeHandler: function(a, b) {
-this.fadeOnKeyboard && b.showing && this.fadeIn();
-},
-fadeIn: function() {
-this.removeClass("enyo-toolbar-fade-in"), this.addClass("enyo-toolbar-snap-out"), enyo.job(this.id + "fade", enyo.bind(this, "_fadeIn"), 300);
-},
-_fadeIn: function() {
-this.addClass("enyo-toolbar-fade-in");
-}
+	name: "enyo.Toolbar",
+	kind: enyo.HFlexBox,
+	published: {
+		//* Fade the toolbar into view when the virtual keyboard is hidden or raised
+		fadeOnKeyboard: false
+	},
+	chrome: [
+		{kind: "enyo.ApplicationEvents", onKeyboardShown: "fadeHandler"}
+	],
+	pack: "center",
+	align: "center",
+	className: "enyo-toolbar",
+	defaultKind: "ToolButton",
+	//* @protected
+	fadeHandler: function(inSender, inKeyboardParams) {
+		if (this.fadeOnKeyboard && inKeyboardParams.showing) {
+			this.fadeIn();
+		}
+	},
+	destroy:function(){enyo.job.stop(this.id+"fade");this.inherited(arguments);},
+	fadeIn: function() {
+		if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+			enyo.job.stop(this.id+"fade");this.removeClass("enyo-toolbar-snap-out");this.removeClass("enyo-toolbar-fade-in");return;
+		}
+		this.removeClass("enyo-toolbar-fade-in");
+		this.addClass("enyo-toolbar-snap-out");
+		/* FIXME: wait for keyboard to raise, need real event to say it's done */
+		enyo.job(this.id + "fade", enyo.bind(this, "_fadeIn"), 300);
+	},
+	_fadeIn: function() {
+		if(!this.destroyed)this.addClass("enyo-toolbar-fade-in");
+	}
 });
 
 // palm/controls/Item.js
@@ -11030,57 +11179,132 @@ enyo.kind({
 
 // palm/controls/button/RadioGroup.js
 
+/**
+A group of <a href="#enyo.RadioButton">RadioButton</a> objects
+laid out horizontally. Within the same radio group, tapping on one radio button
+will release any previously tapped radio button. The onChange event is fired
+when the selected radio button is changed.
+
+	{kind: "RadioGroup", onChange: "radioButtonSelected", components: [
+		{caption: "foo"},
+		{caption: "bar"},
+		{caption: "baz"}
+	]}
+
+To get the value (or index) of the currently selected button, use getValue():
+
+	radioButtonSelected: function(inSender) {
+		this.log("Selected button" + inSender.getValue());
+	}
+*/
 enyo.kind({
-name: "enyo.RadioGroup",
-kind: enyo.OrderedContainer,
-defaultKind: "RadioButton",
-className: "enyo-radiogroup",
-published: {
-value: 0
-},
-events: {
-onChange: ""
-},
-create: function() {
-this.inherited(arguments), this.valueChanged();
-},
-valueChanged: function(a) {
-this.setRadioDepressed(a, !1), this.setRadioDepressed(this.value, !0);
-},
-setRadioDepressed: function(a, b) {
-var c = this.fetchControlByValue(a);
-c && c.setDepressed(b);
-},
-fetchControlByValue: function(a) {
-var b = this.controls;
-for (var c = 0, d; d = b[c]; c++) if (d.getValue() == a) return d;
-},
-radioButtonClick: function(a) {
-var b = this.value;
-this.setValue(a.getValue()), this.value != b && this.doChange(this.value);
-}
+	name: "enyo.RadioGroup",
+	kind: enyo.OrderedContainer,
+	defaultKind: "RadioButton",
+	className: "enyo-radiogroup",
+	domAttributes:{role:"radiogroup"},
+	published: {
+		value: 0
+	},
+	events: {
+		onChange: ""
+	},
+	//* @protected
+	create: function() {
+		this.inherited(arguments);
+		this.valueChanged();
+	},
+	valueChanged: function(inOldValue) {
+		this.setRadioDepressed(inOldValue, false);
+		this.setRadioDepressed(this.value,true);this.syncRadioFocus();
+	},
+	syncRadioFocus:function(){
+		var controls=this.getControls().filter(function(c){return c instanceof enyo.RadioButton;});
+		var active=this.fetchControlByValue(this.value);
+		if(!active||active.disabled)active=controls.filter(function(c){return !c.disabled;})[0];
+		controls.forEach(function(c){c.setAttribute("tabindex",c===active?"0":"-1");});
+	},
+	moveRadioFocus:function(from,delta){
+		var controls=this.getControls().filter(function(c){return c instanceof enyo.RadioButton&&!c.disabled&&c.showing;});
+		if(!controls.length)return;
+		var index=controls.indexOf(from),next=controls[(index+delta+controls.length)%controls.length];
+		this.radioButtonClick(next);var node=next.hasNode();if(node)node.focus();
+	},
+	setRadioDepressed: function(inValue, inDepressed) {
+		var c = this.fetchControlByValue(inValue);
+		if (c) {
+			c.setDepressed(inDepressed);
+		}
+	},
+	fetchControlByValue: function(inValue) {
+		var c$ = this.controls;
+		for (var i=0, c; c=c$[i]; i++) {
+			if (c.getValue && c.getValue() == inValue) {
+				return c;
+			}
+		}
+	},
+	radioButtonClick: function(inSender) {
+		if(!inSender||inSender.disabled)return;
+		var oldValue = this.value;
+		this.setValue(inSender.getValue());
+		if (this.value != oldValue) {
+			this.doChange(this.value);
+		}
+	}
 });
 
 // palm/controls/button/RadioButton.js
 
+/**
+An <a href="#enyo.IconButton">IconButton</a> meant to go
+inside a <a href="#enyo.RadioGroup">RadioGroup</a>. The value property
+identifies the button in the group. If this property is not set, the index
+of the button is used.
+
+	{kind: "RadioButton", value: "foo"}
+*/
 enyo.kind({
-name: "enyo.RadioButton",
-kind: enyo.IconButton,
-flex: 1,
-className: "enyo-radiobutton",
-published: {
-value: "",
-depressed: !1
-},
-events: {
-onmousedown: ""
-},
-getValue: function() {
-return this.value || this.container.indexOfControl(this);
-},
-clickHandler: function(a, b) {
-this.disabled || (this.dispatch(this.container, "radioButtonClick"), this.fire("onclick", b));
-}
+	name: "enyo.RadioButton",
+	kind: enyo.IconButton,
+	flex: 1,
+	className: "enyo-radiobutton",
+	domAttributes:{role:"radio",tabindex:"0","aria-checked":"false"},
+	published: {
+		value: "",
+		depressed: false
+	},
+	events: {
+		onmousedown: ""
+	},
+	//* @protected
+	getValue: function() {
+		return this.value!==""&&this.value!=null?this.value:this.container.indexOfControl(this);
+	},
+	depressedChanged:function(){
+		this.inherited(arguments);this.setAttribute("aria-checked",String(!!this.depressed));
+	},
+	disabledChanged:function(){
+		this.inherited(arguments);this.setAttribute("aria-disabled",String(!!this.disabled));
+		this.setAttribute("tabindex",this.disabled?"-1":"0");
+		if(this.container&&this.container.syncRadioFocus)this.container.syncRadioFocus();
+	},
+	keydownHandler:function(inSender,e){
+		if(this.disabled)return;
+		if(e.key===" "||e.key==="Enter"){e.preventDefault();if(!e.repeat)this.clickHandler(inSender,e);return true;}
+		if(/^Arrow(Left|Right|Up|Down)$/.test(e.key)&&this.container&&this.container.moveRadioFocus){
+			e.preventDefault();this.container.moveRadioFocus(this,/Left|Up/.test(e.key)?-1:1);return true;
+		}
+	},
+	clickHandler: function(inSender, e) {
+		if (!this.disabled) {
+			// if our container is not our owner (i.e. if we are not RadioGroup chrome), he won't get this via normal dispatch
+			// container could also simply be watching mousedown himself, but it's more convenient for us to identify ourselves
+			// as inSender
+			this.dispatch(this.container, "radioButtonClick");
+			this.fire("onclick", e);
+		}
+	}
 });
 
 // palm/controls/button/TabGroup.js
@@ -12661,243 +12885,380 @@ this.doCancel(), this.close();
 
 // palm/containers/SlidingView.js
 
+/**
+A view that slides back and forth and is designed to be a part of a
+<a href="#enyo.SlidingPane">SlidingPane</a>.
+
+SlidingView objects have a "dragAnywhere" property, whose default value is true. This allows
+the user to drag the view from any point inside the panel that is not already a
+draggable region (e.g., a Scroller). If dragAnywhere is set to false, then the view
+can still be dragged via any control inside it whose "slidingHandler" property is set to true.
+
+The "peekWidth" property specifies the amount the paneview should be offset from the left
+when it is selected. This allows controls on the underlying view object to the left
+of the selected one to be partially revealed.
+
+SlidingView has some other published properties that are less frequently used. The "minWidth" 
+property specifies a minimum width for view content, and "edgeDragging" lets the user 
+drag the view from its left edge. (The default value of edgeDragging is false.)
+
+The last view in a SlidingPane is special, it is resized to fit the available space. 
+The onResize event is fired when this occurs.
+*/
 enyo.kind({
-name: "enyo.SlidingView",
-kind: enyo.Control,
-className: "enyo-sliding-view",
-layoutKind: "VFlexLayout",
-events: {
-onResize: ""
-},
-published: {
-dragAnywhere: !0,
-edgeDragging: !1,
-fixedWidth: !1,
-minWidth: 0,
-peekWidth: 0,
-dismissible: !1
-},
-chrome: [ {
-name: "shadow",
-className: "enyo-sliding-view-shadow"
-}, {
-name: "client",
-className: "enyo-bg",
-kind: enyo.Control,
-flex: 1
-}, {
-name: "edgeDragger",
-slidingHandler: !0,
-kind: enyo.Control,
-className: "enyo-sliding-view-nub"
-} ],
-slidePosition: 0,
-create: function() {
-this.inherited(arguments), this.layout = new enyo.VFlexLayout, this.edgeDraggingChanged(), this.minWidthChanged();
-},
-layoutKindChanged: function() {
-this.$.client.setLayoutKind(this.layoutKind);
-},
-edgeDraggingChanged: function() {
-this.$.edgeDragger.setShowing(this.edgeDragging);
-},
-findSiblings: function() {
-return this.pane.views;
-},
-getPreviousSibling: function() {
-return this.findSiblings()[this.index - 1];
-},
-getNextSibling: function() {
-return this.findSiblings()[this.index + 1];
-},
-getFirstSibling: function() {
-var a = this.findSiblings();
-return a[0];
-},
-getLastSibling: function() {
-var a = this.findSiblings();
-return a[a.length - 1];
-},
-getLastShowingSibling: function() {
-var a = this.findSiblings();
-for (var b = 0, c; c = a[b]; b++) if (!c.showing) return a[Math.max(0, b - 1)];
-return a[b - 1];
-},
-select: function() {
-this.pane.selectView(this);
-},
-selectPrevious: function() {
-enyo.call(this.getPreviousSibling(), "select");
-},
-selectNext: function() {
-enyo.call(this.getNextSibling(), "select");
-},
-toggleSelected: function() {
-this == this.pane.view ? this.selectPrevious() : this.select();
-},
-showingChanged: function(a) {
-this.hasNode() ? !this.pane.dragging && a != this.showing && (this.dispatch(this.owner, this.showing ? this.onShow : this.onHide), this.pane.stopAnimation(), this.showing && (this.inherited(arguments), this.pane.validateViewSizes(), this.applySlideToNode(this.calcSlideHidden())), this.overSliding = !0, this.pane.playAnimation(this)) : this.inherited(arguments);
-},
-calcSlide: function() {
-var a = this.index, b = this.pane.view.index, c = this.shouldSlideHidden() ? "Hidden" : a == b ? "Selected" : a < b ? "Before" : "After";
-return this["calcSlide" + c]();
-},
-getLeftOffset: function() {
-return this.hasNode() ? (this._offset = undefined, this._offset !== undefined ? this._offset : this._offset = this.node.offsetLeft) : 0;
-},
-calcSlideMin: function() {
-var a = this.getLeftOffset();
-return this.peekWidth - a;
-},
-calcSlideMax: function() {
-var a = this.getPreviousSibling(), b = a && a.slidePosition || 0;
-return b;
-},
-calcSlideBefore: function() {
-var a = this.calcSlideMin();
-if (this.pane.isAnimating() || this.pane.dragging) {
-var b = this.getNextSibling();
-if (this.hasNode() && b) return Math.max(a, b.slidePosition);
-}
-return a;
-},
-calcSlideSelected: function() {
-return this.calcSlideMin();
-},
-calcSlideAfter: function() {
-if (this.pane.isAnimating() || this.pane.dragging) return this.calcSlideMax();
-var a = this.pane.view;
-return a ? a.calcSlideMin() : 0;
-},
-calcSlideHidden: function() {
-var a = this.hasNode() && this.parent.hasNode() ? this.parent.node.offsetWidth - this.getLeftOffset() : 0;
-return a;
-},
-shouldSlideHidden: function() {
-var a = this;
-do if (!a.showing) return !0; while (a = a.getPreviousSibling());
-},
-move: function(a) {
-this.applySlideToNode(a);
-var b = this.getNextSibling();
-b && b.validateSlide();
-},
-applySlideToNode: function(a) {
-if (a != this.slidePosition && this.index) {
-this.lastSlidePosition = this.slidePosition, this.slidePosition = a;
-if (this.hasNode()) {
-var b = a !== null ? "translate3d(" + a + "px,0,0)" : "";
-this.domStyles["-webkit-transform"] = this.node.style.webkitTransform = b;
-}
-}
-},
-validateSlide: function() {
-this.move(this.calcSlide());
-},
-validateSlideBefore: function() {
-var a = this.getFirstSibling();
-while (a) if (a.index != this.index) a.applySlideToNode(a.calcSlide()), a = a.getNextSibling(); else break;
-},
-canAnimate: function() {
-return this.index != 0 && this.slidePosition != this.calcSlide();
-},
-animateMove: function(a, b) {
-this.move(a);
-if (!b) {
-var c = this.getPreviousSibling();
-while (c) c.applySlideToNode(c.calcSlideBefore()), c = c.getPreviousSibling();
-}
-},
-dragstartHandler: function(a, b) {
-b.sliding = this;
-},
-isDraggableEvent: function(a) {
-return this.findSlidingHandler(a.dispatchTarget) || this.dragAnywhere;
-},
-findSlidingHandler: function(a) {
-var b = a;
-while (b && b.isDescendantOf(this)) {
-if (b.slidingHandler === !1) return;
-if (b.slidingHandler) return b;
-b = b.parent;
-}
-},
-canDrag: function(a) {
-this.dragMin = this.calcSlideMin(), this.dragMax = this.calcSlideMax();
-var b = this.index, c = this.pane.view.index;
-if (b && this.showing && b >= c) {
-var d = this.slidePosition + a, e = this.dragMax != this.dragMin && d >= this.dragMin && d <= this.dragMax;
-return e;
-}
-},
-isAtDragMax: function() {
-return this.slidePosition == this.dragMax;
-},
-isAtDragMin: function() {
-return this.slidePosition == this.dragMin;
-},
-isAtDragBoundary: function() {
-return this.isAtDragMax() || this.isAtDragMin();
-},
-beginDrag: function(a, b) {
-this.validateSlideBefore(), this.lastDragDx = a.dx, this.dragStart = this.slidePosition - b;
-},
-isMovingToSelect: function() {
-return this.slidePosition < this.lastSlidePosition;
-},
-drag: function(a) {
-var b = a.dx + this.dragStart;
-if (this.pendingDragMove || b == this.slidePosition) return;
-this.shouldDragSelect = b < this.slidePosition;
-if (b < this.dragMin || b > this.dragMax && !this.overSliding || b < this.dragMax && this.overSliding) return {
-select: this.getDragSelect()
-};
-if (this.overSliding && !this.dismissible) {
-var c = this.lastDragDx || 0;
-b = (a.dx - c) / 4 + this.slidePosition;
-}
-this.lastDragDx = a.dx;
-var d = Math.max(this.dragMin, Math.min(b, this.overSliding ? 1e9 : this.dragMax));
-this.pendingDragMove = this._drag(d);
-},
-_drag: function(a) {
-this.move(a), this.pendingDragMove = null;
-},
-dragFinish: function() {
-return {
-select: this.getDragSelect()
-};
-},
-getDragSelect: function() {
-if (this.shouldDragSelect && !this.overSliding) return this;
-var a = this.getPreviousSibling();
-return a && (a.slidePosition < a.calcSlideMax() || a.index == 0) ? a : null;
-},
-fixedWidthChanged: function() {
-this.fixedWidth && this.applySize();
-},
-minWidthChanged: function() {
-this.$.client.applyStyle("min-width", this.minWidth || null);
-},
-applySize: function(a, b) {
-var c;
-a && !this.fixedWidth ? c = this.calcFitWidth() : this.$.client.domStyles.width && (c = null), c !== undefined && (c = c ? c + "px" : null, this.$.client.hasNode() && (this.$.client.domStyles.width = this.$.client.node.style.width = c, b || (this.doResize(c), this.broadcastToControls("resize"))));
-},
-calcFitWidth: function() {
-var a = null;
-if (this.hasNode() && this.$.client.hasNode()) {
-var b = this.parent.getBounds().width, c = this.getLeftOffset(), d = Math.min(this.slidePosition || 0, 0);
-a = Math.max(0, Math.min(b, b - c - d));
-}
-return a;
-},
-clickHandler: function(a, b) {
-var c;
-return this.findSlidingHandler(b.dispatchTarget) && (this.toggleSelected(), c = !0), this.doClick(b) || c;
-},
-setShadowShowing: function(a) {
-this.$.shadow.setShowing(a);
-}
+	name: "enyo.SlidingView",
+	kind: enyo.Control,
+	className: "enyo-sliding-view",
+	layoutKind: "VFlexLayout",
+	events: {
+		onResize: ""
+	},
+	published: {
+		/** Can drag panel from anywhere (note: does not work if there's another drag surface (e.g. scroller)). */
+		dragAnywhere: true,
+		/** Can drag/toggle by dragging on left edge of sliding panel. */
+		edgeDragging: false,
+		/** Whether content width should or should not be adjusted based on size changes. */
+		fixedWidth: false,
+		/** Minimum content width. */
+		minWidth: 0,
+		/** Amount we should be shifted right to reveal panel underneath us when selected. */
+		peekWidth: 0,
+		/** Whether or not the view may be dragged right to dismiss it */
+		dismissible: false
+	},
+	//* @protected
+	chrome: [
+		{name: "shadow", className: "enyo-sliding-view-shadow"},
+		{name: "client", className: "enyo-bg", kind: enyo.Control, flex: 1},
+		// NOTE: used only as a hidden surface to move sliding from the left edge
+		{name: "edgeDragger", slidingHandler: true, kind: enyo.Control, className: "enyo-sliding-view-nub"}
+	],
+	slidePosition: 0,
+	create: function() {
+		this.inherited(arguments);
+		this.layout = new enyo.VFlexLayout();
+		this.edgeDraggingChanged();
+		this.minWidthChanged();
+	},
+	layoutKindChanged: function() {
+		this.$.client.setLayoutKind(this.layoutKind);
+	},
+	edgeDraggingChanged: function() {
+		this.$.edgeDragger.setShowing(this.edgeDragging);
+	},
+	// siblings
+	findSiblings: function() {
+		return this.pane.views;
+	},
+	getPreviousSibling: function() {
+		return this.findSiblings()[this.index-1];
+	},
+	getNextSibling: function() {
+		return this.findSiblings()[this.index+1];
+	},
+	getFirstSibling: function() {
+		var s = this.findSiblings();
+		return s[0];
+	},
+	getLastSibling: function() {
+		var s = this.findSiblings();
+		return s[s.length-1];
+	},
+	getLastShowingSibling: function() {
+		var sibs = this.findSiblings();
+		for (var i=0, s; s=sibs[i]; i++) {
+			if (!s.showing) {
+				return sibs[Math.max(0, i-1)];
+			}
+		}
+		return sibs[i-1];
+	},
+	// selection
+	select: function() {
+		this.pane.selectView(this);
+	},
+	selectPrevious: function() {
+		enyo.call(this.getPreviousSibling(), "select");
+	},
+	selectNext: function() {
+		enyo.call(this.getNextSibling(), "select");
+	},
+	toggleSelected: function() {
+		if (this == this.pane.view) {
+			this.selectPrevious();
+		} else {
+			this.select();
+		}
+	},
+	showingChanged: function(inOldValue) {
+		if (!this.hasNode()) {
+			this.inherited(arguments);
+		} else if (!this.pane.dragging && (inOldValue != this.showing)) {
+			this.dispatch(this.owner, this.showing ? this.onShow : this.onHide);
+			this.pane.stopAnimation();
+			if (this.showing) {
+				this.inherited(arguments);
+				this.pane.validateViewSizes();
+				this.applySlideToNode(this.calcSlideHidden());
+			}
+			this.overSliding = true;
+			this.pane.playAnimation(this);
+		}
+	},
+	// sliding calculations
+	calcSlide: function() {
+		var i = this.index;
+		var si=this.pane.view?this.pane.view.index:0;
+		var state = this.shouldSlideHidden() ? "Hidden" : (i == si ? "Selected" : (i < si ? "Before" : "After"));
+		return this["calcSlide" + state]();
+	},
+	// FIXME: re-consider offset caching, pita: required to reset on resize.
+	getLeftOffset: function() {
+		if (this.hasNode()) {
+			this._offset = undefined;
+			return this._offset !== undefined ? this._offset : (this._offset = this.node.offsetLeft);
+		}
+		return 0;
+	},
+	calcSlideMin: function() {
+		var x = this.getLeftOffset();
+		return this.peekWidth - x;
+	},
+	calcSlideMax: function() {
+		var c = this.getPreviousSibling();
+		var x = (c && c.slidePosition) || 0;
+		//this.log(this.id, x);
+		return x;
+	},
+	// before selected
+	calcSlideBefore: function() {
+		var m = this.calcSlideMin();
+		if (this.pane.isAnimating() || this.pane.dragging) {
+			var c = this.getNextSibling();
+			if (this.hasNode() && c) {
+				return Math.max(m, c.slidePosition);
+			}
+		}
+		return m;
+	},
+	calcSlideSelected: function() {
+		return this.calcSlideMin();
+	},
+	// after selected
+	calcSlideAfter: function() {
+		if (this.pane.isAnimating() || this.pane.dragging) {
+			return this.calcSlideMax();
+		} else {
+			var s = this.pane.view;
+			return s ? s.calcSlideMin() : 0;
+		}
+	},
+	calcSlideHidden: function() {
+		var x = this.hasNode() && this.parent.hasNode() ? this.parent.node.offsetWidth - this.getLeftOffset() : 0;
+		//this.log(this.slidePosition, x);
+		return x;
+	},
+	shouldSlideHidden: function() {
+		var p = this;
+		do {
+			if (!p.showing) {
+				return true;
+			}
+		} while (p = p.getPreviousSibling());
+	},
+	// movement
+	// move this sliding and validate next.
+	move: function(inSlide) {
+		this.applySlideToNode(inSlide);
+		// validate next sibling...
+		var c = this.getNextSibling();
+		if (c) {
+			c.validateSlide();
+		}
+	},
+	applySlideToNode: function(inSlide) {
+		if (inSlide != this.slidePosition && this.index) {
+			this.lastSlidePosition = this.slidePosition;
+			this.slidePosition = inSlide;
+			if (this.hasNode()) {
+				//this.log(this.id, inSlide);
+				var t = inSlide !== null ? "translate3d(" + inSlide + "px,0,0)" : "";
+				this.domStyles["transform"]=this.node.style.transform=t;
+				this.domStyles["-webkit-transform"]=this.node.style.webkitTransform=t;
+			}
+		}
+	},
+	// move to our calculated position
+	validateSlide: function() {
+		this.move(this.calcSlide());
+	},
+	// move all before this index to calculated position
+	validateSlideBefore: function() {
+		var s = this.getFirstSibling();
+		while (s) {
+			if (s.index != this.index) {
+				s.applySlideToNode(s.calcSlide());
+				s = s.getNextSibling();
+			} else {
+				break;
+			}
+		}
+	},
+	// animation
+	canAnimate: function() {
+		return (this.index != 0 && this.slidePosition != this.calcSlide());
+	},
+	// move this, then slide each previous and force before mode.
+	animateMove: function(inSlide, inOverSliding) {
+		this.move(inSlide);
+		if (!inOverSliding) {
+			var p = this.getPreviousSibling();
+			while (p) {
+				p.applySlideToNode(p.calcSlideBefore());
+				p = p.getPreviousSibling();
+			}
+		}
+	},
+	// dragging
+	dragstartHandler: function(inSender, e) {
+		e.sliding = this;
+	},
+	isDraggableEvent: function(inEvent) {
+		var target=inEvent.target;
+		if(target&&target.closest&&target.closest("input,textarea,select,button,a[href],[contenteditable=true]"))return false;
+		return this.findSlidingHandler(inEvent.dispatchTarget)||this.dragAnywhere;
+	},
+	findSlidingHandler: function(inControl) {
+		var c = inControl;
+		while (c && c.isDescendantOf(this)) {
+			if (c.slidingHandler === false) {
+				return;
+			}
+			if (c.slidingHandler) {
+				return c;
+			}
+			c = c.parent;
+		}
+	},
+	canDrag: function(inDelta) {
+		this.dragMin = this.calcSlideMin();
+		this.dragMax = this.calcSlideMax();
+		//
+		var i = this.index;
+		var si=this.pane.view?this.pane.view.index:0;
+		// first index not draggable
+		if (i && this.showing && i >= si) {
+			var x = this.slidePosition + inDelta;
+			var c = this.dragMax != this.dragMin && (x >= this.dragMin && x <= this.dragMax);
+			return c;
+		}
+	},
+	isAtDragMax: function() {
+		return this.slidePosition == this.dragMax;
+	},
+	isAtDragMin: function() {
+		return this.slidePosition == this.dragMin;
+	},
+	isAtDragBoundary: function() {
+		return this.isAtDragMax() || this.isAtDragMin();
+	},
+	beginDrag: function(e, inDx) {
+		this.validateSlideBefore();
+		this.lastDragDx = e.dx;
+		this.dragStart = this.slidePosition - inDx;
+	},
+	isMovingToSelect: function() {
+		return this.slidePosition < this.lastSlidePosition;
+	},
+	drag: function(e) {
+		// bail if we are waiting for an animation or not moving
+		var x0 = e.dx + this.dragStart;
+		if (this.pendingDragMove || (x0 == this.slidePosition)) {
+			return;
+		}
+		this.shouldDragSelect = x0 < this.slidePosition;
+		// if out of bounds, return boundary info
+		if ((x0 < this.dragMin) || (x0 > this.dragMax && !this.overSliding) || (x0 < this.dragMax && this.overSliding)) {
+			return {select: this.getDragSelect()};
+		} else {
+			// based on HI request, add extra "friction" to drag when overSliding.
+			if (this.overSliding && !this.dismissible) {
+				// diminimish the user's drag to 1/4 strength
+				var ldx = this.lastDragDx || 0;
+				x0 = (e.dx - ldx) / 4 + this.slidePosition;
+			}
+			this.lastDragDx =  e.dx;
+			var x = Math.max(this.dragMin, Math.min(x0, this.overSliding ? 1e9 : this.dragMax));
+			this.pendingDragMove = this._drag(x);
+		}
+	},
+	_drag: function(inX) {
+		this.move(inX);
+		this.pendingDragMove = null;
+	},
+	dragFinish: function() {
+		return {select: this.getDragSelect()};
+	},
+	getDragSelect: function() {
+		if (this.shouldDragSelect && !this.overSliding) {
+			return this;
+		} else {
+			// select previous sibling if it is out of position or first
+			var p = this.getPreviousSibling();
+			return p && ((p.slidePosition < p.calcSlideMax()) || (p.index == 0)) ? p : null;
+		}
+	},
+	// sizing
+	// don't auto-adjust width if fixedWidth is true
+	fixedWidthChanged: function() {
+		if (this.fixedWidth) {
+			this.applySize();
+		}
+	},
+	minWidthChanged: function() {
+		this.$.client.applyStyle("min-width", this.minWidth || null);
+	},
+	applySize: function(inSuggestFit, inStopResizePropagation) {
+		var w;
+		if (inSuggestFit && !this.fixedWidth) {
+			w = this.calcFitWidth();
+		} else if (this.$.client.domStyles.width) {
+			w = null;
+		}
+		if (w !== undefined) {
+			w = (w ? w + "px" : null);
+			// apply fast-like
+			if (this.$.client.hasNode()) {
+				this.$.client.domStyles.width = this.$.client.node.style.width = w;
+				if (!inStopResizePropagation) {
+					this.doResize(w);
+					this.broadcastToControls("resize");
+				}
+			}
+		}
+	},
+	calcFitWidth: function() {
+		var w = null;
+		if (this.hasNode() && this.$.client.hasNode()) {
+			var pw = this.parent.getBounds().width;
+			var l = this.getLeftOffset();
+			var s = Math.min(this.slidePosition || 0, 0);
+			w = Math.max(0, Math.min(pw, pw - l - s));
+		}
+		return w;
+	},
+	clickHandler: function(inSender, inEvent) {
+		var r;
+		if (this.findSlidingHandler(inEvent.dispatchTarget)) {
+			this.toggleSelected();
+			r = true;
+		}
+		return this.doClick(inEvent) || r;
+	},
+	setShadowShowing: function(inShow) {
+		this.$.shadow.setShowing(inShow);
+	}
 });
 
 // palm/containers/SlidingPane.js
@@ -13975,67 +14336,219 @@ toggle: function(a, b) {
 
 // palm/list/VirtualList.js
 
+/**
+A control that displays a scrolling list of rows. It is suitable for displaying very large
+lists. VirtualList is optimized such that only a small portion of the list is rendered
+at a given time. A <a href="#enyo.Flyweight">flyweight</a> strategy is employed to render one set of list row
+controls as needed for as many rows as are contained in the list.
+
+Note: Because a VirtualList contains a <a href="#enyo.Scroller">Scroller</a>, it must have a fixed size. If a
+list with variable height is required, use an <a href="#enyo.VirtualRepeater">enyo.VirtualRepeater</a>.
+
+##Basic Use
+
+A VirtualList's components block contains the controls to be used for a single row.
+This set of controls will be rendered for each row.
+
+The onSetupRow event allows for customization of row rendering. Here's a simple example:
+
+	components: [
+		{kind: "VirtualList", onSetupRow: "setupRow", components: [
+			{kind: "Item", layoutKind: "HFlexLayout", components: [
+				{name: "caption", flex: 1},
+				{kind: "Button", onclick: "buttonClick"}
+			]}
+		]}
+	],
+	setupRow: function(inSender, inIndex) {
+		if (inIndex < 100) {
+			this.$.caption.setContent("I am item: " + inIndex);
+			this.$.button.setCaption("Button" + inIndex);
+			return true;
+		}
+	}
+
+In the above example, the control named "item" will be rendered for each row. When a row is rendered, 
+the onSetupRow event is fired with the row index.
+The setupRow method sets properties on controls in the row to customize the rendering of the row.
+Notice that it returns true if the index is less than 100. An onSetupRow handler must 
+return true to indicate that the given row should be rendered. If it does not, the list 
+will stop rendering.
+
+Continuing with the above example, we have given the button an onclick handler. As previously noted, the button
+is rendered for each of the 100 list rows. The onclick handler will fire for a click on any of the row
+buttons. It is common to need to know the exact row on which a user clicked. Events fired from within list rows
+contain this information in the _rowIndex_ property of the DOM event object.
+For example:
+
+	buttonClick: function(inSender, inEvent) {
+		this.log("The user clicked on item number: " + inEvent.rowIndex);
+	}
+
+##Modifying List Rows
+
+Sometimes a list row will need to be modified. For example, if a user clicks on a row, the application
+might want to indicate that the row has been selected by making a color change. In this case,
+a row item could have an onclick handler that stores the index of the selected row. The onSetupRow
+handler would use this information to decorate the selected row. To instruct the list to render, call the
+refresh method. Here's an example:
+
+	itemClick: function(inSender, inEvent) {
+		this.selectedRow = inEvent.rowIndex;
+	},
+	setupRow: function(inSender, inIndex) {
+		// check if the row is selected
+		var isRowSelected = (inIndex == this.selectedRow);
+		// color the row if it is
+		this.$.item.applyStyle("background", isRowSelected ? "blue" : null);
+		// ...
+	}
+
+##Data Handling
+
+It's common for an application to have a set of data that should be displayed as a list. Here's an example
+that uses an array of data to display list rows:
+
+	data: [
+		{color: "Green", action: "Go"}, 
+		{color: "Yellow", action: "Go Faster"}
+		{color: "Red", action: "Stop"}
+	],
+	setupRow: function(inSender, inIndex) {
+		var row = this.data[inIndex];
+		if (row) {
+			this.$.caption.setContent("When you see a " + row.color + " light:");
+			this.$.button.setCaption(row.action);
+			return true;
+		}
+	}
+	
+Sometimes it isn't practical to gather all the data that needs to be rendered in a list, all at one time.
+VirtualList provides the onAcquirePage event to allow an application to perform work, such as retrieving data,
+when a section of the list needs to be rendered. The number of items VirtualList expects to be in each page
+is determined by the pageSize property.
+
+For example, this service call could be made to acquire some data for a page of list items:
+
+	{kind: "VirtualList", onAcquirePage: "acquireListPage", onSetupRow: "setupRow", components: [
+
+	// ...
+
+	acquireListPage: function(inSender, inPage) {
+		var index = inPage * inSender.pageSize;
+		// if we don't have data for this page...
+		if (!this.data[index]) {
+			// get it from a service
+			this.$.service.call({index: index}, {index: index, onSuccess: "dataResponse"})
+		}
+	}
+
+In this case, the data is not available until the service responds. We've passed the index
+of the data row to retrieve to the service request object, so we can use it to populate our data array when
+the service responds.
+
+Again, when the list should be re-rendered, call the refresh method.
+
+	dataResponse: function(inSender, inResponse, inRequest) {
+		// put the retrieved data into the application's store of data (method omitted)
+		this.storeData(inRequest.index, inResponse.results);
+		//
+		// prompt the list to render.
+		this.$.list.refresh();
+	}
+*/
 enyo.kind({
-name: "enyo.VirtualList",
-kind: enyo.ScrollingList,
-published: {
-lookAhead: 2,
-pageSize: 10
-},
-events: {
-onAcquirePage: "",
-onDiscardPage: ""
-},
-initComponents: function() {
-this.inherited(arguments), this.createComponents([ {
-kind: "Selection",
-onClear: "selectionCleared",
-onDeselect: "updateRowSelection",
-onSelect: "updateRowSelection"
-}, {
-kind: "Buffer",
-overbuffer: this.lookAhead,
-margin: 3,
-onAcquirePage: "doAcquirePage",
-onDiscardPage: "doDiscardPage"
-} ]);
-},
-select: function(a, b) {
-return this.$.selection.select(a, b);
-},
-isSelected: function(a) {
-return this.$.selection.isSelected(a);
-},
-setMultiSelect: function(a) {
-this.$.selection.setMulti(a), this.refresh();
-},
-getSelection: function() {
-return this.$.selection;
-},
-updateRowSelection: function(a, b) {
-this.updateRow(b);
-},
-resizeHandler: function() {
-this.hasNode() ? (this.$.scroller.measure(), this.refresh(), this.$.scroller.start()) : this.log("no node");
-},
-rowToPage: function(a) {
-return Math.floor(a / this.pageSize);
-},
-adjustTop: function(a, b) {
-var c = this.rowToPage(b);
-this.$.buffer.adjustTop(c);
-},
-adjustBottom: function(a, b) {
-var c = this.rowToPage(b);
-this.$.buffer.adjustBottom(c);
-},
-reset: function() {
-this.$.buffer.bottom = this.$.buffer.top - 1, this.inherited(arguments);
-},
-punt: function() {
-var a = this.$.buffer;
-a.flush(), a.top = a.specTop = 0, a.bottom = a.specBottom = -1, this.inherited(arguments);
-}
+	name: "enyo.VirtualList",
+	kind: enyo.ScrollingList,
+	published: {
+		lookAhead: 2,
+		pageSize: 10
+	},
+	events: {
+		onAcquirePage: "",
+		onDiscardPage: ""
+	},
+	//* @protected
+	initComponents: function() {
+		this.inherited(arguments);
+		this.createComponents([
+			{kind: "Selection", onClear: "selectionCleared", onDeselect: "updateRowSelection", onSelect: "updateRowSelection"},
+			{kind: "Buffer", overbuffer: this.lookAhead, margin: 3, onAcquirePage: "doAcquirePage", onDiscardPage: "doDiscardPage"}
+		]);
+	},
+	//* @public
+	/** 
+	 Set the selection state for the given row index. 
+	*/
+	select: function(inRowIndex, inData) {
+		return this.$.selection.select(inRowIndex, inData);
+	},
+	/** 
+	 Get the selection state for the given row index.
+	*/
+	isSelected: function(inRowIndex) {
+		return this.$.selection.isSelected(inRowIndex);
+	},
+	/** 
+	 Enable/disable multi-select mode
+	*/
+	setMultiSelect: function(inMulti) {
+		this.$.selection.setMulti(inMulti);
+		this.refresh();
+	},
+	/** 
+	Returns the selection component (<a href="#enyo.Selection">enyo.Selection</a>) that manages the selection
+	state for this list.
+	*/
+	getSelection: function() {
+		return this.$.selection;
+	},
+	//* @protected
+	updateRowSelection: function(inSender, inRowIndex) {
+		this.updateRow(inRowIndex);
+	},
+	resizeHandler: function() {
+		if (this.hasNode()) {
+			var bounds=this.getBounds();
+			if(!bounds.width||!bounds.height)return;
+			//this.log();
+			this.$.scroller.measure();
+			// FIXME: if we refresh, then we always re-render the dom, which seems 
+			// unncessary and over-aggressive.
+			// if we merely update, then we don't blap away a rendering if list is hidden.
+			// in addition, it's more compatible with controls that have a render-specific state like editors
+			//this.update();
+			this.refresh();
+			this.$.scroller.start();
+		} else {
+			this.log("no node");
+		}
+	},
+	//* @protected
+	rowToPage: function(inRowIndex) {
+		var size=Math.max(1,Math.floor(Number(this.pageSize))||1);
+		return Math.max(0,Math.floor(Number(inRowIndex)/size)||0);
+	},
+	adjustTop: function(inSender, inTop) {
+		var page = this.rowToPage(inTop);
+		this.$.buffer.adjustTop(page);
+	},
+	adjustBottom: function(inSender, inBottom) {
+		var page = this.rowToPage(inBottom);
+		this.$.buffer.adjustBottom(page);
+	},
+	reset: function() {
+		this.$.buffer.bottom = this.$.buffer.top - 1;
+		this.inherited(arguments);
+	},
+	punt: function() {
+		var b = this.$.buffer;
+		// dump data buffer
+		b.flush();
+		b.top = b.specTop = 0;
+		b.bottom = b.specBottom = -1;
+		this.inherited(arguments);
+	}
 });
 
 // palm/list/dbUtil.js

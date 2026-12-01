@@ -122,7 +122,7 @@ enyo.kind({
 	// sliding calculations
 	calcSlide: function() {
 		var i = this.index;
-		var si = this.pane.view.index;
+		var si=this.pane.view?this.pane.view.index:0;
 		var state = this.shouldSlideHidden() ? "Hidden" : (i == si ? "Selected" : (i < si ? "Before" : "After"));
 		return this["calcSlide" + state]();
 	},
@@ -197,7 +197,8 @@ enyo.kind({
 			if (this.hasNode()) {
 				//this.log(this.id, inSlide);
 				var t = inSlide !== null ? "translate3d(" + inSlide + "px,0,0)" : "";
-				this.domStyles["-webkit-transform"] = this.node.style.webkitTransform = t;
+				this.domStyles["transform"]=this.node.style.transform=t;
+				this.domStyles["-webkit-transform"]=this.node.style.webkitTransform=t;
 			}
 		}
 	},
@@ -237,7 +238,9 @@ enyo.kind({
 		e.sliding = this;
 	},
 	isDraggableEvent: function(inEvent) {
-		return this.findSlidingHandler(inEvent.dispatchTarget) || this.dragAnywhere;
+		var target=inEvent.target;
+		if(target&&target.closest&&target.closest("input,textarea,select,button,a[href],[contenteditable=true]"))return false;
+		return this.findSlidingHandler(inEvent.dispatchTarget)||this.dragAnywhere;
 	},
 	findSlidingHandler: function(inControl) {
 		var c = inControl;
@@ -256,7 +259,7 @@ enyo.kind({
 		this.dragMax = this.calcSlideMax();
 		//
 		var i = this.index;
-		var si = this.pane.view.index;
+		var si=this.pane.view?this.pane.view.index:0;
 		// first index not draggable
 		if (i && this.showing && i >= si) {
 			var x = this.slidePosition + inDelta;

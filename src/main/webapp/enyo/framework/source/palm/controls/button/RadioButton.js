@@ -11,6 +11,7 @@ enyo.kind({
 	kind: enyo.IconButton,
 	flex: 1,
 	className: "enyo-radiobutton",
+	domAttributes:{role:"radio",tabindex:"0","aria-checked":"false"},
 	published: {
 		value: "",
 		depressed: false
@@ -20,7 +21,22 @@ enyo.kind({
 	},
 	//* @protected
 	getValue: function() {
-		return this.value || this.container.indexOfControl(this);
+		return this.value!==""&&this.value!=null?this.value:this.container.indexOfControl(this);
+	},
+	depressedChanged:function(){
+		this.inherited(arguments);this.setAttribute("aria-checked",String(!!this.depressed));
+	},
+	disabledChanged:function(){
+		this.inherited(arguments);this.setAttribute("aria-disabled",String(!!this.disabled));
+		this.setAttribute("tabindex",this.disabled?"-1":"0");
+		if(this.container&&this.container.syncRadioFocus)this.container.syncRadioFocus();
+	},
+	keydownHandler:function(inSender,e){
+		if(this.disabled)return;
+		if(e.key===" "||e.key==="Enter"){e.preventDefault();if(!e.repeat)this.clickHandler(inSender,e);return true;}
+		if(/^Arrow(Left|Right|Up|Down)$/.test(e.key)&&this.container&&this.container.moveRadioFocus){
+			e.preventDefault();this.container.moveRadioFocus(this,/Left|Up/.test(e.key)?-1:1);return true;
+		}
 	},
 	clickHandler: function(inSender, e) {
 		if (!this.disabled) {

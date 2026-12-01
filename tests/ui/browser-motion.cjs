@@ -99,6 +99,22 @@ const server=http.createServer((req,res)=>{
     host.remove();return {endpoint,zeroRange,sliderKey,sliderTap,sliderDisabled,replace,empty};
   });
   assert.deepEqual(controls,{endpoint:true,zeroRange:true,sliderKey:true,sliderTap:true,sliderDisabled:true,replace:true,empty:true});
+  const extra=await page.evaluate(()=>{
+    const host=document.createElement('div');document.body.appendChild(host);
+    const make=(ctor,props)=>{const c=new ctor(props||{});c.renderInto(host);c.removeClass('enyo-fit');return c;};
+    const checkbox=make(enyo.CheckBox,{checked:false});
+    checkbox.keydownHandler(checkbox,{key:' ',preventDefault(){}});
+    const check=checkbox.checked&&checkbox.hasNode().getAttribute('aria-checked')==='true';checkbox.destroy();
+    const radio=make(enyo.RadioGroup,{value:0,components:[{caption:'A',value:1},{caption:'B',value:0}]});
+    const zero=radio.getControls()[1].getValue()===0&&radio.getControls()[1].depressed;
+    radio.moveRadioFocus(radio.getControls()[1],1);
+    const radioKey=radio.value===1;radio.destroy();
+    const spinner=make(enyo.Spinner);
+    spinner.show();spinner.stop();const stopped=!spinner.hasNode().classList.contains('enyo-rotating-image');
+    spinner.start();const spinning=spinner.hasNode().classList.contains('enyo-rotating-image');spinner.destroy();
+    host.remove();return {check,zero,radioKey,stopped,spinning};
+  });
+  assert.deepEqual(extra,{check:true,zero:true,radioKey:true,stopped:true,spinning:true});
   // Regression: native cancel follows motion, but cannot undo accepted confirmation.
   const dialogs=await page.evaluate(async()=>{
     function wait(ms){return new Promise(r=>setTimeout(r,ms));}

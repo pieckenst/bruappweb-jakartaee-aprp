@@ -18,7 +18,7 @@ enyo.kind({
 		var i = vm[inViewPos];
 		i = this.index === 0 ? i-1 : (this.index == 2 ? i+1 : i);
 		var c = this.getControls()[i];
-		return c ? this.findView(c) : null;
+		return c&&c.showing?this.findView(c):null;
 	},
 	/**
 	 Returns the currently displayed view.
@@ -38,6 +38,7 @@ enyo.kind({
 		}
 	},
 	moveView: function(inViewHolder, inView) {
+		if(!inViewHolder||!inView)return;
 		if (!inViewHolder.showing) {
 			inViewHolder.show();
 		}
@@ -56,7 +57,7 @@ enyo.kind({
 			return;
 		}
 		var s = this.scrollH ? this._controlSize.width : this._controlSize.height;
-		if (this.startPos && (this.pos >= this.startPos + s || this.pos <= this.startPos - s) && this.index == 1 && this.oldIndex == this.index) {
+		if (this.startPos!=null && (this.pos >= this.startPos + s || this.pos <= this.startPos - s) && this.index == 1 && this.oldIndex == this.index) {
 			// scroll pass the next view so need to trigger snapFinish manually
 			this.index = this.index + (this.startPos < this.pos ? 1 : -1);
 			this.snapFinish();

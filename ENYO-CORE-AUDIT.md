@@ -44,3 +44,7 @@ Fixed modal exit decision/legacy WAAPI fallback, independent pointer presses, sl
 ## Third pass: original progress and selection controls
 
 Range math, endpoint snapping, empty ranges, progress re-targeting and accessible progress/slider states; keyboard input for sliders, cancel button semantics, and lockBar reset for ProgressSlider. ListSelector and popup selection state: handle empty/replaced lists, zero/empty-string options, avoid mutating caller data and guard empty selected rows. Browser regression covers range math, slider input and replaced/empty selectors. This is a targeted pass, not an exhaustive audit.
+
+## Fourth pass: original button controls, themes and containers
+
+Checkbox and radio keyboard semantics, checked/disabled attributes, explicit zero radio values and roving radio focus; spinner start/stop persistence, toolbar deferred callback cleanup, Carousel visibility/zero-origin handling, VirtualList hidden resize guard, SlidingView transform and form gesture guards. Shared vendor CSS for interaction and reduced motion without replacing Heritage/Onyx assets. Browser regression covers checkbox/radio input and spinner state. Broader gesture and virtual-list performance benchmarking remain outside the scope of these focused fixes.
