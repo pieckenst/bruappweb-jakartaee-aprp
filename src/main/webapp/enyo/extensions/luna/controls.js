@@ -51,13 +51,13 @@
     });
     enyo.kind({name:"enyo.LunaSpinner",kind:"Control",className:"luna-spinner",domAttributes:{role:"status"},published:{variant:"arc",running:true,label:"Загрузка"},
         components:[{className:"luna-spinner-ring",domAttributes:{"aria-hidden":"true"}},{className:"luna-spinner-dots",domAttributes:{"aria-hidden":"true"},components:[{nodeTag:"i"},{nodeTag:"i"},{nodeTag:"i"}]}],
-        create:function(){this.inherited(arguments);this.variantChanged();this.runningChanged();this.labelChanged();},
+        create:function(){this.inherited(arguments);this.addClass("luna-spinner");this.variantChanged();this.runningChanged();this.labelChanged();},
         variantChanged:function(){this.setAttribute("data-variant",["classic","arc","orbit","cycle"].indexOf(this.variant)>=0?this.variant:"arc");},
         runningChanged:function(){this.setAttribute("data-running",String(!!this.running));},labelChanged:function(){this.setAttribute("aria-label",this.label);}
     });
     enyo.kind({name:"enyo.LunaFloatingPanel",kind:"enyo.LunaBoundControl",nodeTag:"dialog",className:"luna-floating luna-surface",requiresDomClick:true,
         domAttributes:{"data-surface":"graphite"},published:{label:"Команды",presentation:"context"},
-        events:{onPanelClose:""},create:function(){this.inherited(arguments);this.labelChanged();},
+        events:{onPanelClose:""},create:function(){this.inherited(arguments);this.addClass("luna-floating");this.addClass("luna-surface");this.labelChanged();},
         labelChanged:function(){this.setAttribute("aria-label",this.label);},
         rendered:function(){this.inherited(arguments);var self=this;
             bind(this,function(n,on){

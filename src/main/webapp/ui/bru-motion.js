@@ -182,20 +182,8 @@
         // A browser can implement same-document transitions but not cross-document ones.
         // On unsupported browsers keep an ordinary entrance animation.
         if(!('onpagereveal' in window)||!('onpageswap' in window))root.classList.add('bru-page-fallback');
-        // Pointer state is cleaned up even if the pointer leaves or is cancelled.
-        var pressed=new Map();
-        function releasePointer(id){
-            var n=pressed.get(id);pressed.delete(id);
-            if(n&&!Array.from(pressed.values()).includes(n))n.classList.remove('bru-pressed');
-        }
-        function releaseAll(){pressed.forEach(function(n){n.classList.remove('bru-pressed');});pressed.clear();}
-        document.addEventListener('pointerdown',function(e){
-            releasePointer(e.pointerId);if(e.button!==0)return;
-            var n=e.target.closest(controlSelector);if(n&&!n.disabled){pressed.set(e.pointerId,n);n.classList.add('bru-pressed');}
-        },{passive:true});
-        ['pointerup','pointercancel','lostpointercapture'].forEach(function(type){window.addEventListener(type,function(e){releasePointer(e.pointerId);},{passive:true});});
-        window.addEventListener('blur',releaseAll);
-        window.addEventListener('pagehide',releaseAll);
+        // The shared Luna interaction policy handles press feedback across Enyo and native controls.
+
     }
     var oldMount=ui.mount;
     ui.mount=function(){var result=oldMount.apply(this,arguments);install();return result;};

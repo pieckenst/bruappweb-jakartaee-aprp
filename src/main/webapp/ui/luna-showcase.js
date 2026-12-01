@@ -6,10 +6,12 @@ enyo.kind({name:"LunaShowcase",kind:"Control",className:"luna-demo",
         {content:"Heritage / Onyx · webOS, Smartisan и ColorOS"},
         {className:"luna-demo-row",components:[
             {kind:"enyo.MotionButton",content:"Сменить тему",onclick:"theme"},
+            {kind:"enyo.MotionButton",name:"settings",content:"Настройки интерфейса",onclick:"settings"},
             {kind:"enyo.MotionButton",content:"Узкая компоновка",onclick:"narrow"},
             {kind:"enyo.MotionButton",content:"Широкая компоновка",onclick:"wide"}
         ]},
         {name:"grid",className:"luna-demo-grid",components:[
+            {kind:"enyo.LunaSurface",className:"luna-demo-card",components:[{nodeTag:"h2",content:"Оригинальные контролы Enyo"},{kind:"ToggleButton",name:"legacySwitch",onLabel:"Вкл",offLabel:"Выкл"},{kind:"RadioGroup",components:[{caption:"Авто"},{caption:"Таблица"},{caption:"Карточки"}]},{kind:"DatePicker",name:"date",label:"Дата",value:new Date(2026,0,31)},{kind:"TimePicker",name:"time",label:"Время",is24HrMode:true,minuteInterval:5,value:new Date(2026,0,1,12,30)}]},
             {kind:"enyo.LunaSurface",className:"luna-demo-card",components:[{nodeTag:"h2",content:"Механические контролы"},
                 {className:"luna-demo-row",components:[{kind:"enyo.LunaSwitch",name:"switcher",label:"Тестовый переключатель",onChange:"changed"},{content:"Перетяните ползунок или нажмите"}]},
                 {kind:"enyo.LunaProgressText",name:"progress",value:38,label:"Готовность"},
@@ -40,7 +42,7 @@ enyo.kind({name:"LunaShowcase",kind:"Control",className:"luna-demo",
         ]},
         {name:"status",className:"luna-demo-status",domAttributes:{role:"status","aria-live":"polite"},content:"Готово"}
     ],
-    rendered:function(){this.inherited(arguments);this.removeClass("enyo-fit");},
+    rendered:function(){this.inherited(arguments);this.removeClass("enyo-fit");},settings:function(){enyo.LunaTheme.open(this.$.settings.hasNode());},
     forward:function(){this.$.stack.push((this.$.stack.selected+1)%3);},back:function(){this.$.stack.back();},jump:function(sender,value){this.$.status.setContent("Индекс: "+value);},play:function(){this.$.frames.playTo(1,450);},rewind:function(){this.$.frames.playTo(0,450);},theme:function(){BruUI.toggleTheme();},narrow:function(){this.$.grid.applyStyle("max-width","360px");},wide:function(){this.$.grid.applyStyle("max-width",null);},
     changed:function(sender,value){this.$.status.setContent(value?"Включено":"Выключено");},minus:function(){this.$.progress.setValue(Math.max(0,this.$.progress.value-10));},plus:function(){this.$.progress.setValue(Math.min(100,this.$.progress.value+10));},
     menu:function(){this.$.commands.openFor(this.$.menuButton.hasNode());},command:function(sender,id){this.$.status.setContent("Команда: "+id);},
