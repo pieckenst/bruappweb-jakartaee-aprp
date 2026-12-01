@@ -1,6 +1,6 @@
 /* Original Enyo kinds with native accessibility, isolated from JSP/JSF forms. */
 (function(){
-    "use strict";
+    // Enyo 1 inherited(arguments) uses arguments.callee; kind methods must be non-strict.
     var M=enyo.LunaMotion;
     function bind(control,setup){
         var node=control.hasNode();if(!node)return;
