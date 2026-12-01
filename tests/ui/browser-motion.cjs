@@ -206,7 +206,7 @@ const server=http.createServer((req,res)=>{
   assert.equal(await page.locator('.lab8-table').evaluate(el=>getComputedStyle(el).display),'block');
   assert(await page.locator('.bru-nav').evaluate(el=>parseFloat(getComputedStyle(el).borderTopLeftRadius)>=20));
   assert(await page.locator('.bru-main').evaluate(el=>el.scrollWidth<=el.clientWidth+2));
-  if(await page.locator('[data-workspace-mode=tools]').count()){await page.locator('[data-workspace-mode=tools]').click();assert.equal(await page.locator('.bru-adaptive-workspace').getAttribute('data-pane-mode'),'tools');await page.locator('[data-workspace-mode=records]').click();assert.equal(await page.locator('.bru-adaptive-workspace').getAttribute('data-pane-mode'),'records');await page.locator('[data-workspace-mode=auto]').click();}
+  await page.locator('[data-workspace-mode=tools]').click();assert.equal(await page.locator('.bru-adaptive-workspace').getAttribute('data-pane-mode'),'tools');await page.locator('[data-workspace-mode=records]').click();assert.equal(await page.locator('.bru-adaptive-workspace').getAttribute('data-pane-mode'),'records');await page.locator('[data-workspace-mode=auto]').click();
   await page.locator('[data-record-mode=table]').click();await page.waitForTimeout(350);
   assert.equal(await page.locator('.lab8-table').evaluate(el=>getComputedStyle(el).display),'table');
   assert(await page.locator('.bru-table-wrap').evaluate(el=>el.scrollWidth>el.clientWidth&&['auto','scroll'].includes(getComputedStyle(el).overflowX)));

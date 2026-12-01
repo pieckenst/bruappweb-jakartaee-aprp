@@ -14,7 +14,9 @@
 
 /* Heritage is a vertical twelve-frame strip, unlike Onyx's single image. */
 @keyframes heritage-spinner-frames { from { background-position:0 0; } to { background-position:0 -384px; } }
+@-webkit-keyframes heritage-spinner-frames { from { background-position:0 0; } to { background-position:0 -384px; } }
 @keyframes heritage-spinner-large-frames { from { background-position:0 0; } to { background-position:0 -1536px; } }
-.enyo-spinner.enyo-rotating-image { animation:heritage-spinner-frames 1s steps(12,end) infinite; transform:none; }
-.enyo-spinner-large.enyo-rotating-image { animation:heritage-spinner-large-frames 1s steps(12,end) infinite; transform:none; }
-@media (prefers-reduced-motion: reduce) { .enyo-spinner.enyo-rotating-image,.enyo-spinner-large.enyo-rotating-image { animation:none; } }
+@-webkit-keyframes heritage-spinner-large-frames { from { background-position:0 0; } to { background-position:0 -1536px; } }
+.enyo-spinner.enyo-rotating-image { -webkit-animation:heritage-spinner-frames 1s steps(12,end) infinite; animation:heritage-spinner-frames 1s steps(12,end) infinite; -webkit-transform:none; transform:none; }
+.enyo-spinner-large.enyo-rotating-image { -webkit-animation:heritage-spinner-large-frames 1s steps(12,end) infinite; animation:heritage-spinner-large-frames 1s steps(12,end) infinite; -webkit-transform:none; transform:none; }
+@media (prefers-reduced-motion: reduce) { .enyo-spinner.enyo-rotating-image,.enyo-spinner-large.enyo-rotating-image { -webkit-animation:none; animation:none; } }

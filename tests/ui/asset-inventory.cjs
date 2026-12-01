@@ -31,8 +31,8 @@ for(const [name,dimensions] of Object.entries(expected))for(const [i,dir] of ['i
  const a=records.find(r=>r.theme==='Onyx'&&r.name===dir+'/'+name+'.png');assert(a,name);assert.deepEqual([a.width,a.height],dimensions[i],name);assert(a.parity,name);
 }
 const ratioExceptions=[];for(const a of records.filter(r=>r.theme==='Onyx'&&r.name.startsWith('images/'))){const hi=records.find(r=>r.theme==='Onyx'&&r.name===a.name.replace('images/','images-1.5/'));if(hi&&(hi.width!==1.5*a.width||hi.height!==1.5*a.height))ratioExceptions.push({asset:a.name,normal:[a.width,a.height],hidpi:[hi.width,hi.height]});}
-assert.deepEqual(differences,[],'Original source/build theme asset mismatch');assert.deepEqual(missing,[],'Active CSS references to missing artwork');
 const result={count:records.length,byteParityDifferences:differences,missingCssReferences:missing,ratioExceptions,assets:records};
 if(process.argv[2])fs.writeFileSync(process.argv[2],JSON.stringify(result,null,2));
+assert.deepEqual(differences,[],'Original source/build theme asset mismatch');assert.deepEqual(missing,[],'Active CSS references to missing artwork');
 console.log(JSON.stringify({count:records.length,parityDifferences:differences,missingCssReferences:missing,ratioExceptions},null,2));
 console.log('32 additional critical Onyx PNG geometries and byte parity verified; complete theme inventory generated.');

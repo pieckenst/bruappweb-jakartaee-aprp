@@ -8,6 +8,8 @@ for(const f of ["dependency-loader.js","dom/Control.js","dom/Animation.js","base
  const marker='// '+f+'\n';
  assert(bundle.includes(marker+'\n'+source+'\n'),'Source/bundle mismatch: '+f);
 }
+const touch=read('source/compatibility/webkitGesture.js');new vm.Script(touch);const selector='button,a[href],input,textarea,select,label,summary,[contenteditable=true],.luna-wheel,.luna-section-list,.luna-swipe,.bru-workspace-divider';assert(touch.includes(selector)&&bundle.includes(selector),'Native touch selector source/build mismatch');
+assert.equal(read('source/palm/themes/Heritage/css/Spinner.css'),read('build/palm/themes/Heritage/css/Spinner.css'),'Heritage spinner source/build mismatch');
 new vm.Script(read('enyo.js'));new vm.Script(bundle);
 console.log('Patched original Enyo source sections match the shipped bundle.');
 

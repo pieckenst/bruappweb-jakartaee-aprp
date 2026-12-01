@@ -3,8 +3,9 @@
 .luna-activator-open{box-shadow:inset 0 3px 6px #0005!important;filter:brightness(.9)}
 .luna-floating[data-presentation=context]{overflow:auto}
 .luna-floating[data-placement=above]::after,.luna-floating[data-placement=below]::after{content:"";position:absolute;left:var(--luna-arrow-x,25px);width:12px;height:12px;background:var(--luna-raised-top);border:1px solid var(--luna-edge);transform:translateX(-50%) rotate(45deg);pointer-events:none}
-.luna-floating[data-placement=below]::after{top:-7px;border-right:0;border-bottom:0}
-.luna-floating[data-placement=above]::after{bottom:-7px;border-left:0;border-top:0;background:var(--luna-raised-bottom)}
+/* Keep the directional marker inside the scrollable dialog instead of clipping it outside. */
+.luna-floating[data-placement=below]::after{top:0;border-right:0;border-bottom:0}
+ .luna-floating[data-placement=above]::after{bottom:0;border-left:0;border-top:0;background:var(--luna-raised-bottom)}
 .luna-floating[open]::backdrop{animation:luna-scrim-in 200ms var(--luna-curve) both}
 @keyframes luna-scrim-in{from{opacity:0}to{opacity:1}}
 .luna-panel-header{position:relative;display:flex;align-items:center;gap:10px;padding:8px 12px;min-height:var(--luna-header-height);background:linear-gradient(var(--luna-raised-top),var(--luna-raised-bottom));box-shadow:var(--luna-header-shadow);color:var(--luna-heading-color);min-width:0}
