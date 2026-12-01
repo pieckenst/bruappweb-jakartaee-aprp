@@ -13,7 +13,7 @@
         return edge+delta*.22+gap*4+cross*.65+(gap>0?40:0);
     }
     var selector="a[href],button,input:not([type=hidden]),select,summary,[tabindex]";
-    function scope(){var dialogs=Array.from(document.querySelectorAll("dialog[open]"));return dialogs.reverse().find(function(n){return n.matches(":modal");})||dialogs[0]||document;}
+    function scope(){var dialogs=Array.from(document.querySelectorAll("dialog[open]")).reverse(),native=dialogs.find(function(n){return n.matches(":modal");});if(native)return native;var popup=enyo.LunaPopupStack&&enyo.LunaPopupStack.topModal();return popup&&popup.hasNode()||dialogs[0]||document;}
     var installs=new WeakMap();
     enyo.LunaSpatial={score:score,find:function(active,key,root){root=root||scope();var choices=Array.from(root.querySelectorAll(selector)).filter(actionable);if(!active||active===document.body||!root.contains(active))return choices[0]||null;var a=rect(active),best=null,value=Infinity;choices.forEach(function(n){if(n===active)return;var cost=score(a,rect(n),key);if(cost<value){value=cost;best=n;}});return best;},
         install:function(root,enabled){if(installs.has(root))return installs.get(root);var abort=new AbortController(),signal=abort.signal;

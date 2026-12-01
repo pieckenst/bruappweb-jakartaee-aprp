@@ -24,7 +24,10 @@
             var a;try{a=node.animate(frames,options);}catch(_){return null;}
             active.set(node,a);
             function clear(){if(active.get(node)===a)active.delete(node);}
-            a.addEventListener("finish",clear,{once:true});a.addEventListener("cancel",clear,{once:true});
+            // A forwards/both fill still affects computed style after finish.
+            // Keep its handle until the owner clears it or starts a new animation.
+            var retained=options&&(options.fill==="both"||options.fill==="forwards");
+            a.addEventListener("finish",function(){if(!retained)clear();},{once:true});a.addEventListener("cancel",clear,{once:true});
             return a;
         },
         stagger:function(nodes,frames,options){return Array.from(nodes).map(function(node,i){

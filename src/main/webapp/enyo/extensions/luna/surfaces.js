@@ -26,6 +26,7 @@
     var pop=enyo.BasicPopup.prototype,oldZ=pop.applyZIndex,oldClose=pop.prepareClose,live=new Set(),top=120;
     pop.applyZIndex=function(){oldZ.apply(this,arguments);top=Math.max(top+2,Number(this._zIndex)||0);this._zIndex=top;this.applyStyle("z-index",top);live.add(this);};
     pop.prepareClose=function(){try{return oldClose.apply(this,arguments);}finally{live.delete(this);if(!live.size)top=120;}};
+    enyo.LunaPopupStack={topModal:function(){return Array.from(live).filter(function(p){return p.isOpen&&p.modal&&p.hasNode()&&p.showing;}).sort(function(a,b){return b._zIndex-a._zIndex;})[0]||null;}};
     // Upgrade original Toaster while keeping Animator and all public events.
     var toaster=enyo.Toaster.prototype,start=toaster.startAnimate,animate=toaster.animate,finish=toaster.finishAnimate;
     toaster.startAnimate=function(from,to){var a=this.getAnimator(),current=a.isAnimating()&&Number.isFinite(this._lunaPercent)?this._lunaPercent:from;a.setDuration(M.reduced()?0:Math.max(70,Math.abs(to-current)*2.5)*M.timeScale());return start.call(this,current,to);};
