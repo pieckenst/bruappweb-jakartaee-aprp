@@ -25,3 +25,14 @@
 @media(prefers-reduced-motion:reduce){.luna-floating[open]::backdrop{animation:none}}
 
 .bru-selection-bar{display:flex;flex-wrap:wrap;gap:6px;padding:8px;margin:6px 0;background:linear-gradient(var(--luna-raised-top),var(--luna-raised-bottom));border:var(--luna-border);border-radius:8px}.bru-selection-bar[hidden]{display:none}.bru-selection-bar .luna-danger{color:var(--luna-danger)}.bru-main [hidden]{display:none!important}
+
+.luna-enhanced .enyo-modaldialog{border:var(--luna-border);border-radius:var(--luna-shape-dialog);background:linear-gradient(var(--luna-raised-top),var(--luna-raised-bottom));box-shadow:var(--luna-elevation-high),var(--luna-highlight);max-width:calc(100vw - 24px);width:min(360px,calc(100vw - 24px));padding:0;transform:scale(.88);opacity:0;transition:opacity 100ms var(--luna-curve),transform 100ms var(--luna-curve)}
+.luna-enhanced .enyo-modaldialog.enyo-modaldialog-open{opacity:1;transform:scale(1);transition-duration:120ms}
+.luna-enhanced .enyo-modaldialog-container{margin:0}.luna-enhanced .enyo-modaldialog-title{margin:0;padding:13px 10px;background:linear-gradient(var(--luna-raised-top),var(--luna-raised-bottom));border-bottom:1px solid var(--luna-divider);font-size:17px;font-weight:700}
+.luna-enhanced .enyo-modaldialog-content{padding:16px;box-sizing:border-box}.luna-enhanced .enyo-scrim:not(.enyo-scrim-transparent){transition:opacity 200ms var(--luna-curve)}.luna-enhanced .enyo-scrim.enyo-scrim-dim{opacity:.6}
+.luna-enhanced .luna-native-selector-popup{max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto}
+.luna-enhanced .luna-native-selector-popup[data-presentation=sheet]{position:fixed!important;inset:auto 10px max(10px,env(safe-area-inset-bottom))!important;width:auto!important;max-width:none!important;border-radius:14px}
+.luna-enhanced .luna-native-selector-popup[data-presentation=tv]{min-width:min(420px,90vw);font-size:19px}
+.luna-enhanced .enyo-tool-button-client{border-radius:6px;min-height:30px}
+.luna-enhanced .enyo-drawer{overflow:hidden}
+@media(prefers-reduced-motion:reduce){.luna-enhanced .enyo-modaldialog,.luna-enhanced .enyo-scrim{transition:none!important}}
