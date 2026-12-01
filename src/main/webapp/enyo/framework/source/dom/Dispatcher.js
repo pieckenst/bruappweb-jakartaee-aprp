@@ -17,7 +17,11 @@ enyo.dispatcher = {
 			document.addEventListener(e, enyo.dispatch, false);
 		}
 		for (i=0, e; e=d.windowEvents[i]; i++) {
-			window.addEventListener(e, enyo.dispatch, false);
+			if (e === "unload" && !window.PalmSystem) {
+				window.addEventListener("pagehide", function(event) {
+					if (!event.persisted) enyo.dispatch({type:"unload", target:window, originalEvent:event});
+				}, false);
+			} else window.addEventListener(e, enyo.dispatch, false);
 		}
 	},
 	//* @public

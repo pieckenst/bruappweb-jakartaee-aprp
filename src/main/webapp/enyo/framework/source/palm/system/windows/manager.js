@@ -133,7 +133,8 @@ enyo.windows.manager = {
 	},
 	// if the app window is closed, automatically reset one of the open windows to the app window.
 	addUnloadListener: function() {
-		window.addEventListener('unload', enyo.hitch(this, function() {
+		window.addEventListener(window.PalmSystem ? 'unload' : 'pagehide', enyo.hitch(this, function(event) {
+			if (event && event.persisted) return;
 			this.removeWindow(window);
 			if (this.getRootWindow() == window) {
 				this.resetRootWindow(window);

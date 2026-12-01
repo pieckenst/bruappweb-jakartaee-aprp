@@ -2320,7 +2320,11 @@ enyo.dispatcher = {
 			document.addEventListener(e, enyo.dispatch, false);
 		}
 		for (i=0, e; e=d.windowEvents[i]; i++) {
-			window.addEventListener(e, enyo.dispatch, false);
+			if (e === "unload" && !window.PalmSystem) {
+				window.addEventListener("pagehide", function(event) {
+					if (!event.persisted) enyo.dispatch({type:"unload", target:window, originalEvent:event});
+				}, false);
+			} else window.addEventListener(e, enyo.dispatch, false);
 		}
 	},
 	//* @public
@@ -8506,10 +8510,11 @@ enyo.asyncMethod(enyo.windows, "activateWindow", window);
 }, enyo.requiresWindow(function() {
 window.PalmSystem || (enyo.dispatcher.features.push(function(a) {
 a.type == "keydown" && a.ctrlKey && a.keyCode == 192 && enyo.appMenu.toggle();
-}), enyo.mixin(enyo.windows.agent, enyo.windows.browserAgent), window.addEventListener("unload", function() {
+}), enyo.mixin(enyo.windows.agent, enyo.windows.browserAgent), window.addEventListener("pagehide", function(event) {
+if (event.persisted) return;
 enyo.windows.events.handleDeactivated();
 var a = window.parent;
-a.enyo.windows.agent.asyncActivate();
+if (a !== window && a.enyo) a.enyo.windows.agent.asyncActivate();
 }, !1), window.addEventListener("load", function() {
 enyo.windows.activateWindow(window);
 }));
@@ -8663,7 +8668,8 @@ var c = a.enyo.windows.manager, d = b.enyo.windows.manager;
 c._windowList = enyo.clone(d._windowList), c._activeWindow = d._activeWindow;
 },
 addUnloadListener: function() {
-window.addEventListener("unload", enyo.hitch(this, function() {
+window.addEventListener(window.PalmSystem ? "unload" : "pagehide", enyo.hitch(this, function(event) {
+if (event && event.persisted) return;
 this.removeWindow(window), this.getRootWindow() == window && this.resetRootWindow(window);
 }), !1);
 },
