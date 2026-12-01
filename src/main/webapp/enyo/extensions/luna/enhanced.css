@@ -41,3 +41,5 @@
 .bru-main .bru-button,.bru-main .bru-field input:not([type=hidden]),.bru-main .bru-field select{min-height:var(--luna-control-height)}
 .bru-header-actions{flex-wrap:wrap;justify-content:flex-end}
 @media(max-width:700px){.bru-header-actions{gap:4px!important}.luna-settings-dialog,.luna-picker-dialog{inset:auto 0 8px;margin-inline:auto;max-height:calc(100dvh - 16px)}}
+
+.luna-page-stack>.luna-page-outgoing{position:absolute!important;inset:0;pointer-events:none;z-index:0;overflow:hidden}.luna-page-stack>:not(.luna-page-outgoing){position:relative;z-index:1}.luna-swipe .luna-swipe-face{will-change:transform}

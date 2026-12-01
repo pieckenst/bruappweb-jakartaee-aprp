@@ -4,4 +4,6 @@ Research basis: ENYO-UNIFIED-DESIGN.md and the archived 2026-12-01/02 discussion
 
 The BRU adapter now exposes record-specific command menus for all three labs. Commands call existing search/filter/edit/delete handlers, including the original JSF confirmation/Ajax path. The workspace divider has pointer/keyboard control, per-page persistence and container breakpoints without reconstructing the forms.
 
-Remaining: deeper virtual-list integration, original scroll strategy and carousel physics, independent multi-stage toolbar navigation, broad asset inventory/HiDPI and physical-device tests. This is not a claim that the full research plan is complete.
+Original ScrollStrategy uses direction-specific, container-dependent resistance with inverse mapping on re-grab and a cancellable 250ms return. SnapScroller keeps its existing cache/snap contract; BasicCarousel uses displacement/velocity to choose a visible neighbour. SwipeItem uses the researched 65px linear zone and 5:1 resistance. PageStack keeps outgoing and incoming pages live during transition while maintaining inert/ARIA state.
+
+Remaining: deeper virtual-list integration, independent multi-stage toolbar navigation, broad asset inventory/HiDPI and physical-device tests. This is not a claim that the full research plan is complete.

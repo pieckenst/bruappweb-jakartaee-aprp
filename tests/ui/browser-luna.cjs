@@ -31,5 +31,11 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,"http://local
  await page.getByRole("button",{name:"Пуск",exact:true}).click();assert.equal(await page.locator(".luna-frame-sequence img").first().getAttribute("src"),"enyo/extensions/luna/assets/frame-2.svg");
  assert(await page.locator(".luna-demo-card.luna-surface").count()>=8);
  await page.getByRole("button",{name:"Настройки интерфейса",exact:true}).click();const settings=page.getByRole("dialog",{name:"Настройки интерфейса"});await settings.getByLabel("Акцент").selectOption("green");await settings.getByRole("button",{name:"Применить"}).click();assert.equal(await page.locator("html").getAttribute("data-luna-accent"),"green");
+ const physics=await page.evaluate(()=>{
+ const M=enyo.LunaMotion;let maxError=0;
+ for(const extent of [250,650,1200])for(const limit of [150,250])for(const d of [-800,-200,-5,0,5,200,800])maxError=Math.max(maxError,Math.abs(M.elasticInverse(M.elastic(d,extent,limit),extent,limit)-d));
+ const s=new enyo.ScrollStrategy({vertical:true,horizontal:false});s.bottomBoundary=-1000;s.startDrag({pageX:0,pageY:0});s.drag({pageX:0,pageY:160});const shown=s.uy;s.y=s.y0=shown;s.dragDrop({});const settled=s.y===0&&!s.isScrolling();s.destroy();
+ return {maxError,settled,shown,swipe:M.swipeTravel(140)};
+ });assert(physics.maxError<1e-6);assert(physics.settled);assert(physics.shown>0&&physics.shown<80);assert.equal(physics.swipe,80);
  assert.deepEqual(errors,[]);console.log("Luna showcase smoke passed in "+mode);
  }finally{if(browser)await browser.close();server.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
