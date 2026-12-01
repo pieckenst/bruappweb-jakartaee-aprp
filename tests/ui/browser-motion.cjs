@@ -187,6 +187,7 @@ const server=http.createServer((req,res)=>{
     emit(b,'pointercancel',22);return concurrent&&!b.classList.contains('luna-pressed');
   });
   assert(press,'Independent pointer states');
+  const sameNode=await page.evaluate(async()=>{const n=document.querySelector('.bru-header-actions button');const emit=(type,id)=>n.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:id,button:0,pointerType:'touch'}));emit('pointerdown',31);emit('pointerup',31);emit('pointerdown',32);emit('pointercancel',32);const retained=n.classList.contains('luna-pressed');await new Promise(r=>setTimeout(r,85));return retained&&!n.classList.contains('luna-pressed');});assert(sameNode,'Cancellation must not remove a different pointer pulse');
   await page.getByRole('button',{name:'Режим большого экрана'}).click();
   await page.locator('[data-record-mode=table]').click();
   await page.waitForTimeout(360);
@@ -222,6 +223,11 @@ const server=http.createServer((req,res)=>{
   await Promise.all([page.waitForURL('**/lab7.jsp'),nav.click()]);
   await page.locator('#lab7-students tbody tr').waitFor();
   assert.equal(await page.locator('.bru-nav-item').count(),4);
+  const student=await page.locator('#lab7-students tbody tr').first().locator('td').first().innerText();
+  await page.locator('#lab7-grouped').click();await page.locator('.luna-list-record').first().waitFor();
+  await page.locator('.luna-list-record').filter({hasText:student}).locator('.luna-list-command').click();
+  await page.getByText('Редактировать возраст',{exact:true}).click();assert.equal(await page.locator('#lab7-edit-fio').inputValue(),student);
+  await page.locator('#lab7-grouped').click();await page.locator('#lab7-students tbody tr').first().waitFor();
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.goto(base+'/my.htm');await page.locator('.lab6-car-table').first().waitFor();
   assert(await page.locator('.bru-main button').first().evaluate(el=>parseFloat(getComputedStyle(el).transitionDuration)<.01));

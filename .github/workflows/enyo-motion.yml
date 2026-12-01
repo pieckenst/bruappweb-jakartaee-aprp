@@ -38,6 +38,7 @@ jobs:
           node tests/ui/motion-contract.cjs
           node tests/ui/vendor-contract.cjs
           node tests/ui/luna-contract.cjs
+          node tests/ui/theme-assets.cjs
       - name: Install browser test tooling
         run: |
           npm install --no-save --no-package-lock playwright
