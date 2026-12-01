@@ -43,3 +43,7 @@
 .luna-progress-button-text{position:relative;isolation:isolate;--luna-button-progress:0%}.luna-progress-button-text::before,.luna-progress-button-text::after{content:attr(data-progress-text);position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font-weight:600;z-index:1}.luna-progress-button-text::before{color:var(--luna-text)}.luna-progress-button-text::after{color:white;clip-path:inset(0 calc(100% - var(--luna-button-progress)) 0 0)}
 .luna-progress-button-text:has(.enyo-progress-button-cancel:not([style*="display: none"]))::before,.luna-progress-button-text:has(.enyo-progress-button-cancel:not([style*="display: none"]))::after{padding-inline-end:36px}
 @media(prefers-reduced-motion:reduce){.luna-operation[data-known=false] .luna-operation-fill{animation:none;transform:none;width:100%;opacity:.6}}
+
+.luna-enhanced :is(.enyo-button,.enyo-radiobutton,.enyo-picker-button,.enyo-toggle-button-bar,.enyo-progress-button,.enyo-progress-bar,.enyo-toolbar){-webkit-border-image:none;border-image:none}
+.luna-enhanced .enyo-progress-button-inner,.luna-enhanced .enyo-progress-bar-inner{-webkit-border-image:none;border-image:none}
+.luna-floating[data-presentation=center]{inset:0;margin:auto}

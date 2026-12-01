@@ -88,7 +88,7 @@
     enyo.kind({name:"enyo.LunaContextualPopup",kind:"enyo.LunaFloatingPanel",published:{placement:"auto",align:"start",gap:8},
         positionPanel:function(){var n=this.hasNode(),anchor=this._anchor;if(!n||!n.open)return;var vv=window.visualViewport,x0=vv?vv.offsetLeft:0,y0=vv?vv.offsetTop:0,w=vv?vv.width:innerWidth,h=vv?vv.height:innerHeight;
             var sheet=this.presentation==="sheet"||w<600;n.dataset.presentation=sheet?"sheet":"context";n.style.removeProperty("left");n.style.removeProperty("top");n.style.maxHeight=Math.max(70,h-24)+"px";
-            if(sheet||!anchor||!anchor.isConnected){n.dataset.placement=sheet?"sheet":"center";return;}var r=anchor.getBoundingClientRect(),size=n.getBoundingClientRect(),below=y0+h-r.bottom,above=r.top-y0,side=this.placement==="above"||this.placement==="auto"&&below<size.height+this.gap&&above>below?"above":"below",y=side==="above"?r.top-size.height-this.gap:r.bottom+this.gap;
+            if(sheet||!anchor||!anchor.isConnected){n.dataset.placement=sheet?"sheet":"center";if(!sheet)n.dataset.presentation="center";return;}var r=anchor.getBoundingClientRect(),size=n.getBoundingClientRect(),below=y0+h-r.bottom,above=r.top-y0,side=this.placement==="above"||this.placement==="auto"&&below<size.height+this.gap&&above>below?"above":"below",y=side==="above"?r.top-size.height-this.gap:r.bottom+this.gap;
             var x=this.align==="end"?r.right-size.width:this.align==="center"?(r.left+r.right-size.width)/2:r.left;
             n.style.left=M.clamp(x,x0+12,Math.max(x0+12,x0+w-size.width-12))+"px";n.style.top=M.clamp(y,y0+12,Math.max(y0+12,y0+h-size.height-12))+"px";n.dataset.placement=side;},
         rendered:function(){this.inherited(arguments);var self=this;if(this._viewportAbort)this._viewportAbort.abort();this._viewportAbort=new AbortController();if(window.visualViewport)["resize","scroll"].forEach(function(type){visualViewport.addEventListener(type,function(){self.positionPanel();},{signal:self._viewportAbort.signal});});},
@@ -98,6 +98,7 @@
         published:{commands:null},events:{onCommand:""},
         rendered:function(){this.inherited(arguments);this.commandsChanged();},
         commandsChanged:function(){var n=this.hasNode(),self=this;if(!n)return;
+            if(!n._lunaKeys){n._lunaKeys=true;n.addEventListener("keydown",function(e){if(!/^(ArrowDown|ArrowUp|Home|End)$/.test(e.key))return;var buttons=Array.from(n.querySelectorAll("button:not(:disabled)"));if(!buttons.length)return;var i=buttons.indexOf(document.activeElement);i=e.key==="Home"?0:e.key==="End"?buttons.length-1:e.key==="ArrowDown"?(i+1)%buttons.length:(i<=0?buttons.length-1:i-1);e.preventDefault();buttons[i].focus();});}
             // Command descriptors are data, never injected HTML.
             Array.from(n.children).forEach(M.cancel);n.replaceChildren();(this.commands||[]).forEach(function(command){var b=button(command.label,function(){if(command.disabled)return;self.closePanel(command.id);self.doCommand(command.id);});b.disabled=!!command.disabled;if(command.danger)b.className="luna-danger";n.appendChild(b);});
         },

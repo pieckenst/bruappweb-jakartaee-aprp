@@ -26,7 +26,7 @@
     // ProgressButton's text is rendered twice only when a label is requested;
     // the original cancel button/children retain their ownership.
     var p=enyo.ProgressButton.prototype,create=p.create,position=p.renderPosition,direct=p.renderPositionDirect;
-    p.create=function(){create.apply(this,arguments);if(this.progressText){this.addClass("luna-progress-button-text");this.setAttribute("aria-label",String(this.progressText));}};
+    p.create=function(){create.apply(this,arguments);if(this.progressText)this.setProgressText(this.progressText);};
     p.renderPosition=function(value){position.apply(this,arguments);if(this.progressText)this.applyStyle("--luna-button-progress",value+"%");};
     p.renderPositionDirect=function(style,value){direct.apply(this,arguments);var n=this.hasNode();if(n&&this.progressText)n.style.setProperty("--luna-button-progress",value+"%");};
     p.setProgressText=function(text){this.progressText=String(text||"");this.addRemoveClass("luna-progress-button-text",!!text);this.setAttribute("data-progress-text",text?this.progressText:null);this.setAttribute("aria-label",text?this.progressText:null);this.applyStyle("--luna-button-progress",this.calcPercent(this.position)+"%");};

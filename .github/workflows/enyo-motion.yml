@@ -39,6 +39,7 @@ jobs:
           node tests/ui/vendor-contract.cjs
           node tests/ui/luna-contract.cjs
           node tests/ui/theme-assets.cjs
+          node tests/ui/asset-inventory.cjs theme-assets.json
       - name: Install browser test tooling
         run: |
           npm install --no-save --no-package-lock playwright
@@ -52,3 +53,15 @@ jobs:
         run: |
           ENYO_MODE=source node tests/ui/browser-luna.cjs
           ENYO_MODE=build node tests/ui/browser-luna.cjs
+
+      - name: Advanced real-time motion and DPR matrix
+        run: |
+          ENYO_MODE=source node tests/ui/browser-advanced.cjs
+          ENYO_MODE=build node tests/ui/browser-advanced.cjs
+      - name: Upload original artwork audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: enyo-theme-assets
+          path: theme-assets.json
+          if-no-files-found: ignore
