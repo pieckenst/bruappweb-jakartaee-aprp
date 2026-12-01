@@ -1,7 +1,7 @@
 const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
 const root="src/main/webapp/",ext=root+"enyo/extensions/luna/";
 const M=require("../../"+ext+"motion.js");
-for(const path of ["depends.js","motion.js","controls.js","interaction.js","wheel.js","legacy.js","physics.js","lists.js","navigation.js","surfaces.js","operations.js","materials.js","composition.js","record-motion.js","layout.js"])new vm.Script(fs.readFileSync(ext+path,"utf8"),{filename:path});
+for(const path of ["depends.js","motion.js","controls.js","interaction.js","wheel.js","calendar.js","legacy.js","physics.js","lists.js","navigation.js","surfaces.js","operations.js","materials.js","composition.js","record-motion.js","layout.js"])new vm.Script(fs.readFileSync(ext+path,"utf8"),{filename:path});
 for(const f of ["ui/luna-showcase.js","ui/luna-catalog.js","ui/bru-workspace.js","ui/bru-operations.js","ui/bru-composition.js"])new vm.Script(fs.readFileSync(root+f,"utf8"));
 for(const x of [-500,-100,-10,0,10,100,500])assert(Math.abs(M.inverseResistance(M.resistance(x,250),250)-x)<1e-7);
 assert.equal(M.distanceDuration(0,20),60);assert.equal(M.distanceDuration(0,100),200);

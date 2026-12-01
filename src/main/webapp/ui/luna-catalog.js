@@ -33,6 +33,7 @@
     {kind:"ProgressBar",name:"bar",position:35},{kind:"Slider",name:"slider",position:35,onChange:"sliderChange"},
     {kind:"enyo.LunaOperation",name:"operation",active:true,message:"Определённый прогресс стенда",progress:35},
     {kind:"enyo.MotionButton",content:"Неопределённый прогресс",onclick:"indeterminate"},{kind:"enyo.MotionButton",content:"Остановить индикатор",onclick:"idleOperation"}]},
+   {kind:"enyo.LunaSurface",className:"luna-demo-card",domAttributes:{"data-catalog":"selectors"},components:[{nodeTag:"h2",content:"Календарный DatePicker"}, {kind:"DatePicker",name:"calendarPicker",label:"Календарная дата",lunaDatePresentation:"calendar",value:new Date(2028,1,29,14,30),onChange:"calendarChanged"},{kind:"enyo.LunaCalendar",name:"inlineCalendar",value:new Date(2028,1,29),onChange:"calendarChanged"}]},
    {kind:"enyo.LunaSurface",className:"luna-demo-card",domAttributes:{"data-catalog":"motion"},components:[{nodeTag:"h2",content:"Drawer, Carousel, ComponentSwap"},
     {kind:"Drawer",name:"drawer",caption:"Раскрываемая секция",open:true,components:[{kind:"Input",hint:"Введите текст перед сворачиванием"},{content:"Содержимое сохраняется при раскрытии."}]},
     {kind:"BasicCarousel",name:"carousel",style:"height:120px;position:relative;overflow:hidden",views:[{content:"Первая карточка",className:"luna-catalog-carousel-card"},{content:"Вторая карточка",className:"luna-catalog-carousel-card"},{content:"Третья карточка",className:"luna-catalog-carousel-card"}]},
@@ -50,6 +51,7 @@
    {name:"catalogStatus",className:"luna-demo-status",domAttributes:{role:"status"},content:"Каталог готов"}
   ],
   buttonClicked:function(sender){this.$.catalogStatus.setContent("Нажато: "+(sender.caption||"команда"));},
+  calendarChanged:function(sender,value){this.$.catalogStatus.setContent("Дата: "+value.toLocaleDateString("ru-RU"));},
   materialTheme:function(){BruUI.toggleTheme();},
   toggleActivity:function(){this.$.activity.setActive(!this.$.activity.active);},
   searchChanged:function(sender){this.$.catalogStatus.setContent("Поиск: "+sender.value);},selectionChanged:function(sender,value){this.$.catalogStatus.setContent("Выбрано: "+value);},

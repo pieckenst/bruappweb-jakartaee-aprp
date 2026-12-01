@@ -1,0 +1,18 @@
+
+.luna-calendar{min-width:0;color:var(--luna-text);font-size:calc(var(--luna-font)*var(--luna-ui-scale))}
+.luna-calendar-header{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto;gap:4px;align-items:center;margin-bottom:8px}
+.luna-calendar-month{text-align:center;font-size:1.04em;font-weight:700;text-transform:capitalize;overflow-wrap:break-word}
+.luna-calendar-nav,.luna-calendar-footer button,.luna-calendar-jump select,.luna-calendar-jump input{font:inherit;color:var(--luna-text);background:linear-gradient(var(--luna-raised-top),var(--luna-raised-bottom));border:var(--luna-border);border-radius:6px;min-height:34px;min-width:0;padding:4px 8px;box-shadow:var(--luna-highlight)}
+.luna-calendar-nav{font-size:1.3em;min-width:32px;cursor:pointer}
+.luna-calendar-jump{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,90px);gap:8px;margin-bottom:10px}.luna-calendar-jump select,.luna-calendar-jump input{box-sizing:border-box;width:100%}
+.luna-calendar-grid{border-collapse:separate;border-spacing:3px;table-layout:fixed;width:100%;background:var(--luna-inset);border:var(--luna-border);border-radius:10px;padding:4px;box-shadow:var(--luna-track-shadow)}
+.luna-calendar-grid th{font-weight:500;font-size:.8em;color:var(--luna-muted);padding:4px;text-transform:capitalize}
+.luna-calendar-grid td{padding:0;text-align:center;min-width:0}
+.luna-calendar-day{width:100%;min-height:36px;aspect-ratio:1.1;max-height:52px;font:inherit;font-variant-numeric:tabular-nums;color:var(--luna-text);background:linear-gradient(var(--luna-raised-top),var(--luna-raised-bottom));border:1px solid transparent;border-radius:6px;box-shadow:var(--luna-highlight);cursor:pointer;padding:0}
+.luna-calendar-day.luna-calendar-other{opacity:.53}.luna-calendar-day[aria-current=date]{border-color:var(--luna-accent-ink);font-weight:700}
+.luna-calendar-grid td[aria-selected=true] button{background:linear-gradient(var(--luna-accent-top),var(--luna-accent-bottom));color:white;box-shadow:inset 0 2px 6px #0004;opacity:1;font-weight:700}
+.luna-calendar button:disabled{opacity:.35;cursor:default}.luna-calendar button:focus-visible,.luna-calendar input:focus-visible,.luna-calendar select:focus-visible{outline:2px solid var(--luna-focus);outline-offset:1px}
+.luna-calendar-day:active:not(:disabled){box-shadow:inset 0 2px 5px #0005;transform:scale(.94)}
+.luna-calendar-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}.luna-calendar-selected{font-size:.85em;color:var(--luna-muted);text-align:right}
+.luna-calendar-dialog{max-width:min(460px,calc(100vw - 24px))}
+@media(prefers-reduced-motion:reduce){.luna-calendar-day:active{transform:none}}

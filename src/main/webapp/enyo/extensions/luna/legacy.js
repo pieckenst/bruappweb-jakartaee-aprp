@@ -25,6 +25,13 @@
         if(!group||group.lunaWheel===false||!this.hasNode()||!this.items||!this.items.length||typeof HTMLDialogElement==="undefined")return old.apply(this,args);
         if(this.disabled)return;if(activePicker)activePicker();
         var self=this,isDate=group instanceof enyo.DatePicker,snapshot=new Date(group.value.getTime()),n=dialog(group.label||(isDate?"Дата":"Время"),"luna-picker-dialog luna-multi-picker"),host=document.createElement("div"),fields={},order=[],close=null,updating=false;
+        if(isDate&&group.lunaDatePresentation==="calendar"&&!group.hideDay&&!group.hideMonth&&!group.hideYear&&enyo.LunaCalendar){
+            title(n,group.label||"Дата");n.classList.add("luna-calendar-dialog");n.appendChild(host);
+            var cal=new enyo.LunaCalendar({value:snapshot,minYear:group.minYear,maxYear:group.maxYear,locale:group.lunaLocale||"ru-RU",firstDay:group.lunaFirstDay==null?1:group.lunaFirstDay});
+            cal.renderInto(host);cal.removeClass("enyo-fit");actions(n,function(){close();},function(){var chosen=cal.getSelection(),value=new Date(snapshot.getTime());value.setFullYear(chosen.getFullYear(),chosen.getMonth(),chosen.getDate());close();if(!group.destroyed&&value.getTime()!==snapshot.getTime()){group.setValue(value);group.doChange(group.value);}});
+            group.applyToPickers("setFocus",[true]);close=open(n,this.hasNode(),function(){cal.destroy();if(!group.destroyed)group.applyToPickers("setFocus",[false]);if(self._lunaPickerClose===close)self._lunaPickerClose=null;if(group._lunaPickerClose===close)group._lunaPickerClose=null;if(activePicker===close)activePicker=null;});
+            self._lunaPickerClose=group._lunaPickerClose=activePicker=close;cal.focusDate();return;
+        }
         title(n,group.label||(isDate?"Дата":"Время"));host.className="luna-picker-columns";n.appendChild(host);
         var labels={year:"Год",month:"Месяц",day:"День",hour:"Часы",minute:"Минуты",ampm:"Период"};
         var names=isDate?["year","month","day"]:["hour","minute","ampm"];
