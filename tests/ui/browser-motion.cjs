@@ -179,15 +179,15 @@ const server=http.createServer((req,res)=>{
     reusable.destroy();host.remove();return {accepted,canceled,oldWAAPI,reuse};
   });
   assert.deepEqual(dialogs,{accepted:true,canceled:true,oldWAAPI:true,reuse:true});
-  const press=await page.evaluate(()=>{
+  const press=await page.evaluate(async()=>{
     let a=document.querySelector('.bru-header-actions button'),b=document.querySelectorAll('.bru-header-actions button')[1];
     const emit=(node,type,id)=>node.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:id,button:0,pointerType:'touch'}));
     emit(a,'pointerdown',21);emit(b,'pointerdown',22);emit(a,'pointerup',21);
-    const concurrent=!a.classList.contains('bru-pressed')&&b.classList.contains('bru-pressed');
-    emit(b,'pointercancel',22);return concurrent&&!b.classList.contains('bru-pressed');
+    const pulse=a.classList.contains('luna-pressed')&&b.classList.contains('luna-pressed');await new Promise(r=>setTimeout(r,85));const concurrent=pulse&&!a.classList.contains('luna-pressed')&&b.classList.contains('luna-pressed');
+    emit(b,'pointercancel',22);return concurrent&&!b.classList.contains('luna-pressed');
   });
   assert(press,'Independent pointer states');
-  await page.locator('.bru-header-actions button').last().click();
+  await page.getByRole('button',{name:'Режим большого экрана'}).click();
   await page.locator('[data-record-mode=table]').click();
   await page.waitForTimeout(360);
   assert.equal(await page.locator('html').getAttribute('data-bru-layout'),'tv');
@@ -197,7 +197,7 @@ const server=http.createServer((req,res)=>{
   await page.locator('[data-record-mode=cards]').click();
   assert.equal(await page.locator('.lab8-table').evaluate(el=>getComputedStyle(el).display),'block');
   assert.equal(await page.locator('#name').inputValue(),'Незавершённый ввод');
-  await page.locator('.bru-header-actions button').last().click();
+  await page.getByRole('button',{name:'Режим большого экрана'}).click();
   await page.locator('[data-record-mode=auto]').click();
   await page.setViewportSize({width:390,height:844});await page.waitForTimeout(350);
   assert.equal(await page.locator('.lab8-table').evaluate(el=>getComputedStyle(el).display),'block');

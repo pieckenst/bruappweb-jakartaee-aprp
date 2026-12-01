@@ -1,0 +1,16 @@
+/* Container-based resizable columns, not viewport-only breakpoints. */
+.bru-context-button{display:inline-grid!important;place-items:center;vertical-align:middle;min-width:32px!important;min-height:32px!important;padding:2px 6px!important;margin-inline-start:6px;border-radius:6px;line-height:1!important;font-size:20px!important}
+.bru-workspace-divider{display:none;touch-action:none;position:relative;cursor:col-resize;min-width:0;align-self:stretch;border-radius:8px;outline-offset:3px}
+.bru-workspace-divider::before{content:"";position:absolute;inset:0 3px;border-radius:5px;background:linear-gradient(90deg,transparent,var(--line),transparent);opacity:.65}
+.bru-workspace-divider::after{content:"";position:sticky;display:block;top:45%;margin:12px auto;width:7px;height:40px;border:1px solid var(--line);border-radius:8px;background:linear-gradient(90deg,var(--bar2),var(--bar1));box-shadow:0 1px 3px #0003}
+.bru-workspace-divider:is(:hover,:focus-visible)::before,.bru-resizing .bru-workspace-divider::before{background:var(--focus);opacity:.8}
+.bru-resizing{cursor:col-resize;user-select:none}
+@container workspace (min-width:1051px){
+  :root:not([data-bru-layout=tv]) .bru-resizable-workspace{grid-template-columns:minmax(0,1fr) 12px minmax(300px,var(--bru-tool-width,360px));column-gap:8px}
+  :root:not([data-bru-layout=tv]) .bru-resizable-workspace>.bru-workspace-divider{display:block}
+}
+@container workspace (min-width:1401px){
+  :root[data-bru-layout=tv] .bru-resizable-workspace{grid-template-columns:minmax(0,1fr) 16px minmax(350px,var(--bru-tool-width,480px));column-gap:12px}
+  :root[data-bru-layout=tv] .bru-resizable-workspace>.bru-workspace-divider{display:block}
+}
+.bru-context-button:focus-visible,.bru-workspace-divider:focus-visible{outline:2px solid var(--focus)}

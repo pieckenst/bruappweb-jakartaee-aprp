@@ -2,7 +2,7 @@ const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("nod
 const root="src/main/webapp/",ext=root+"enyo/extensions/luna/";
 const M=require("../../"+ext+"motion.js");
 for(const path of ["depends.js","motion.js","controls.js","interaction.js","wheel.js","legacy.js"])new vm.Script(fs.readFileSync(ext+path,"utf8"),{filename:path});
-new vm.Script(fs.readFileSync(root+"ui/luna-showcase.js","utf8"));
+for(const f of ["ui/luna-showcase.js","ui/bru-workspace.js"])new vm.Script(fs.readFileSync(root+f,"utf8"));
 for(const x of [-500,-100,-10,0,10,100,500])assert(Math.abs(M.inverseResistance(M.resistance(x,250),250)-x)<1e-7);
 assert.equal(M.distanceDuration(0,20),60);assert.equal(M.distanceDuration(0,100),200);
 assert.equal(M.gestureAxis(3,3),null);assert.equal(M.gestureAxis(10,3),"x");assert.equal(M.gestureAxis(3,10),"y");
