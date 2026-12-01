@@ -1,0 +1,31 @@
+name: Enyo motion browser smoke
+on:
+  pull_request:
+    paths:
+      - 'src/main/webapp/**'
+      - 'tests/ui/**'
+      - '.github/workflows/enyo-motion.yml'
+      - 'scripts/restore-enyo.ps1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Restore Enyo 1.0 at the project's pinned revision
+        shell: pwsh
+        run: ./scripts/restore-enyo.ps1
+      - name: Syntax and integration contract
+        run: node tests/ui/motion-contract.cjs
+      - name: Install browser test tooling
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Browser fixture (mock server, real Enyo)
+        run: node tests/ui/browser-motion.cjs
