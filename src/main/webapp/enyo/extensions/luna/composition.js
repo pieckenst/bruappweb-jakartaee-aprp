@@ -53,7 +53,7 @@
   itemsChanged:function(){this.paintResults();},queryChanged:function(){var n=this.$.input.hasNode();if(n&&n.value!==this.query)n.value=this.query;this.paintResults();},
   paintResults:function(){var host=this.$.results&&this.$.results.hasNode();if(!host)return;var self=this,q=String(this.query||"").trim().toLocaleLowerCase(),tokens=q.split(/\s+/).filter(Boolean),groups=new Map();
    (this.items||[]).forEach(function(item){var hay=[item.label,item.detail,item.category,item.keywords].join(" ").toLocaleLowerCase();if(!tokens.every(function(t){return hay.includes(t);}))return;var group=item.category||"Результаты";if(!groups.has(group))groups.set(group,[]);groups.get(group).push(item);});
-   host.replaceChildren();groups.forEach(function(items,label){var h=element("h3","luna-section-title",label);host.appendChild(h);items.forEach(function(item){var n=item.href?element("a","luna-search-result"):button("",function(){self.doChoose(item);},"luna-search-result");if(item.href)n.href=item.href;n.append(element("strong","",item.label),element("small","",item.detail||""));host.appendChild(n);});});
+   host.replaceChildren();groups.forEach(function(items,label){var h=element("h3","luna-section-title",label);host.appendChild(h);items.forEach(function(item){var n=item.href?element("a","luna-search-result"):item.readOnly?element("div","luna-search-result luna-search-readonly"):button("",function(){self.doChoose(item);},"luna-search-result");if(item.href)n.href=item.href;n.append(element("strong","",item.label),element("small","",item.detail||""));host.appendChild(n);});});
    if(!groups.size){var e=element("div","luna-empty-inline","Ничего не найдено");e.prepend(enyo.LunaIcons.create("empty"));host.appendChild(e);}
   }
  });
