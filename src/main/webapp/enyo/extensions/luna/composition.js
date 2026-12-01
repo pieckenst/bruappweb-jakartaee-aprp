@@ -60,6 +60,6 @@
  // Pullout uses original Toaster and its draggable child contract, not an
  // independent fabricated navigation layer.
  enyo.kind({name:"enyo.LunaPullout",kind:"enyo.Toaster",className:"enyo-toaster luna-pullout",published:{title:"Панель"},chrome:[{name:"animator",kind:"enyo.Animator",onAnimate:"animate",onEnd:"finishAnimate"},{name:"handle",kind:"enyo.MotionButton",className:"luna-pullout-grab",slidingHandler:true,content:"",domAttributes:{type:"button","aria-label":"Закрыть панель"},onclick:"close"},{name:"heading",className:"luna-pullout-heading"},{name:"client",className:"luna-pullout-content"}],
-  create:function(){this.inherited(arguments);this.titleChanged();},titleChanged:function(){this.$.heading.setContent(this.title);}
+  componentsReady:function(){this.inherited(arguments);this.titleChanged();},titleChanged:function(){if(this.$.heading)this.$.heading.setContent(this.title);}
  });
 })();
