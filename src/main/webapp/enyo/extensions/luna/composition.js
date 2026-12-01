@@ -7,8 +7,8 @@
  function waitAnimations(animations,done){var pending=animations.filter(Boolean);if(!pending.length){done();return;}var count=pending.length;pending.forEach(function(a){var completed=false;function end(){if(completed)return;completed=true;if(--count===0)done();}a.addEventListener("finish",end,{once:true});a.addEventListener("cancel",end,{once:true});});}
  // The old action set leaves before the new set enters. The host is persistent.
  var commandRuns=new WeakMap();
- M.replaceCommands=function(host,commands,activate,animated){var previous=commandRuns.get(host),run={};commandRuns.set(host,run);var old=Array.from(host.children),states=old.map(sample),focus=document.activeElement,focusId=focus&&focus.dataset.command;
-  old.forEach(M.cancel);var descriptors=(commands||[]).slice(),ids=new Set();descriptors.forEach(function(c){var id=String(c.id);if(ids.has(id))throw Error("Duplicate command "+id);ids.add(id);});
+ M.replaceCommands=function(host,commands,activate,animated){var descriptors=(commands||[]).slice(),ids=new Set();descriptors.forEach(function(c){var id=String(c.id);if(ids.has(id))throw Error("Duplicate command "+id);ids.add(id);});
+  var run={};commandRuns.set(host,run);var old=Array.from(host.children),states=old.map(sample),focus=document.activeElement,focusId=focus&&host.contains(focus)&&focus.dataset.command;old.forEach(M.cancel);
   function install(){if(commandRuns.get(host)!==run||!host.isConnected)return;host.replaceChildren();descriptors.forEach(function(c){var n=button(String(c.label),function(){if(!n.disabled)activate(c.id);},"luna-toolbar-command");n.dataset.command=String(c.id);n.disabled=!!c.disabled;if(c.danger)n.classList.add("luna-danger");if(c.icon){var label=document.createElement("span");label.className="luna-command-label";label.textContent=String(c.label);n.replaceChildren(enyo.LunaIcons.create(c.icon),label);}host.appendChild(n);if(focusId===n.dataset.command&&!n.disabled)n.focus({preventScroll:true});});
    host.removeAttribute("aria-busy");if(animated&&!M.reduced())M.stagger(host.children,[{opacity:0,transform:"translateY(12px)"},{opacity:1,transform:"none"}],{duration:200,easing:M.easing.standard,fill:"backwards"});
   }
@@ -65,7 +65,7 @@
  // A workspace overview has real destinations or an explicit local selection callback.
  enyo.kind({name:"enyo.LunaWorkspaceOverview",kind:"enyo.LunaBoundControl",className:"luna-workspace-overview",published:{items:null,selected:null},events:{onChoose:""},
   rendered:function(){this.inherited(arguments);this.paintOverview();},itemsChanged:function(){this.paintOverview();},selectedChanged:function(){this.paintOverview();},
-  paintOverview:function(){var host=this.hasNode();if(!host)return;var self=this,focused=document.activeElement,key=focused&&focused.dataset.workspaceKey;host.replaceChildren();
+  paintOverview:function(){var host=this.hasNode();if(!host)return;var self=this,focused=document.activeElement,key=focused&&host.contains(focused)&&focused.dataset.workspaceKey;host.replaceChildren();
    (this.items||[]).forEach(function(item){var n=item.href?element("a","luna-workspace-card bru-launch"):button("",function(){self.doChoose(item);},"luna-workspace-card bru-launch");n.dataset.workspaceKey=String(item.id);if(item.href)n.href=item.href;if(item.id===self.selected){if(item.href)n.setAttribute("aria-current","page");else n.setAttribute("aria-pressed","true");}else if(!item.href)n.setAttribute("aria-pressed","false");
     var badge=element("span","bru-emblem",item.emblem||"");if(!item.emblem)badge.appendChild(enyo.LunaIcons.create(item.icon||"folder"));n.append(badge,element("strong","",item.label),element("span","",item.detail||""));host.appendChild(n);if(key===n.dataset.workspaceKey)n.focus({preventScroll:true});});
   }

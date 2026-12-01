@@ -36,7 +36,7 @@
         var labels={year:"Год",month:"Месяц",day:"День",hour:"Часы",minute:"Минуты",ampm:"Период"};
         var names=isDate?["year","month","day"]:["hour","minute","ampm"];
         function normalize(v){return typeof v==="object"&&v!==null?v:{caption:String(v),value:v};}
-        function findIndex(items,value){var index=items.findIndex(function(it){return String(it.value)===String(value);});return Math.max(0,index);}
+        function findIndex(items,value){var index=items.findIndex(function(it){return Number(it.value)===Number(value);});return Math.max(0,index);}
         function read(key,fallback){var f=fields[key],v=f&&f.items[f.wheel.index];return v?Number(v.value):fallback;}
         function makeField(key,control,initial){
             var cell=document.createElement("div"),caption=document.createElement("div"),wheelHost=document.createElement("div"),items=(control.items||[]).map(normalize);if(!items.length)return;

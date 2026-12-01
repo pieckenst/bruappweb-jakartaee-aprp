@@ -1,7 +1,7 @@
 /* Confirmed mutation animation for ordinary table rows. No mutation is inferred. */
 (function(){
  var M=enyo.LunaMotion;
- M.collapseConfirmedRows=function(rows){rows=Array.from(rows).filter(function(n){return n.isConnected&&n.getClientRects().length;});if(!rows.length||M.reduced())return Promise.resolve();
+ M.collapseConfirmedRows=function(rows){rows=Array.from(rows).filter(function(n){return n.isConnected;});if(M.reduced()){rows.forEach(function(n){n.remove();});return Promise.resolve();}rows=rows.filter(function(n){if(n.getClientRects().length)return true;n.remove();return false;});if(!rows.length)return Promise.resolve();
   return Promise.all(rows.map(function(row){return new Promise(function(resolve){
    var ended=false,timeline=null,wrappers=[],cells=Array.from(row.cells||[]),a=M.animate(row,[{opacity:1,transform:"none"},{opacity:0,transform:"translateX(-100%)"}],{duration:200,easing:M.easing.standard,fill:"both"});row.inert=true;
    function finish(){if(ended)return;ended=true;if(timeline)timeline.cancel();M.cancel(row);if(row.isConnected)row.remove();resolve();}

@@ -10,7 +10,7 @@
         if(value>a)return a+f(value-a,h,250);if(value<b)return b+f(value-b,h,150);return value;}
     function clamp(s,axis,p){return axis==="y"?M.clamp(p,s.bottomBoundary,s.topBoundary):M.clamp(p,s.rightBoundary,s.leftBoundary);}
     var startDrag=proto.startDrag,drag=proto.drag,drop=proto.dragDrop,stop=proto.stop,flick=proto.flick;
-    proto.startDrag=function(e){if(!enabled(this))return startDrag.apply(this,arguments);this.stop();startDrag.apply(this,arguments);this.py=boundary(this,"y",this.y,true);this.px=boundary(this,"x",this.x,true);this.y0=this.y;this.x0=this.x;};
+    proto.startDrag=function(e){if(!enabled(this))return startDrag.apply(this,arguments);this.stop(true);startDrag.apply(this,arguments);this.py=boundary(this,"y",this.y,true);this.px=boundary(this,"x",this.x,true);this.y0=this.y;this.x0=this.x;};
     proto.drag=function(e){if(!enabled(this))return drag.apply(this,arguments);if(!this.dragging)return;
         this.uy=this.vertical?boundary(this,"y",this.py+e.pageY-this.my,false):this.y;
         this.ux=this.horizontal?boundary(this,"x",this.px+e.pageX-this.mx,false):this.x;

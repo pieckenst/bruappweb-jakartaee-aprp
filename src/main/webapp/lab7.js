@@ -30,7 +30,7 @@ enyo.kind({name:'Lab7App',kind:'BruShell',page:'lab7',technology:'Hibernate · S
         enyo.LunaMotion.replaceCommands(host,commands,function(id){if(self.busy)return;if(id==='all')c.selectAllRecords();else if(id==='clear')c.clearSelection();else if(id==='delete')self.deleteSelected();},false);
     },
     animateConfirmedDelete:async function(fios){var names=new Set(fios);if(this.sectionList){var keys=(this.sectionList.records||[]).filter(function(r){return names.has(r.student.fio);}).map(function(r){return r.key;});await this.sectionList.removeConfirmed(keys);}else{var rows=Array.from(document.querySelectorAll('#lab7-students tbody tr')).filter(function(row){return row.cells[0]&&names.has(row.cells[0].textContent.trim());});await enyo.LunaMotion.collapseConfirmedRows(rows);}
-        this.students=(this.students||[]).filter(function(r){return !names.has(r.fio);});var node=document.getElementById('lab7-students');if(node)node.dataset.lunaCount=String(this.students.length);BruUI.decorate();
+        this.students=(this.students||[]).filter(function(r){return !names.has(r.fio);});if(!this.sectionList)this.renderStudents(this.students);var node=document.getElementById('lab7-students');if(node)node.dataset.lunaCount=String(this.students.length);BruUI.decorate();
     },
     deleteSelected:async function(){if(this.busy||!this.sectionList)return;var names=Array.from(new Set(this.sectionList.getSelectedRecords().map(function(r){return r.student.fio;})));if(!names.length)return;
         if(!await BruUI.confirm('Удалить выбранные записи ('+names.length+')? Каждая запись удаляется отдельной серверной транзакцией.'))return;if(this.busy)return;
