@@ -35,15 +35,15 @@
             oldTitle.removeAttribute("id");oldTitle.querySelectorAll("[id]").forEach(function(n){n.removeAttribute("id");});oldTitle.setAttribute("aria-hidden","true");oldTitle.classList.add("luna-toolbar-ghost");oldTitle.style.cssText="left:"+(oldBox.left-rootBox.left)+"px;top:"+(oldBox.top-rootBox.top)+"px;width:"+oldBox.width+"px;";
             root.querySelectorAll(".luna-toolbar-ghost").forEach(function(n){M.cancel(n);n.remove();});M.cancel(title);M.cancel(back);Array.from(actions.children).forEach(M.cancel);
             this.$.heading.setContent(String(this.title||""));this.$.sub.setContent(String(this.subtitle||""));back.disabled=!this.canBack;back.setAttribute("aria-hidden",String(!this.canBack));back.tabIndex=this.canBack?0:-1;back.classList.toggle("luna-back-available",!!this.canBack);
-            var active=document.activeElement,activeId=active&&active.dataset.command,seen=new Set();actions.replaceChildren();(this.commands||[]).forEach(function(c){var id=String(c.id);if(seen.has(id))throw Error("Duplicate toolbar command "+id);seen.add(id);var b=element("button","luna-toolbar-command",c.label);b.type="button";b.dataset.command=id;b.disabled=!!c.disabled;b.onclick=function(){self.doCommand(c.id);};actions.appendChild(b);if(activeId===id&&!b.disabled)b.focus({preventScroll:true});});
+            M.replaceCommands(actions,this.commands,function(id){self.doCommand(id);},animate);
             if(!animate||M.reduced())return;var dir=direction==="back"?-1:1;root.appendChild(oldTitle);
             var a=M.animate(oldTitle,[{opacity:Number(oldOpacity)||1,transform:"none"},{opacity:0,transform:"translateX("+(-dir*20)+"px)"}],{duration:150,easing:M.easing.standard,fill:"both"});if(a)a.addEventListener("finish",function(){oldTitle.remove();},{once:true});else oldTitle.remove();
             M.animate(title,[{opacity:0,transform:"translateX("+(dir*20)+"px)"},{opacity:1,transform:"none"}],{delay:150,duration:150,easing:M.easing.standard,fill:"backwards"});
             M.animate(back,[{opacity:0,transform:"translateX(-12px)"},{opacity:this.canBack?1:0,transform:"none"}],{delay:100,duration:200,easing:M.easing.standard,fill:"backwards"});
-            Array.from(actions.children).forEach(function(n,i){M.animate(n,[{opacity:0,transform:"translateY(12px)"},{opacity:1,transform:"none"}],{delay:100+Math.min(i,4)*60,duration:200,easing:M.easing.standard,fill:"backwards"});});
+
         },
         navigate:function(info,direction){this.title=info.title||"";this.subtitle=info.subtitle||"";this.commands=info.commands||[];this.canBack=!!info.canBack;this.syncToolbar(true,direction);},
-        _clearToolbar:function(){var n=this.hasNode();if(n){n.querySelectorAll(".luna-toolbar-ghost").forEach(function(g){M.cancel(g);g.remove();});[this.$.titles.hasNode(),this.$.back.hasNode()].concat(Array.from(this.$.actions.hasNode()?.children||[])).forEach(function(x){if(x)M.cancel(x);});}},
+        _clearToolbar:function(){var n=this.hasNode();if(n){M.cancelCommands(this.$.actions.hasNode());n.querySelectorAll(".luna-toolbar-ghost").forEach(function(g){M.cancel(g);g.remove();});[this.$.titles.hasNode(),this.$.back.hasNode()].concat(Array.from(this.$.actions.hasNode()?.children||[])).forEach(function(x){if(x)M.cancel(x);});}},
         teardownRender:function(){this._clearToolbar();this.inherited(arguments);},destroy:function(){this._clearToolbar();this.inherited(arguments);}
     });
     /* QuickLaunch preserves real links (including open-in-new-tab, history and
