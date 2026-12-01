@@ -3,7 +3,7 @@
 Second generation following merged Luna Motion PR #1. Heritage and Onyx stay the two base themes; graphite, glass, inset and raised surfaces are independent of them. Original CSS shapes only: no redistributed Android images, decompiled source or proprietary fonts.
 
 ## Implementation
-- `enyo/extensions/luna` is an explicitly loaded Enyo 1 package shared by source and shipped-bundle boot. Existing vendor core names and public contracts are not replaced.
+- `enyo/extensions/luna` is an explicitly loaded Enyo 1 package (directory dependency with depends.js, not Enyo 2 package.js) shared by source and shipped-bundle boot. Existing vendor core names and public contracts are not replaced.
 - LunaMotion: cancellation-safe time-based timeline, spring sampling, reversible bounded resistance, interpolation between raster frame indices, distance-based duration, stagger, gesture axis and WAAPI cancellation.
 - LunaSurface, LunaSwitch (keyboard and pointer), LunaProgressText, LunaSpinner (classic/arc/orbit/cycle), LunaFloatingPanel, LunaCommandMenu, LunaWheelPicker and LunaSwipeItem. Native semantic nodes and explicit command activation; swiping does not delete data.
 - Application adapter uses shared motion tokens, graphite phone dock, toast and navigation feedback, segmented dialog buttons and natural TV wrapping. JSP, Faces partial updates, SQL and Java logic unchanged.

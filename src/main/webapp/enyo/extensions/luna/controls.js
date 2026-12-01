@@ -16,7 +16,7 @@
         create:function(){this.inherited(arguments);this.surfaceChanged();},
         surfaceChanged:function(){this.setAttribute("data-surface",["raised","inset","graphite","glass"].indexOf(this.surface)>=0?this.surface:"raised");}
     });
-    enyo.kind({name:"enyo.LunaSwitch",kind:"Control",nodeTag:"button",className:"luna-switch",
+    enyo.kind({name:"enyo.LunaSwitch",kind:"Control",nodeTag:"button",className:"luna-switch",requiresDomClick:true,requiresDomMousedown:true,
         domAttributes:{type:"button",role:"switch"},published:{value:false,disabled:false,label:"Переключатель"},events:{onChange:""},
         components:[{className:"luna-switch-track",components:[{name:"thumb",className:"luna-switch-thumb"}]}],
         create:function(){this.inherited(arguments);this.valueChanged();this.disabledChanged();this.labelChanged();},
@@ -51,7 +51,7 @@
         variantChanged:function(){this.setAttribute("data-variant",["classic","arc","orbit","cycle"].indexOf(this.variant)>=0?this.variant:"arc");},
         runningChanged:function(){this.setAttribute("data-running",String(!!this.running));},labelChanged:function(){this.setAttribute("aria-label",this.label);}
     });
-    enyo.kind({name:"enyo.LunaFloatingPanel",kind:"Control",nodeTag:"dialog",className:"luna-floating luna-surface",
+    enyo.kind({name:"enyo.LunaFloatingPanel",kind:"Control",nodeTag:"dialog",className:"luna-floating luna-surface",requiresDomClick:true,
         domAttributes:{"data-surface":"graphite"},published:{label:"Команды",presentation:"context"},
         events:{onPanelClose:""},create:function(){this.inherited(arguments);this.labelChanged();},
         labelChanged:function(){this.setAttribute("aria-label",this.label);},
