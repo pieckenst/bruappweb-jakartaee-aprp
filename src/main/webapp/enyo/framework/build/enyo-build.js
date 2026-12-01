@@ -665,6 +665,18 @@ var b, c = "";
 enyo.g11n.isEnyoAvailable() ? b = enyo.makeAbsoluteUrl(window, enyo.path.rewrite("$enyo/g11n")) : a && (c = a);
 var d = enyo.g11n.isEnyoAvailable() ? b : "../../../../enyo/framework/source/g11n/";
 return c + d;
+}, enyo.g11n.Utils._hasVendorResource = function(path) {
+    var root = this._getEnyoRoot().replace(/\/+$/, "") + "/";
+    if (path.indexOf(root) !== 0) return true;
+    if (this._vendorResourceIndex === undefined) {
+        this._vendorResourceIndex = null;
+        try {
+            var response = enyo.xhr.request({url: root + "resource-index.json", sync: true});
+            var index = JSON.parse(response.responseText);
+            if (Array.isArray(index)) this._vendorResourceIndex = index;
+        } catch (e) {}
+    }
+    return !this._vendorResourceIndex || this._vendorResourceIndex.indexOf(path.slice(root.length)) !== -1;
 }, enyo.g11n.Utils._loadFile = function d(a) {
 var b, c, d = enyo.g11n.getPlatform();
 if (d === "node") try {
@@ -676,7 +688,7 @@ c = palmGetResource(a, "const json"), typeof c == "string" ? b = JSON.parse(c) :
 } catch (f) {
 b = undefined;
 } else try {
-b = JSON.parse(enyo.xhr.request({
+if (this._hasVendorResource(a)) b = JSON.parse(enyo.xhr.request({
 url: a,
 sync: !0
 }).responseText);
