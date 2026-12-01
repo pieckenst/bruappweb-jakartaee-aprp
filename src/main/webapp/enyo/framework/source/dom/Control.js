@@ -301,7 +301,11 @@ enyo.kind({
 		var a=n.animate(frames,options),self=this;
 		this._nodeMotion=a;
 		var clear=function(){if(self._nodeMotion===a)self._nodeMotion=null;};
-		a.addEventListener("finish",clear);a.addEventListener("cancel",clear);
+		a.addEventListener("finish",function(){
+			var fill=a.effect&&a.effect.getTiming().fill;
+			if(fill!=="forwards"&&fill!=="both")clear();
+		});
+		a.addEventListener("cancel",clear);
 		return a;
 	},
 	cancelNodeMotion: function() {
@@ -313,10 +317,10 @@ enyo.kind({
 		this.unobserveSize();
 		var n=this.hasNode(),self=this;
 		if(!n||!window.ResizeObserver||typeof callback!=="function")return;
-		this._sizeObserver=new ResizeObserver(function(entries){
-			if(!self.destroyed&&self._sizeObserver&&self.hasNode()===n&&entries.length)callback.call(self,entries[0].contentRect);
+		var observer=new ResizeObserver(function(entries){
+			if(!self.destroyed&&self._sizeObserver===observer&&self.hasNode()===n&&entries.length)callback.call(self,entries[0].contentRect);
 		});
-		this._sizeObserver.observe(n);
+		this._sizeObserver=observer;observer.observe(n);
 	},
 	unobserveSize: function() {
 		if(this._sizeObserver){this._sizeObserver.disconnect();this._sizeObserver=null;}

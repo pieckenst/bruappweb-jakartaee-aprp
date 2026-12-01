@@ -173,3 +173,16 @@
 .enyo-motion-button[disabled]{opacity:.56;cursor:default}
 .enyo-motion-button[aria-busy=true]{animation:bru-working 900ms ease-in-out infinite alternate}
 @media(prefers-reduced-motion:reduce){.enyo-motion-button,.enyo-custom-button{animation:none!important;transition:none!important}}
+
+/* Native scrolling keeps form focus, selection, wheel and touch semantics. */
+.bru-main.enyo-native-scroller{overflow-x:hidden!important;overflow-y:auto!important;scrollbar-gutter:stable;min-height:0}
+.bru-footer{position:relative}
+.bru-footer::before{content:"";position:absolute;inset:0 0 auto;height:2px;background:var(--blue1);transform:scaleX(var(--bru-scroll-progress,0));transform-origin:left;opacity:.8;pointer-events:none}
+.bru-footer .bru-scroll-top{min-width:32px;min-height:28px;padding:3px 8px;line-height:1;font-size:17px;margin-left:auto;visibility:hidden;opacity:0;transform:translateY(4px);transition:opacity var(--bru-normal),transform var(--bru-normal),visibility var(--bru-normal)}
+.bru-scrolled .bru-footer .bru-scroll-top{visibility:visible;opacity:1;transform:none}
+:root[data-bru-layout=tv] .bru-footer .bru-scroll-top{min-width:44px;min-height:36px;font-size:21px}
+.enyo-toggle-button[role=switch]:focus-visible{outline:2px solid var(--focus,#569ce1);outline-offset:3px;border-radius:8px}
+.enyo-toggle-button-bar{transition:filter var(--bru-fast,140ms),background-position var(--bru-normal,240ms),box-shadow var(--bru-normal,240ms)}
+.enyo-toggle-button[aria-disabled=true]{cursor:default}
+.enyo-drawer{overflow:hidden}
+@media(prefers-reduced-motion:reduce){.enyo-toggle-button-bar,.bru-footer .bru-scroll-top{transition:none!important}}

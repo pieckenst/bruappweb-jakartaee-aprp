@@ -27,3 +27,13 @@ Run the browser fixture twice: `ENYO_MODE=source node tests/ui/browser-motion.cj
 ## Further work
 
 Native scroll strategy and legacy gesture arbitration, full keyboard/pointer accessibility of original non-native controls, all Popup edge cases, adaptive nested SlidingPane gestures, and systematic theme assets are follow-up audit areas. Avoid replacing custom scrollers with CSS overflow in existing virtual lists without measuring their event and offset contracts.
+
+
+## Second pass: scrolling, disclosure and keyboard controls
+
+- Standard request/cancelAnimationFrame pair in dom/util; ScrollStrategy defaults to elapsed-time integration (legacy fixedTime remains opt-in), caps long stalls, and does not reschedule after an event handler stops it.
+- NativeScroller is an opt-in Enyo Control with real DOM overflow, smooth programmatic scrolling, passive scroll events and automatic listener cleanup. It is now the main content control of BruShell. Existing JSF markup still uses native DOM scrolling; virtual list scrollers are not silently replaced.
+- BasicDrawer transitions begin at their current visual height and cancel prior animations; a rapid reversal does not jump to the previous target. The original Drawer caption uses MotionButton with expanded/controls semantics.
+- ToggleButton exposes switch semantics, keyboard activation, disabled state and emits changes only for real state changes.
+- Footer scroll position and accessible return-to-top control are common to JSP and JSF.
+- Additional browser fixtures exercise native scrolling, interrupted drawer motion, switch state and stopping legacy scroll simulation from its callback.

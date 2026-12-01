@@ -86,10 +86,8 @@ enyo.kind({
 	},
 	webkitTransitionEndHandler: function(e) {
 		if(e&&e.target!==this._transitionNode)return;
-		if(this.showHideMode==="transition"&&!this.isOpen&&e&&e.propertyName==="opacity"){
-			// A child or an early property transition must not hide a still-animating popup.
-			// The close timer handles the longest declared transition.
-			return;
+		if(this.showHideMode==="transition"&&!this.isOpen&&this._transitionDeadline&&Date.now()>=this._transitionDeadline-16){
+			clearTimeout(this._transitionTimer);this._transitionDeadline=0;this.hide();
 		}
 	},
 	open: function() {
@@ -128,7 +126,7 @@ enyo.kind({
 		this.clearSizeCache();
 	},
 	renderOpen: function() {
-		clearTimeout(this._transitionTimer);
+		clearTimeout(this._transitionTimer);this._transitionDeadline=0;
 		if (this.showHideMode != "manual") {
 			this.show();
 		}
@@ -143,8 +141,10 @@ enyo.kind({
 				var ms=function(s){return (parseFloat(s)||0)*(s.indexOf("ms")>=0?1:1000);};
 				for(var i=0;i<Math.max(durations.length,delays.length);i++)wait=Math.max(wait,ms(durations[i%durations.length])+ms(delays[i%delays.length]));
 			}
-			if(wait>0)this._transitionTimer=setTimeout(function(){if(!self.isOpen&&!self.destroyed)self.hide();},wait+34);
-			else this.hide();
+			if(wait>0){
+				this._transitionDeadline=Date.now()+wait;
+				this._transitionTimer=setTimeout(function(){self._transitionDeadline=0;if(!self.isOpen&&!self.destroyed)self.hide();},wait+34);
+			}else{this._transitionDeadline=0;this.hide();}
 		}
 	},
 	resizeHandler: function() {

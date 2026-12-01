@@ -135,7 +135,7 @@ enyo.kind({
 	className:"enyo-motion-button",
 	domAttributes:{type:"button"},
 	published:{disabled:false,busy:false},
-	create:function(){this.inherited(arguments);this.disabledChanged();},
+	create:function(){this.inherited(arguments);this.busyChanged();},
 	disabledChanged:function(){this.setAttribute("disabled",this.disabled||this.busy?"disabled":null);},
 	busyChanged:function(){this.disabledChanged();this.setAttribute("aria-busy",this.busy?"true":null);}
 });

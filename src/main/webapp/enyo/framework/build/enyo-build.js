@@ -1688,161 +1688,409 @@ a(this._clipboardTextArea.value), this._clipboardTextArea.blur(), enyo.keyboard.
 
 // dom/util.js
 
-enyo.macroize = function(a, b, c) {
-var d, e, f = a, g = c || enyo.macroize.pattern, h = function(a, c) {
-return e = !0, d = enyo.getObject(c, !1, b), d === undefined || d === null ? "{$" + c + "}" : d;
-}, i = 0;
-do e = !1, f = f.replace(g, h); while (e && i++ < 100);
-return f;
-}, enyo.macroize.pattern = /{\$([^{}]*)}/g, enyo.easing = {
-cubicIn: function(a) {
-return Math.pow(a, 3);
-},
-cubicOut: function(a) {
-return Math.pow(a - 1, 3) + 1;
-},
-expoOut: function(a) {
-return a == 1 ? 1 : -1 * Math.pow(2, -10 * a) + 1;
-},
-quadInOut: function(a) {
-return a *= 2, a < 1 ? Math.pow(a, 2) / 2 : -1 * (--a * (a - 2) - 1) / 2;
-},
-linear: function(a) {
-return a;
-}
-}, enyo.easedLerp = function(a, b, c) {
-var d = ((new Date).getTime() - a) / b;
-return d >= 1 ? 1 : c(d);
-}, enyo.objectToQuery = function(a) {
-var b = encodeURIComponent, c = [], d = {};
-for (var e in a) {
-var f = a[e];
-if (f != d[e]) {
-var g = b(e) + "=";
-if (enyo.isArray(f)) for (var h = 0; h < f.length; h++) c.push(g + b(f[h])); else c.push(g + b(f));
-}
-}
-return c.join("&");
-}, enyo.irand = function(a) {
-return Math.floor(Math.random() * a);
-}, enyo.call = function(a, b, c) {
-if (a && b) {
-var d = a[b];
-if (d && d.apply) return d.apply(a, c || []);
-}
-}, enyo.asyncMethod = function(a, b) {
-return setTimeout(enyo.bind.apply(enyo, arguments), 1);
-}, enyo.nextTick = function(a, b) {
-return setTimeout(enyo.bind.apply(enyo, arguments), 1);
-}, window.postMessage && function() {
-function b(b, c) {
-a.push(enyo.bind.apply(enyo, arguments)), window.postMessage("~~~enyo-nextTick~~~", "*");
-}
-function c(b) {
-b.source === window && b.data === "~~~enyo-nextTick~~~" && (b.stopPropagation && b.stopPropagation(), a.shift()());
-}
-var a = [];
-enyo.nextTick = b, enyo.requiresWindow(function() {
-window.addEventListener("message", c, !0);
-});
-}(), enyo.job = function(a, b, c) {
-enyo.job.stop(a), enyo.job._jobs[a] = setTimeout(function() {
-enyo.job.stop(a), b();
-}, c);
-}, enyo.job.stop = function(a) {
-enyo.job._jobs[a] && (clearTimeout(enyo.job._jobs[a]), delete enyo.job._jobs[a]);
-}, function() {
-var a = window.webkitRequestAnimationFrame;
-enyo.requestAnimationFrame = a ? enyo.bind(window, a) : function(a) {
-return window.setTimeout(a, Math.round(1e3 / 60));
-};
-var a = window.webkitCancelRequestAnimationFrame || window.clearTimeout;
-enyo.cancelRequestAnimationFrame = enyo.bind(window, a);
-if (a) {
-var b = enyo.requestAnimationFrame(enyo.nop);
-enyo.cancelRequestAnimationFrame(b);
-}
-}(), enyo.time = function(a) {
-enyo.time.timers[a] = (new Date).getTime(), enyo.time.lastTimer = a;
-}, enyo.timeEnd = function(a) {
-var b = a || enyo.time.lastTimer, c = enyo.time.timers[b] ? (new Date).getTime() - enyo.time.timers[b] : 0;
-return enyo.time.timed[b] = c;
-}, enyo.time.timers = {}, enyo.time.timed = {}, enyo.job._jobs = {}, enyo.string = {
-trim: function(a) {
-return a.replace(/^\s+|\s+$/g, "");
-},
-stripQuotes: function(a) {
-var b = a.charAt(0);
-if (b == '"' || b == "'") a = a.substring(1);
-var c = a.length - 1, d = a.charAt(c);
-if (d == '"' || d == "'") a = a.substr(0, c);
-return a;
-},
-applyFilterHighlight: function(a, b, c) {
-return a.replace(new RegExp(b, "i"), '<span class="' + c + '">$&</span>');
-},
-escapeHtml: function(a) {
-return a != null ? String(a).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") : "";
-},
-escapeHtmlAttribute: function(a) {
-return a != null ? String(a).replace(/&/g, "&amp;").replace(/"/g, "&quot;") : "";
-},
-_scriptsRe: new RegExp("<script[^>]*>([\\S\\s]*?)</script>", "gim"),
-_tagsRe: new RegExp(/<\w+(\s+("[^"]*"|'[^']*'|[^>])+)?>|<\/\w+>/gi),
-removeHtml: function(a) {
-var b = a.replace(enyo.string._scriptsRe, "").replace(enyo.string._tagsRe, "");
-return enyo.string.escapeHtml(b);
-},
-runTextIndexer: function(a, b) {
-return a === "" ? a : typeof PalmSystem != "undefined" && PalmSystem.runTextIndexer ? PalmSystem.runTextIndexer(a, b) : (console.warn("enyo.string.runTextIndexer is not available on your system"), a);
-},
-toBase64: function(a) {
-return window.btoa(a);
-},
-fromBase64: function(a) {
-return window.atob(a);
-}
+//* @public
+
+/**
+	Populates a string template with data values.
+
+	Returns a copy of _inText_, with macros defined by _inPattern_ replaced by
+	named values in _inMap_.
+
+	_inPattern_ may be omitted, in which case the default macro pattern is used. 
+	The default pattern matches macros of the form
+
+		{$name}
+
+	Example:
+
+		// returns "My name is Barney."
+		enyo.macroize("My name is {$name}.", {name: "Barney"});
+
+	Dot notation is supported, like so:
+
+		var info = {
+			product_0: {
+				name: "Gizmo"
+				weight: 3
+			}
+		}
+		// returns "Each Gizmo weighs 3 pounds."
+		enyo.macroize("Each {$product_0.name} weighs {$product_0.weight} pounds.", info);
+*/
+enyo.macroize = function(inText, inMap, inPattern) {
+	var v, working, result = inText, pattern = inPattern || enyo.macroize.pattern;
+	var fn = function(macro, name) {
+		working = true;
+		v = enyo.getObject(name, false, inMap);
+		//v = inMap[name];
+		return (v === undefined || v === null) ? "{$" + name + "}" : v;
+	};
+	var prevent = 0;
+	do {
+		working = false;
+		result = result.replace(pattern, fn);
+	// if iterating more than 100 times, we assume a recursion (we should throw probably)
+	} while (working && (prevent++ < 100));
+	return result;
 };
 
-if (!window.btoa || !window.atob) enyo.string.toBase64 = enyo.string.fromBase64 = function(a) {
-return console.error("Your browser does not support native base64 operations"), a;
+//* @protected
+
+// matches macros of form {$name}
+enyo.macroize.pattern = /{\$([^{}]*)}/g;
+
+enyo.easing = {
+	cubicIn: function(n) {
+		return Math.pow(n, 3);
+	},
+	cubicOut: function(n) {
+		return Math.pow(n - 1, 3) + 1;
+	},
+	expoOut: function(n) {
+		return (n == 1) ? 1 : (-1 * Math.pow(2, -10 * n) + 1);
+	},
+	quadInOut: function(n){
+		n = n * 2;
+		if(n < 1){ return Math.pow(n, 2) / 2; }
+		return -1 * ((--n) * (n - 2) - 1) / 2;
+	},
+	linear: function(n) {
+		return n;
+	}
 };
 
-enyo.makeAbsoluteUrl = function(a, b) {
-var c = new RegExp("^([a-z]+:/)?/");
-if (c.test(b)) return b;
-var d = a.location.href.split("/");
-return d.pop(), d.push(b), d.join("/");
-}, enyo._$L = function(a) {
-return this._enyoG11nResources || (this._enyoG11nResources = new enyo.g11n.Resources({
-root: "$enyo"
-})), this._enyoG11nResources.$L(a);
-}, enyo.reloadG11nResources = function() {
-this._enyoG11nResources = new enyo.g11n.Resources({
-root: "$enyo"
-});
-}, enyo.calcModalControlBounds = function(a) {
-var b = enyo.mixin(a.getBounds(), a.getOffset()), c = b.top + b.height, d = enyo.getModalBounds().height;
-return b.height -= Math.max(0, c - d), b;
-}, enyo.getModalBounds = function() {
-return {
-width: window.innerWidth,
-height: window.innerHeight
+enyo.easedLerp = function(inT0, inDuration, inEasing) {
+	var lerp = (new Date().getTime() - inT0) / inDuration;
+	return lerp >= 1 ? 1 : inEasing(lerp);
 };
-}, enyo.findControlForNode = function(a) {
-var b, c = a;
-try {
-while (c) {
-if (b = enyo.$[c.id]) break;
-c = c.parentNode;
-}
-} catch (d) {
-console.log(d, c);
-}
-return b;
-}, enyo.findFocusedControl = function() {
-return enyo.findControlForNode(document.activeElement);
+
+//* @public
+
+/**
+	Takes a name/value mapping object and returns a string representing
+	a URL-encoded version of that object.
+	
+	Example:
+
+		{
+			username: "foo",
+			password: "bar"
+		}
+		
+		"username=foo&password=bar"
+*/
+enyo.objectToQuery = function(/*Object*/ map) {
+	var enc = encodeURIComponent;
+	var pairs = [];
+	var backstop = {};
+	for (var name in map){
+		var value = map[name];
+		if (value != backstop[name]) {
+			var assign = enc(name) + "=";
+			if (enyo.isArray(value)) {
+				for (var i=0; i < value.length; i++) {
+					pairs.push(assign + enc(value[i]));
+				}
+			} else {
+				pairs.push(assign + enc(value));
+			}
+		}
+	}
+	return pairs.join("&");
 };
+
+//* Generates a random integer greater than or equal to zero, but less than _inRange_.
+enyo.irand = function(inRange) {
+	return Math.floor(Math.random() * inRange);
+};
+
+/**
+	Calls named method _inMethod_ (String) on _inObject_ with optional arguments _inArguments_ (Array), if the object and method exist.
+
+		enyo.call(window.Worker, "doWork", [3, "foo"]);
+*/
+enyo.call = function(inObject, inMethod, inArguments) {
+	if (inObject && inMethod) {
+		var fn = inObject[inMethod];
+		if (fn && fn.apply) {
+			return fn.apply(inObject, inArguments || []);
+		}
+	}
+};
+
+/**
+	Calls method _inMethod_ on _inScope_ asynchronously.  Uses
+	_window.setTimeout_	with minimum delay, usually around 10ms.
+
+	Additional arguments are passed directly to _inMethod_.
+*/
+enyo.asyncMethod = function(inScope, inMethod/*, inArgs*/) {
+	return setTimeout(enyo.bind.apply(enyo, arguments), 1);
+};
+
+/**
+	Calls method _inMethod_ on _inScope_ asynchronously.  Uses 
+	_window.postMessage()_ if possible to get shortest possible delay.
+
+	Additional arguments are passed directly to _inMethod_.
+*/
+enyo.nextTick = function(inScope, inMethod/*, inArgs*/) {
+	return setTimeout(enyo.bind.apply(enyo, arguments), 1);
+};
+
+/* alternative implementation with lower latency if browser supports window.postMessage */
+if (window.postMessage) {
+	(function() {
+		var methodQueue = [];
+
+		function nextTick(inScope, inFn/*, inArgs*/) {
+			methodQueue.push(enyo.bind.apply(enyo, arguments));
+			window.postMessage("~~~enyo-nextTick~~~", "*");
+		}
+		
+		function handleMessage(event) {
+			if (event.source === window && event.data === "~~~enyo-nextTick~~~") {
+				if (event.stopPropagation) { event.stopPropagation(); }
+				(methodQueue.shift())();
+			}
+		}
+
+		enyo.nextTick = nextTick;
+		enyo.requiresWindow(function() {
+				window.addEventListener('message', handleMessage, true);
+			});
+	})();
+}
+
+/**
+	Invokes function _inJob_ after _inWait_ milliseconds have elapsed since the
+	last time _inJobName_ was referenced.
+
+	Jobs can be used to throttle behaviors. If some event can occur once or multiple
+	times, but we want a response to occur only once every so many seconds, we can use a job.
+
+		onscroll: function() {
+			// updateThumb will be called but only when 1s has elapsed since the 
+			// last onscroll
+			enyo.job("updateThumb", enyo.bind(this, "updateThumb"), 1000);
+		}
+*/
+enyo.job = function(inJobName, inJob, inWait) {
+	enyo.job.stop(inJobName);
+	enyo.job._jobs[inJobName] = setTimeout(function() {
+		enyo.job.stop(inJobName);
+		inJob();
+	}, inWait);
+};
+
+/**
+	Cancels the named job, if it has not already fired.
+*/
+enyo.job.stop = function(inJobName) {
+	if (enyo.job._jobs[inJobName]) {
+		clearTimeout(enyo.job._jobs[inJobName]);
+		delete enyo.job._jobs[inJobName];
+	}
+};
+
+// Match request and cancel implementations; prefer standard browser APIs.
+(function(){
+	var request=window.requestAnimationFrame||window.webkitRequestAnimationFrame;
+	var cancel=window.cancelAnimationFrame||window.webkitCancelAnimationFrame||window.webkitCancelRequestAnimationFrame;
+	if(request&&cancel){
+		enyo.requestAnimationFrame=function(callback,node){return request.call(window,callback,node);};
+		enyo.cancelRequestAnimationFrame=function(id){if(id!=null)cancel.call(window,id);};
+	}else{
+		enyo.requestAnimationFrame=function(callback){return window.setTimeout(callback,Math.round(1000/60));};
+		enyo.cancelRequestAnimationFrame=function(id){if(id!=null)window.clearTimeout(id);};
+	}
+})();
+
+
+//* @public
+/**
+	Start a timer with the given name
+*/
+enyo.time = function(inName) {
+	enyo.time.timers[inName] = new Date().getTime();
+	enyo.time.lastTimer = inName;
+};
+
+/**
+	Ends a timer with the given name and returns the number of milliseconds elapsed.
+*/
+enyo.timeEnd = function(inName) {
+	var n = inName || enyo.time.lastTimer;
+	var dt = enyo.time.timers[n] ? new Date().getTime() - enyo.time.timers[n] : 0;
+	return (enyo.time.timed[n] = dt);
+};
+
+//* @protected
+enyo.time.timers = {};
+enyo.time.timed = {};
+
+//* @protected
+enyo.job._jobs = {};
+
+//* @public
+// string utils (needed so far)
+enyo.string = {
+	/** return string with white space at start and end removed */
+	trim: function(inString) {
+		return inString.replace(/^\s+|\s+$/g,"");
+	},
+	/** return string with leading and trailing quote characters removed, e.g. <code>"foo"</code> becomes <code>foo</code> */
+	stripQuotes: function(inString) {
+		var c0 = inString.charAt(0);
+		if (c0 == '"' || c0 == "'") {
+			inString = inString.substring(1);
+		}
+		var l = inString.length - 1, cl = inString.charAt(l);
+		if (cl == '"' || cl == "'") {
+			inString = inString.substr(0, l);
+		}
+		return inString;
+	},
+	/**
+		return string where _inSearchText_ is case-insensitively matched and wrapped in a &lt;span&gt; tag with
+		CSS class _inClassName_ 
+	*/
+	applyFilterHighlight: function(inText, inSearchText, inClassName) {	
+		return inText.replace(new RegExp(inSearchText, "i"), '<span class="' + inClassName + '">$&</span>');
+	},
+	/**
+		return string with ampersand, less-than, and greater-than characters replaced with HTML entities, 
+		e.g. '&lt;code&gt;"This &amp; That"&lt;/code&gt;' becomes '&amp;lt;code&amp;gt;"This &amp;amp; That"&amp;lt;/code&amp;gt;' 
+	*/
+	escapeHtml: function(inText) {
+		return inText != null ? String(inText).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') : '';
+	},
+	/**
+		return string with ampersand and double quote characters replaced with HTML entities, 
+		e.g. 'hello from "Me & She"' becomes 'hello from &amp;quot;Me &amp;amp; She&amp;quot;' 
+	*/
+	escapeHtmlAttribute: function(inText) {
+		return inText != null ? String(inText).replace(/&/g,'&amp;').replace(/"/g,'&quot;') : '';
+	},
+	/** return a text-only version of a string that may contain html */
+	// credit to PrototypeJs for these regular expressions
+	// Note, it's possible to use dom to strip tags using innerHtml/innerText tricks
+	// but dom executes html so this is unsecure. In addition entities are converted to tags
+	_scriptsRe: new RegExp("<script[^>]*>([\\S\\s]*?)<\/script>", "gim"),
+	_tagsRe: new RegExp(/<\w+(\s+("[^"]*"|'[^']*'|[^>])+)?>|<\/\w+>/gi),
+	removeHtml: function(inHtml) {
+		var t = inHtml.replace(enyo.string._scriptsRe, "").replace(enyo.string._tagsRe, "");
+		// just to be sure, escape any html we may have missed.
+		return enyo.string.escapeHtml(t);
+	},
+	/**
+		Searches _inText_ for URLs (web and mailto) and emoticons (if supported), and returns a new string with those entities replaced by HTML links and images (respectively).
+	
+		Passing false for an  _inOptions_ field will prevent LunaSysMgr from HTML-izing that text type.
+
+		Defaults:
+		
+			{
+				phoneNumber: true,
+				emailAddress: true,
+				webLink: true,
+				schemalessWebLink: true,
+				emoticon: true
+			}
+	*/
+	runTextIndexer: function(inText, inOptions) {
+		if (inText === "") {
+			return inText;
+		}
+		if (typeof PalmSystem !== "undefined" && PalmSystem.runTextIndexer) {
+			return PalmSystem.runTextIndexer(inText, inOptions);
+		}
+		console.warn("enyo.string.runTextIndexer is not available on your system");
+		return inText;
+	},
+	//* Encode a string to Base64
+	toBase64: function(inText) { return window.btoa(inText); },
+	//* Decode string from Base64. Throws exception on bad input.
+	fromBase64: function(inText) { return window.atob(inText); }
+};
+
+if (!(window.btoa && window.atob)) {
+	enyo.string.toBase64 = enyo.string.fromBase64 = function(inText) {
+		console.error("Your browser does not support native base64 operations");
+		return inText;
+	};
+}
+
+/**
+	Create an absolute url for use with XHR requests.
+
+	**Note:** _inURL_ is assumed to be relative to _inWindow_.
+*/
+enyo.makeAbsoluteUrl =  function(inWindow, inUrl) {
+	var absolute = new RegExp("^([a-z]+:/)?/");
+	if (absolute.test(inUrl)) {
+		return inUrl; // already absolute.
+	} else {
+		var parts = inWindow.location.href.split("/");
+		parts.pop();
+		parts.push(inUrl);
+		return parts.join("/");
+	}
+};
+
+//* @protected
+enyo._$L = function(inText) {
+	if (!this._enyoG11nResources) {
+		this._enyoG11nResources = new enyo.g11n.Resources({root:"$enyo"});
+	}
+	return this._enyoG11nResources.$L(inText);
+};
+
+//* @protected
+enyo.reloadG11nResources = function(){
+	this._enyoG11nResources = new enyo.g11n.Resources({root:"$enyo"});
+}
+
+// return visible control dimensions unobscured by other content
+enyo.calcModalControlBounds = function(inControl) {
+	var o = enyo.mixin(inControl.getBounds(), inControl.getOffset());
+	var oh = o.top + o.height;
+	var vh = enyo.getModalBounds().height;
+	o.height -= Math.max(0, oh - vh);
+	return o;
+}
+
+// return visible bounds of window unobscured by content like maybe a keyboard...
+enyo.getModalBounds = function() {
+	return {
+		width: window.innerWidth,
+		height: window.innerHeight
+	};
+}
+
+// return the control associated with the given node
+enyo.findControlForNode = function(inNode) {
+	var t, n = inNode;
+	// FIXME: Mozilla: try/catch is here to squelch "Permission denied to access property xxx from a non-chrome context" 
+	// which appears to happen for scrollbar nodes in particular. It's unclear why those nodes are valid targets if 
+	// it is illegal to interrogate them. Would like to trap the bad nodes explicitly rather than using an exception block.
+	try {
+		while (n) {
+			if (t = enyo.$[n.id]) {
+				break;
+			}
+			n = n.parentNode;
+		}
+	} catch(x) {
+		console.log(x, n);
+	}
+	return t;
+}
+
+// return the control associated with the focused node
+enyo.findFocusedControl = function() {
+	return enyo.findControlForNode(document.activeElement);
+}
 
 // dom/json.js
 
@@ -1909,7 +2157,7 @@ enyo.kind({
 		this._animate = enyo.bind(this, "animate");
 	},
 	play: function() {
-		if(this.animating)this.stop();
+		if(this.animating){this.stop();if(this.animating)return this;}
 		this.easingFunc=this.easingFunc||enyo.easing.linear;
 		this.repeated=0;
 		this.value=this.start;
@@ -1922,17 +2170,12 @@ enyo.kind({
 	},
 	requestFrame: function() {
 		var self=this, run=this._runId;
-		var request=window.requestAnimationFrame||window.webkitRequestAnimationFrame;
 		var callback=function(){if(self.animating&&self._runId===run){self._frame=null;self.animate();}};
-		this._nativeFrame=!!request;
-		this._frame=request?request.call(window,callback):window.setTimeout(callback,16);
+		this._frame=enyo.requestAnimationFrame(callback,this.alwaysAnimate?null:this.node);
 	},
 	cancelFrame: function() {
 		var frame=this._frame; this._frame=null; this.animating=false; this._runId=(this._runId||0)+1;
-		if(frame!=null){
-			var cancel=window.cancelAnimationFrame||window.webkitCancelAnimationFrame||window.webkitCancelRequestAnimationFrame;
-			if(this._nativeFrame&&cancel)cancel.call(window,frame);else window.clearTimeout(frame);
-		}
+		if(frame!=null)enyo.cancelRequestAnimationFrame(frame);
 	},
 	stepFunction: function(inValue) {
 		return this.easingFunc(inValue, this);
@@ -2001,6 +2244,7 @@ enyo.kind({
 	//* Run animation function, interating from `inStart` to `inEnd` over the animation duration
 	play: function(inStart, inEnd) {
 		this.stop();
+		if(this._animation)return;
 		this._animation = new enyo.Animation({
 			duration: this.duration,
 			repeat: this.repeat,
@@ -3168,7 +3412,11 @@ enyo.kind({
 		var a=n.animate(frames,options),self=this;
 		this._nodeMotion=a;
 		var clear=function(){if(self._nodeMotion===a)self._nodeMotion=null;};
-		a.addEventListener("finish",clear);a.addEventListener("cancel",clear);
+		a.addEventListener("finish",function(){
+			var fill=a.effect&&a.effect.getTiming().fill;
+			if(fill!=="forwards"&&fill!=="both")clear();
+		});
+		a.addEventListener("cancel",clear);
 		return a;
 	},
 	cancelNodeMotion: function() {
@@ -3180,10 +3428,10 @@ enyo.kind({
 		this.unobserveSize();
 		var n=this.hasNode(),self=this;
 		if(!n||!window.ResizeObserver||typeof callback!=="function")return;
-		this._sizeObserver=new ResizeObserver(function(entries){
-			if(!self.destroyed&&self._sizeObserver&&self.hasNode()===n&&entries.length)callback.call(self,entries[0].contentRect);
+		var observer=new ResizeObserver(function(entries){
+			if(!self.destroyed&&self._sizeObserver===observer&&self.hasNode()===n&&entries.length)callback.call(self,entries[0].contentRect);
 		});
-		this._sizeObserver.observe(n);
+		this._sizeObserver=observer;observer.observe(n);
 	},
 	unobserveSize: function() {
 		if(this._sizeObserver){this._sizeObserver.disconnect();this._sizeObserver=null;}
@@ -3343,122 +3591,239 @@ layoutKind: enyo.VFlexLayout
 
 // base/scroller/ScrollStrategy.js
 
+/**
+enyo.ScrollStrategy implements scrolling dynamics simulation. It is a helper kind used
+by other scroller kinds.
+
+enyo.ScrollStrategy is not typically created in application code.
+*/
 enyo.kind({
-name: "enyo.ScrollStrategy",
-kind: enyo.Component,
-published: {
-vertical: !0,
-horizontal: !0
-},
-events: {
-onScrollStart: "scrollStart",
-onScroll: "scroll",
-onScrollStop: "scrollStop"
-},
-kSpringDamping: .93,
-kDragDamping: .5,
-kFrictionDamping: .97,
-kSnapFriction: .9,
-kFlickScalar: .01,
-kFrictionEpsilon: .01,
-topBoundary: 0,
-rightBoundary: 0,
-bottomBoundary: 0,
-leftBoundary: 0,
-interval: 20,
-fixedTime: !0,
-x0: 0,
-x: 0,
-y0: 0,
-y: 0,
-destroy: function() {
-this.stop(), this.inherited(arguments);
-},
-verlet: function(a) {
-var b = this.x;
-this.x += b - this.x0, this.x0 = b;
-var c = this.y;
-this.y += c - this.y0, this.y0 = c;
-},
-damping: function(a, b, c, d) {
-var e = .5, f = a - b;
-return Math.abs(f) < e ? b : a * d > b * d ? c * f + b : a;
-},
-boundaryDamping: function(a, b, c, d) {
-return this.damping(this.damping(a, b, d, 1), c, d, -1);
-},
-constrain: function() {
-var a = this.boundaryDamping(this.y, this.topBoundary, this.bottomBoundary, this.kSpringDamping);
-a != this.y && (this.y0 = a - (this.y - this.y0) * this.kSnapFriction, this.y = a);
-var b = this.boundaryDamping(this.x, this.leftBoundary, this.rightBoundary, this.kSpringDamping);
-b != this.x && (this.x0 = b - (this.x - this.x0) * this.kSnapFriction, this.x = b);
-},
-friction: function(a, b, c) {
-var d = this[a] - this[b], e = Math.abs(d) > this.kFrictionEpsilon ? c : 0;
-this[a] = this[b] + e * d;
-},
-frame: 10,
-simulate: function(a) {
-while (a >= this.frame) a -= this.frame, this.dragging || this.constrain(), this.verlet(), this.friction("y", "y0", this.kFrictionDamping), this.friction("x", "x0", this.kFrictionDamping);
-return a;
-},
-animate: function() {
-this.stop();
-var a = (new Date).getTime(), b = 0, c, d, e = enyo.bind(this, function() {
-var f = (new Date).getTime();
-this.job = enyo.requestAnimationFrame(e);
-var g = f - a;
-a = f, this.dragging && (this.y0 = this.y = this.uy, this.x0 = this.x = this.ux), b += g, this.fixedTime && !this.isInOverScroll() && (b = this.interval), b = this.simulate(b), d != this.y || c != this.x ? this.scroll() : this.dragging || (this.stop(!0), this.scroll()), d = this.y, c = this.x;
-});
-this.job = enyo.requestAnimationFrame(e);
-},
-start: function() {
-this.job || (this.animate(), this.doScrollStart());
-},
-stop: function(a) {
-this.job = enyo.cancelRequestAnimationFrame(this.job), a && this.doScrollStop();
-},
-startDrag: function(a) {
-this.dragging = !0, this.my = a.pageY, this.py = this.uy = this.y, this.mx = a.pageX, this.px = this.ux = this.x;
-},
-drag: function(a) {
-if (this.dragging) {
-var b = this.vertical ? a.pageY - this.my : 0;
-this.uy = b + this.py, this.uy = this.boundaryDamping(this.uy, this.topBoundary, this.bottomBoundary, this.kDragDamping);
-var c = this.horizontal ? a.pageX - this.mx : 0;
-return this.ux = c + this.px, this.ux = this.boundaryDamping(this.ux, this.leftBoundary, this.rightBoundary, this.kDragDamping), this.start(), !0;
-}
-},
-dragDrop: function(a) {
-if (this.dragging && !window.PalmSystem) {
-var b = .5;
-this.y = this.uy, this.y0 = this.y - (this.y - this.y0) * b, this.x = this.ux, this.x0 = this.x - (this.x - this.x0) * b;
-}
-this.dragging = !1;
-},
-dragFinish: function() {
-this.dragging = !1;
-},
-flick: function(a) {
-this.vertical && (this.y = this.y0 + a.yVel * this.kFlickScalar), this.horizontal && (this.x = this.x0 + a.xVel * this.kFlickScalar), this.start();
-},
-mousewheel: function(a) {
-this.stop();
-var b = this.vertical ? a.wheelDeltaY : 0;
-this.y = this.y0 = this.y0 + b, this.start();
-},
-scroll: function() {
-this.doScroll();
-},
-setScrollPosition: function(a) {
-this.y = this.y0 = a;
-},
-isScrolling: function() {
-return this.job;
-},
-isInOverScroll: function() {
-return this.job && (this.x > this.leftBoundary || this.x < this.rightBoundary || this.y > this.topBoundary || this.y < this.bottomBoundary);
-}
+	name: "enyo.ScrollStrategy",
+	kind: enyo.Component,
+	published: {
+		vertical: true,
+		horizontal: true
+	},
+	events: {
+		onScrollStart: "scrollStart",
+		onScroll: "scroll",
+		onScrollStop: "scrollStop"
+	},
+	//* 'spring' damping returns the scroll position to a value inside the boundaries (lower provides FASTER snapback)
+	kSpringDamping: 0.93,
+	//* 'drag' damping resists dragging the scroll position beyond the boundaries (lower provides MORE resistance)
+	kDragDamping: 0.5,
+	//* 'friction' damping reduces momentum over time (lower provides MORE friction)
+	kFrictionDamping: 0.97,
+	//* Additional 'friction' damping applied when momentum carries the viewport into overscroll (lower provides MORE friction)
+	kSnapFriction: 0.9,
+	//* Scalar applied to 'flick' event velocity
+	kFlickScalar: 0.01,
+	//* the value used in friction() to determine if the deta (e.g. y - y0) is close enough to zero to consider as zero.
+	kFrictionEpsilon: 1e-2,
+	//* top snap boundary, generally 0
+	topBoundary: 0,
+	//* right snap boundary, generally (viewport width - content width)
+	rightBoundary: 0,
+	//* bottom snap boundary, generally (viewport height - content height)
+	bottomBoundary: 0,
+	//* left snap boundary, generally 0
+	leftBoundary: 0,
+	//* animation time step
+	interval: 20,
+	//* flag to enable frame-based animation, otherwise use time-based animation
+	fixedTime: false, // legacy frame-dependent mode is still opt-in
+	//* @protected
+	// simulation state
+	x0: 0,
+	x: 0,
+	y0: 0,
+	y: 0,
+	destroy: function() {
+		this.stop();
+		this.inherited(arguments);
+	},
+	/**
+		Simple Verlet integrator for simulating Newtonian motion.
+	*/
+	verlet: function(p) {
+		var x = this.x;
+		this.x += x - this.x0;
+		this.x0 = x;
+		//
+		var y = this.y;
+		this.y += y - this.y0;
+		this.y0 = y;
+	},
+	/**
+		Boundary damping function.
+		Return damped 'value' based on 'coeff' on one side of 'origin'.
+	*/
+	damping: function(value, origin, coeff, sign) {
+		var kEpsilon = 0.5;
+		//
+		// this is basically just value *= coeff (generally, coeff < 1)
+		//
+		// 'sign' and the conditional is to force the damping to only occur 
+		// on one side of the origin.
+		//
+		var dv = value - origin;
+		// Force close-to-zero to zero
+		if (Math.abs(dv) < kEpsilon) {
+			return origin;
+		}
+		return value*sign > origin*sign ? coeff * dv + origin : value;
+	},
+	/**
+		Dual-boundary damping function.
+		Return damped 'value' based on 'coeff' when exceeding either boundary.
+	*/
+	boundaryDamping: function(value, aBoundary, bBoundary, coeff) {
+		return this.damping(this.damping(value, aBoundary, coeff, 1), bBoundary, coeff, -1);
+	},
+	/**
+		Simulation constraints (spring damping occurs here)
+	*/
+	constrain: function() {
+		var y = this.boundaryDamping(this.y, this.topBoundary, this.bottomBoundary, this.kSpringDamping);
+		if (y != this.y) {
+			// ensure snapping introduces no velocity, add additional friction
+			this.y0 = y - (this.y - this.y0) * this.kSnapFriction;
+			this.y = y;
+		}
+		var x = this.boundaryDamping(this.x, this.leftBoundary, this.rightBoundary, this.kSpringDamping);
+		if (x != this.x) {
+			this.x0 = x - (this.x - this.x0) * this.kSnapFriction;
+			this.x = x;
+		}
+	},
+	/**
+		The friction function
+	*/
+	friction: function(inEx, inEx0, inCoeff) {
+		// implicit velocity
+		var dp = this[inEx] - this[inEx0];
+		// let close-to-zero collapse to zero (i.e. smaller than epsilon is considered zero)
+		var c = Math.abs(dp) > this.kFrictionEpsilon ? inCoeff : 0;
+		// reposition using damped velocity
+		this[inEx] = this[inEx0] + c * dp;
+	},
+	// one unit of time for simulation
+	frame: 10,
+	// piece-wise constraint simulation
+	simulate: function(t) {
+		while (t >= this.frame) {
+			t -= this.frame;
+			if (!this.dragging) {
+				this.constrain();
+			}
+			this.verlet();
+			this.friction('y', 'y0', this.kFrictionDamping);
+			this.friction('x', 'x0', this.kFrictionDamping);
+		}
+		return t;
+	},
+	animate: function() {
+		this.stop();
+		var self=this, run=this._scrollRun=(this._scrollRun||0)+1;
+		this._scrollActive=true;
+		var now=function(){return window.performance&&performance.now?performance.now():Date.now();};
+		var previous=now(),remaining=0,x0=this.x,y0=this.y;
+		function frame(){
+			if(!self._scrollActive||self._scrollRun!==run||self.destroyed)return;
+			var current=now(),dt=Math.max(0,Math.min(80,current-previous));previous=current;
+			if(self.dragging){self.y0=self.y=self.uy;self.x0=self.x=self.ux;}
+			remaining=self.fixedTime&&!self.isInOverScroll()?self.interval:remaining+dt;
+			var simulated=remaining>=self.frame;
+			remaining=self.simulate(remaining);
+			var moved=x0!==self.x||y0!==self.y;
+			x0=self.x;y0=self.y;
+			if(moved)self.scroll();
+			else if(simulated&&!self.dragging){
+				self.stop(true);
+				self.scroll();
+				return;
+			}
+			if(self._scrollActive&&self._scrollRun===run)self.job=enyo.requestAnimationFrame(frame);
+		}
+		this.job=enyo.requestAnimationFrame(frame);
+	},
+	start: function() {
+		if(!this._scrollActive){this.animate();this.doScrollStart();}
+	},
+	stop: function(inFireEvent) {
+		var wasActive=this._scrollActive;
+		this._scrollActive=false;this._scrollRun=(this._scrollRun||0)+1;
+		if(this.job!=null)enyo.cancelRequestAnimationFrame(this.job);
+		this.job=null;
+		if(inFireEvent&&wasActive)this.doScrollStop();
+	},
+	startDrag: function(e) {
+		this.dragging = true;
+		//
+		this.my = e.pageY;
+		this.py = this.uy = this.y;
+		//
+		this.mx = e.pageX;
+		this.px = this.ux = this.x;
+	},
+	drag: function(e) {
+		if (this.dragging) {
+			var dy = this.vertical ? e.pageY - this.my : 0;
+			this.uy = dy + this.py;
+			// provides resistance against dragging into overscroll
+			this.uy = this.boundaryDamping(this.uy, this.topBoundary, this.bottomBoundary, this.kDragDamping);
+			//
+			var dx = this.horizontal ? e.pageX - this.mx : 0;
+			this.ux = dx + this.px;
+			// provides resistance against dragging into overscroll
+			this.ux = this.boundaryDamping(this.ux, this.leftBoundary, this.rightBoundary, this.kDragDamping);
+			//
+			this.start();
+			return true;
+		}
+	},
+	dragDrop: function(e) {
+		if (this.dragging && !window.PalmSystem) {
+			var kSimulatedFlickScalar = 0.5;
+			this.y = this.uy;
+			this.y0 = this.y - (this.y - this.y0) * kSimulatedFlickScalar;
+			this.x = this.ux;
+			this.x0 = this.x - (this.x - this.x0) * kSimulatedFlickScalar;
+		}
+		this.dragging = false;
+	},
+	dragFinish: function() {
+		this.dragging = false;
+	},
+	flick: function(e) {
+		if (this.vertical) {
+			this.y = this.y0 + e.yVel * this.kFlickScalar;
+		}
+		if (this.horizontal) {
+			this.x = this.x0 + e.xVel * this.kFlickScalar;
+		}
+		this.start();
+	},
+	mousewheel: function(e) {
+		this.stop();
+		var delta=typeof e.wheelDeltaY==="number"?e.wheelDeltaY:-(e.deltaY||0)*(e.deltaMode===1?16:e.deltaMode===2?window.innerHeight:1);
+		var dy=this.vertical&&isFinite(delta)?delta:0;
+		this.y = this.y0 = this.y0 + dy;
+		this.start();
+	},
+	scroll: function() {
+		this.doScroll();
+	},
+	setScrollPosition: function(inPosition) {
+		this.y = this.y0 = inPosition;
+	},
+	isScrolling: function() {
+		return !!this._scrollActive;
+	},
+	isInOverScroll: function() {
+		return this._scrollActive && (this.x > this.leftBoundary || this.x < this.rightBoundary || this.y > this.topBoundary || this.y < this.bottomBoundary);
+	}
 });
 
 // base/scroller/ScrollFades.js
@@ -3735,27 +4100,101 @@ this.scrollIntoView(9e6, 0);
 
 // base/scroller/Scroller.js
 
+/**
+	_enyo.Scroller_ provides touch-based scrolling for controls placed inside it.
+	See <a href="#enyo.BasicScroller">enyo.BasicScroller</a> for more information.
+
+	In addition to providing all the functionality of a BasicScroller, enyo.Scroller ensures
+	that the dimensions of the scroller content are at least as large as the dimensions of the scroller itself.
+
+	Since this is typically desirable--it allows a background image to expand to fit the scroller, for
+	one thing--applications should generally use enyo.Scroller.
+*/
 enyo.kind({
-name: "enyo.Scroller",
-kind: enyo.BasicScroller,
-chrome: [],
-monoChrome: [ {
-name: "client",
-className: "enyo-view"
-} ],
-multiChrome: [ {
-name: "client",
-className: "enyo-view",
-components: [ {
-name: "innerClient"
-} ]
-} ],
-initComponents: function() {
-!this.components || this.components.length !== 1 ? (this.controlParentName = "innerClient", this.createChrome(this.multiChrome)) : this.createChrome(this.monoChrome), this.inherited(arguments);
-},
-locateScrollee: function() {
-return this.$.innerClient || this.getControls()[0];
-}
+	name: "enyo.Scroller",
+	kind: enyo.BasicScroller,
+	//* @protected
+	chrome: [],
+	// If there is only one user component, we can treat that component as the inner-client
+	monoChrome: [
+		{name: "client", className: "enyo-view"}
+	],
+	// otherwise, we need to collected all user components into a chrome inner-client
+	multiChrome: [
+		{name: "client", className: "enyo-view", components: [
+			{name: "innerClient"}
+		]}
+	],
+	initComponents: function() {
+		// The differentiation between single and multiple chrome
+		// setups is determined here at set-up time. It's not
+		// designed to switch between these modes at runtime.
+		if (!this.components || this.components.length !== 1 ) {
+			this.controlParentName = "innerClient";
+			this.createChrome(this.multiChrome);
+		} else {
+			this.createChrome(this.monoChrome);
+		}
+		this.inherited(arguments);
+	},
+	locateScrollee: function() {
+		return this.$.innerClient || this.getControls()[0];
+	}
+});
+
+/**
+ * Native scrolling for forms and ordinary DOM content. Existing Scroller/VirtualList
+ * retain their simulated scrolling contracts; this is an opt-in alternative.
+ */
+enyo.kind({
+	name:"enyo.NativeScroller",
+	kind:enyo.Control,
+	className:"enyo-native-scroller",
+	published:{vertical:true,horizontal:false},
+	events:{onScrollStart:"",onScroll:"",onScrollStop:""},
+	create:function(){this.inherited(arguments);this.verticalChanged();this.horizontalChanged();},
+	verticalChanged:function(){this.applyStyle("overflow-y",this.vertical?"auto":"hidden");},
+	horizontalChanged:function(){this.applyStyle("overflow-x",this.horizontal?"auto":"hidden");},
+	rendered:function(){
+		this.inherited(arguments);
+		var node=this.hasNode(),self=this;
+		if(node&&node!==this._nativeScrollNode){
+			this.detachNativeScroll();
+			this._nativeScrollNode=node;
+			this._nativeScrollListener=function(){
+				var position={top:node.scrollTop,left:node.scrollLeft};
+				if(!self._nativeScrolling){self._nativeScrolling=true;self.doScrollStart(position);}
+				if(self.destroyed||self._nativeScrollNode!==node)return;
+				self.doScroll(position);
+				if(self.destroyed||self._nativeScrollNode!==node)return;
+				clearTimeout(self._nativeScrollTimer);
+				self._nativeScrollTimer=setTimeout(function(){
+					if(self.destroyed||self._nativeScrollNode!==node)return;
+					self._nativeScrolling=false;
+					self.doScrollStop({top:node.scrollTop,left:node.scrollLeft});
+				},120);
+			};
+			node.addEventListener("scroll",this._nativeScrollListener,{passive:true});
+		}
+	},
+	detachNativeScroll:function(){
+		clearTimeout(this._nativeScrollTimer);this._nativeScrolling=false;
+		if(this._nativeScrollNode)this._nativeScrollNode.removeEventListener("scroll",this._nativeScrollListener);
+		this._nativeScrollNode=null;this._nativeScrollListener=null;
+	},
+	teardownRender:function(){this.detachNativeScroll();this.inherited(arguments);},
+	destroy:function(){this.detachNativeScroll();this.inherited(arguments);},
+	getScrollTop:function(){var n=this.hasNode();return n?n.scrollTop:0;},
+	getScrollLeft:function(){var n=this.hasNode();return n?n.scrollLeft:0;},
+	setScrollTop:function(top){this.scrollTo(top,this.getScrollLeft(),false);},
+	setScrollLeft:function(left){this.scrollTo(this.getScrollTop(),left,false);},
+	scrollTo:function(top,left,smooth){
+		var n=this.hasNode();if(!n)return;
+		top=isFinite(top)?Number(top):n.scrollTop;left=isFinite(left)?Number(left):n.scrollLeft;
+		var reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+		if(n.scrollTo)n.scrollTo({top:top,left:left,behavior:smooth!==false&&!reduced?"smooth":"auto"});
+		else{n.scrollTop=top;n.scrollLeft=left;}
+	}
 });
 
 // base/scroller/TransformScroller.js
@@ -4347,7 +4786,7 @@ enyo.kind({
 	className:"enyo-motion-button",
 	domAttributes:{type:"button"},
 	published:{disabled:false,busy:false},
-	create:function(){this.inherited(arguments);this.disabledChanged();},
+	create:function(){this.inherited(arguments);this.busyChanged();},
 	disabledChanged:function(){this.setAttribute("disabled",this.disabled||this.busy?"disabled":null);},
 	busyChanged:function(){this.disabledChanged();this.setAttribute("aria-busy",this.busy?"true":null);}
 });
@@ -5448,10 +5887,8 @@ enyo.kind({
 	},
 	webkitTransitionEndHandler: function(e) {
 		if(e&&e.target!==this._transitionNode)return;
-		if(this.showHideMode==="transition"&&!this.isOpen&&e&&e.propertyName==="opacity"){
-			// A child or an early property transition must not hide a still-animating popup.
-			// The close timer handles the longest declared transition.
-			return;
+		if(this.showHideMode==="transition"&&!this.isOpen&&this._transitionDeadline&&Date.now()>=this._transitionDeadline-16){
+			clearTimeout(this._transitionTimer);this._transitionDeadline=0;this.hide();
 		}
 	},
 	open: function() {
@@ -5490,7 +5927,7 @@ enyo.kind({
 		this.clearSizeCache();
 	},
 	renderOpen: function() {
-		clearTimeout(this._transitionTimer);
+		clearTimeout(this._transitionTimer);this._transitionDeadline=0;
 		if (this.showHideMode != "manual") {
 			this.show();
 		}
@@ -5505,8 +5942,10 @@ enyo.kind({
 				var ms=function(s){return (parseFloat(s)||0)*(s.indexOf("ms")>=0?1:1000);};
 				for(var i=0;i<Math.max(durations.length,delays.length);i++)wait=Math.max(wait,ms(durations[i%durations.length])+ms(delays[i%delays.length]));
 			}
-			if(wait>0)this._transitionTimer=setTimeout(function(){if(!self.isOpen&&!self.destroyed)self.hide();},wait+34);
-			else this.hide();
+			if(wait>0){
+				this._transitionDeadline=Date.now()+wait;
+				this._transitionTimer=setTimeout(function(){self._transitionDeadline=0;if(!self.isOpen&&!self.destroyed)self.hide();},wait+34);
+			}else{this._transitionDeadline=0;this.hide();}
 		}
 	},
 	resizeHandler: function() {
@@ -6064,120 +6503,226 @@ orient: "v"
 
 // base/containers/BasicDrawer.js
 
+/**
+A basic drawer control that animates vertically to open and close.
+The drawer may be opened by calling setOpen(true) or just open; it 
+may be closed by calling setOpen(false) or just close. For example,
+
+	{kind: "Drawer", components: [
+		{content: "Now you see me now you don't"},
+		{kind: "Button", caption: "Close drawer", onclick: "closeDrawer"}
+	]}
+
+Then, to close the drawer:
+
+	closeDrawer: function(inSender) {
+		this.$.drawer.close();
+	}
+
+*/
 enyo.kind({
-name: "enyo.BasicDrawer",
-kind: enyo.Control,
-published: {
-open: !0,
-canChangeOpen: !0,
-animate: !0
-},
-events: {
-onOpenChanged: "",
-onOpenAnimationComplete: ""
-},
-chrome: [ {
-name: "client"
-} ],
-className: "enyo-drawer",
-create: function(a) {
-this.inherited(arguments), this.openChanged();
-},
-layoutKindChanged: function() {
-this.$.client.setLayoutKind(this.layoutKind);
-},
-openChanged: function(a) {
-if (!this.canChangeOpen) {
-this.open = a;
-return;
-}
-this.hasNode() ? this.node.style.display = "" : this.applyStyle("display", ""), this.animate && this.hasNode() ? this.playAnimation() : (this.applyStyle("height", this.open ? "auto" : "0px"), this.applyStyle("display", this.open ? null : "none")), a !== undefined && this.open !== a && this.doOpenChanged();
-},
-getOpenHeight: function() {
-return this.$.client.hasNode().offsetHeight;
-},
-playAnimation: function() {
-if (this.hasNode()) {
-var a = this.node.animation;
-a && a.stop();
-var b = this.node.offsetHeight, c = this.open ? this.getOpenHeight() : 0, d = this.domStyles;
-d.height = c + "px", d.display = this.open ? null : "none", a = this.createComponent({
-kind: "Animator",
-onAnimate: "stepAnimation",
-onStop: "stopAnimation",
-node: this.node,
-style: this.node.style,
-open: this.open,
-s: b,
-e: c,
-alwaysAnimate: !0
-}), a.duration = this.open ? 250 : 100, a.play(b, c), this.node.animation = a;
-}
-},
-stepAnimation: function(a, b) {
-a.style.height = Math.round(b) + "px";
-},
-stopAnimation: function(a) {
-a.style.height = a.open ? "auto" : "0px", a.style.display = a.open ? null : "none", a.node.animation = null, a.destroy(), this.doOpenAnimationComplete();
-},
-toggleOpen: function() {
-this.setOpen(!this.open);
-}
+	name: "enyo.BasicDrawer",
+	kind: enyo.Control,
+	published: {
+		/**
+		Specifies whether the drawer should be open.
+		*/
+		open: true,
+		/**
+		Controls whether or not the value of the open property may be changed.
+		*/
+		canChangeOpen: true,
+		/**
+		Set to false to avoid animations when the open state of a drawer changes.
+		*/
+		animate: true
+	},
+	events: {
+		/**
+		Event that fires when a drawer opens or closes.
+		*/
+		onOpenChanged: "",
+		/**
+		Event that fires when a drawer animation completes.
+		*/
+		onOpenAnimationComplete: ""
+	},
+	//* @protected
+	chrome: [
+		{name: "client"}
+	],
+	className: "enyo-drawer",
+	create: function(inProps) {
+		this.inherited(arguments);
+		this.openChanged();
+	},
+	layoutKindChanged: function() {
+		this.$.client.setLayoutKind(this.layoutKind);
+	},
+	openChanged: function(inOldValue) {
+		if (!this.canChangeOpen) {
+			this.open = inOldValue;
+			return;
+		}
+		if (this.hasNode()) {
+			this.node.style.display = "";
+		} else {
+			this.applyStyle("display", "");
+		}
+		// animate opening!
+		if (this.animate && this.hasNode()) {
+			this.playAnimation();
+		} else {
+			this.cancelNodeMotion();
+			this.applyStyle("height", this.open ? "auto" : "0px");
+			this.applyStyle("display", this.open ? null : "none");
+		}
+		if (inOldValue !== undefined && this.open !== inOldValue) {
+			this.doOpenChanged();
+		}
+	},
+	// NOTE: when animating closed, we ask dom for current content height
+	getOpenHeight: function() {
+		var n=this.$.client.hasNode();return n?n.offsetHeight:0;
+	},
+	playAnimation: function() {
+		var node=this.hasNode();if(!node)return;
+		// Read the actual animated height before canceling a previous transition.
+		var from=node.getBoundingClientRect().height,open=this.open,to=open?this.getOpenHeight():0,self=this;
+		this.cancelNodeMotion();
+		this.applyStyle("height",from+"px");
+		this.applyStyle("display",null);
+		var animation=this.animateNode([{height:from+"px"},{height:to+"px"}],
+			{duration:open?260:190,easing:"cubic-bezier(.22,.75,.22,1)",fill:"both"});
+		var finish=function(){
+			if(self.destroyed||self.hasNode()!==node||self.open!==open)return;
+			self.applyStyle("height",open?"auto":"0px");
+			self.applyStyle("display",open?null:"none");
+			self.cancelNodeMotion();
+			self.doOpenAnimationComplete();
+		};
+		if(animation)animation.addEventListener("finish",finish,{once:true});else finish();
+	},
+	toggleOpen: function() {
+		this.setOpen(!this.open);
+	}
 });
 
 // base/containers/Drawer.js
 
+/**
+A drawer control with a label, which animates vertically to open and close.
+The drawer may be opened by calling setOpen(true) or just open; it 
+may be closed by calling setOpen(false) or just close. For example,
+
+	{kind: "Drawer", caption: "Drawer", components: [
+		{content: "Now you see me now you don't"},
+		{kind: "Button", caption: "Close drawer", onclick: "closeDrawer"}
+	]}
+
+Then, to close the drawer:
+
+	closeDrawer: function(inSender) {
+		this.$.drawer.close();
+	}
+
+*/
 enyo.kind({
-name: "enyo.Drawer",
-kind: enyo.Control,
-published: {
-open: !0,
-canChangeOpen: !0,
-animate: !0,
-captionClassName: "",
-caption: ""
-},
-events: {
-onOpenChanged: "",
-onOpenAnimationComplete: ""
-},
-chrome: [ {
-name: "caption",
-kind: enyo.Control,
-onclick: "toggleOpen"
-}, {
-name: "client",
-kind: enyo.BasicDrawer,
-onOpenChanged: "doOpenChanged",
-onOpenAnimationComplete: "doOpenAnimationComplete"
-} ],
-create: function(a) {
-this.inherited(arguments), this.captionContainer = this.$.caption, this.captionChanged(), this.captionClassNameChanged(), this.canChangeOpenChanged(), this.animateChanged(), this.openChanged();
-},
-captionChanged: function() {
-this.$.caption.setContent(this.caption), this.captionContainer.applyStyle("display", this.caption ? "block" : "none");
-},
-captionClassNameChanged: function(a) {
-a && this.$.caption.removeClass(a), this.$.caption.addClass(this.captionClassName);
-},
-openChanged: function(a) {
-this.canChangeOpen ? this.$.client.setOpen(this.open) : this.open = a;
-},
-canChangeOpenChanged: function() {
-this.$.client.setCanChangeOpen(this.canChangeOpen);
-},
-animateChanged: function() {
-this.$.client.setAnimate(this.animate);
-},
-open: function() {
-this.setOpen(!0);
-},
-close: function() {
-this.setOpen(!1);
-},
-toggleOpen: function() {
-this.setOpen(!this.open);
-}
+	name: "enyo.Drawer",
+	kind: enyo.Control,
+	published: {
+		/**
+		Specifies whether the drawer should be open.
+		*/
+		open: true,
+		/**
+		Controls whether or not the value of the open property may be changed.
+		*/
+		canChangeOpen: true,
+		/**
+		Set to false to avoid animations when the open state of a drawer changes.
+		*/
+		animate: true,
+		/**
+		CSS class to apply to the drawer caption.
+		*/
+		captionClassName: "",
+		/**
+		Caption to display above drawer content.
+		*/
+		caption: ""
+	},
+	events: {
+		/**
+		Event that fires when a drawer opens or closes.
+		*/
+		onOpenChanged: "",
+		/**
+		Event that fires when a drawer animation completes.
+		*/
+		onOpenAnimationComplete: ""
+	},
+	//* @protected
+	chrome: [
+		{name: "caption", kind: "enyo.MotionButton", onclick: "toggleOpen",
+			style:"display:block;text-align:left;background:none;border:0;padding:0;color:inherit;font:inherit;width:100%;"},
+		{name: "client", kind: enyo.BasicDrawer, onOpenChanged: "doOpenChanged", onOpenAnimationComplete: "doOpenAnimationComplete"}
+	],
+	create: function(inProps) {
+		this.inherited(arguments);
+		this.captionContainer = this.$.caption;
+		this.captionChanged();
+		this.captionClassNameChanged();
+		this.canChangeOpenChanged();
+		this.animateChanged();
+		this.openChanged();
+	},
+	captionChanged: function() {
+		this.$.caption.setContent(this.caption);
+		// NOTE: caption is displayed only if one is provided
+		this.captionContainer.applyStyle("display", this.caption ? "block" : "none");
+	},
+	captionClassNameChanged: function(inOldClassName) {
+		if (inOldClassName) {
+			this.$.caption.removeClass(inOldClassName);
+		}
+		this.$.caption.addClass(this.captionClassName);
+	},
+	openChanged: function(inOldValue) {
+		if (this.canChangeOpen) {
+			this.$.client.setOpen(this.open);
+			this.$.caption.setAttribute("aria-expanded",String(!!this.open));
+			this.$.caption.setAttribute("aria-controls",this.$.client.id);
+		} else {
+			this.open = inOldValue;
+		}
+	},
+	canChangeOpenChanged: function() {
+		this.$.client.setCanChangeOpen(this.canChangeOpen);
+		this.$.caption.setDisabled(!this.canChangeOpen);
+	},
+	animateChanged: function() {
+		this.$.client.setAnimate(this.animate);
+	},
+	//* @public
+	/**
+	Convenience method to open a drawer; equivalent to setOpen(true).
+	*/
+	open: function() {
+		this.setOpen(true);
+	},
+	/**
+	Convenience method to close a drawer; equivalent to setOpen(false).
+	*/
+	close: function() {
+		this.setOpen(false);
+	},
+	/**
+	Toggles the open state of the drawer.
+	*/
+	toggleOpen: function() {
+		this.setOpen(!this.open);
+	}
 });
 
 // base/containers/Pane.js
@@ -7851,74 +8396,107 @@ this.$.client.setContent(this.content);
 
 // palm/controls/button/ToggleButton.js
 
+/**
+A control that looks like a switch with labels for two states. Each time a ToggleButton is tapped,
+it switches its state and fires an onChange event.
+
+	{kind: "ToggleButton", onLabel: "foo", offLabel: "bar", onChange: "buttonToggle"}
+
+	buttonToggle: function(inSender, inState) {
+		this.log("Toggled to state" + inState);
+	}
+
+To find out the state of the button, use getState:
+
+	queryToggleState: function() {
+		return this.$.toggleButton.getState();
+	}
+*/
 enyo.kind({
-name: "enyo.ToggleButton",
-kind: enyo.Control,
-published: {
-state: !1,
-onLabel: enyo._$L("On"),
-offLabel: enyo._$L("Off"),
-disabled: !1
-},
-events: {
-onChange: ""
-},
-className: "enyo-toggle-button",
-layoutKind: "HFlexLayout",
-align: "center",
-chrome: [ {
-name: "bar",
-className: "enyo-toggle-button-bar",
-components: [ {
-name: "labelOn",
-nodeTag: "span",
-className: "enyo-toggle-label-on",
-content: "On"
-}, {
-name: "labelOff",
-nodeTag: "span",
-className: "enyo-toggle-label-off",
-content: "Off"
-} ]
-} ],
-labels: {
-"true": "ON&nbsp;",
-"false": "OFF"
-},
-ready: function() {
-this.stateChanged(), this.onLabelChanged(), this.offLabelChanged(), this.disabledChanged();
-},
-onLabelChanged: function() {
-this.$.labelOn.setContent(this.onLabel);
-},
-offLabelChanged: function() {
-this.$.labelOff.setContent(this.offLabel);
-},
-stateChanged: function() {
-this.$.bar.setClassName("enyo-toggle-button-bar " + (this.state ? "on" : "off")), this.$.labelOn.applyStyle("display", this.state ? "inline" : "none"), this.$.labelOff.applyStyle("display", this.state ? "none" : "inline");
-},
-disabledChanged: function() {
-this.$.bar.addRemoveClass("disabled", this.disabled), this.$.labelOn.addRemoveClass("enyo-disabled", this.disabled), this.$.labelOff.addRemoveClass("enyo-disabled", this.disabled);
-},
-updateState: function(a) {
-this.disabled || (this.setState(a), this.doChange(this.state));
-},
-clickHandler: function() {
-this.updateState(!this.getState());
-},
-flickHandler: function(a, b) {
-Math.abs(b.xVel) > Math.abs(b.yVel) && this.updateState(b.xVel > 0);
-},
-dragstartHandler: function(a, b) {
-this._dx0 = b.dx;
-},
-dragHandler: function(a, b) {
-var c = b.dx - this._dx0;
-Math.abs(c) > 15 && (this.updateState(c > 0), this._dx0 = b.dx);
-},
-dragfinishHandler: function(a, b) {
-b.preventClick();
-}
+	name: "enyo.ToggleButton", 
+	kind: enyo.Control,
+	published: {
+		state: false,
+		onLabel: enyo._$L("On"),
+		offLabel: enyo._$L("Off"),
+		disabled: false
+	},
+	events: {
+		/**
+		The onChange event fires when the user changes the state of the toggle button, 
+		but not when the state is changed programmatically.
+		*/
+		onChange: ""
+	},
+	className: "enyo-toggle-button",
+	domAttributes:{role:"switch",tabindex:"0","aria-checked":"false"},
+	layoutKind: "HFlexLayout", 
+	align: "center",
+	chrome: [
+		{name: "bar", className: "enyo-toggle-button-bar", components: [
+			{name: "labelOn", nodeTag: "span", className: "enyo-toggle-label-on", content: "On"},
+			{name: "labelOff", nodeTag: "span", className: "enyo-toggle-label-off", content: "Off"}
+		]}
+	],
+	//* @protected
+	labels: {"true": "ON&nbsp;", "false": "OFF"},
+	ready: function() {
+		this.stateChanged();
+		this.onLabelChanged();
+		this.offLabelChanged();
+		this.disabledChanged();
+	},
+	onLabelChanged: function() {
+		this.$.labelOn.setContent(this.onLabel);
+	},
+	offLabelChanged: function() {
+		this.$.labelOff.setContent(this.offLabel);
+	},
+	stateChanged: function() {
+		this.setAttribute("aria-checked",String(!!this.state));
+		this.$.bar.setClassName("enyo-toggle-button-bar " + (this.state ? "on" : "off"));
+		this.$.labelOn.applyStyle("display", this.state ? "inline" : "none");
+		this.$.labelOff.applyStyle("display", this.state ? "none" : "inline");
+	},
+	disabledChanged: function() {
+		this.setAttribute("aria-disabled",String(!!this.disabled));
+		this.setAttribute("tabindex",this.disabled?"-1":"0");
+		this.$.bar.addRemoveClass("disabled", this.disabled);
+		this.$.labelOn.addRemoveClass("enyo-disabled", this.disabled);
+		this.$.labelOff.addRemoveClass("enyo-disabled", this.disabled);
+	},
+	updateState: function(inState) {
+		if (!this.disabled && this.state!==!!inState) {
+			this.setState(!!inState);
+			this.doChange(this.state);
+		}
+	},
+	clickHandler: function() {
+		this.updateState(!this.getState());
+	},
+	keydownHandler:function(inSender,e){
+		if(e.key==="Enter"||e.key===" "||e.keyCode===13||e.keyCode===32){
+			e.preventDefault();if(!e.repeat)this.updateState(!this.getState());return true;
+		}
+	},
+	flickHandler: function(inSender, inEvent) {
+		if (Math.abs(inEvent.xVel) > Math.abs(inEvent.yVel)) {
+			this.updateState(inEvent.xVel > 0);
+		}
+	},
+	dragstartHandler: function(inSender, inEvent) {
+		this._dx0 = inEvent.dx;
+	},
+	dragHandler: function(inSender, inEvent) {
+		var d = inEvent.dx - this._dx0;
+		if (Math.abs(d) > 15) {
+			this.updateState(d > 0);
+			this._dx0 = inEvent.dx;
+		}
+	},
+	dragfinishHandler: function(inSender, inEvent) {
+		inEvent.preventClick();
+	}
 });
 
 // palm/controls/button/CheckBox.js

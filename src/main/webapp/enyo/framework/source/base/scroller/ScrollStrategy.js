@@ -39,7 +39,7 @@ enyo.kind({
 	//* animation time step
 	interval: 20,
 	//* flag to enable frame-based animation, otherwise use time-based animation
-	fixedTime: true,
+	fixedTime: false, // legacy frame-dependent mode is still opt-in
 	//* @protected
 	// simulation state
 	x0: 0,
@@ -132,56 +132,38 @@ enyo.kind({
 	},
 	animate: function() {
 		this.stop();
-		// time tracking
-		var t0 = new Date().getTime(), t = 0;
-		// delta tracking
-		var x0, y0;
-		// animation handler
-		var fn = enyo.bind(this, function() {
-			// wall-clock time
-			var t1 = new Date().getTime();
-			// schedule next frame
-			this.job = enyo.requestAnimationFrame(fn);
-			// delta from last wall clock time
-			var dt = t1 - t0;
-			// record the time for next delta
-			t0 = t1;
-			// user drags override animation 
-			if (this.dragging) {
-				this.y0 = this.y = this.uy;
-				this.x0 = this.x = this.ux;
+		var self=this, run=this._scrollRun=(this._scrollRun||0)+1;
+		this._scrollActive=true;
+		var now=function(){return window.performance&&performance.now?performance.now():Date.now();};
+		var previous=now(),remaining=0,x0=this.x,y0=this.y;
+		function frame(){
+			if(!self._scrollActive||self._scrollRun!==run||self.destroyed)return;
+			var current=now(),dt=Math.max(0,Math.min(80,current-previous));previous=current;
+			if(self.dragging){self.y0=self.y=self.uy;self.x0=self.x=self.ux;}
+			remaining=self.fixedTime&&!self.isInOverScroll()?self.interval:remaining+dt;
+			var simulated=remaining>=self.frame;
+			remaining=self.simulate(remaining);
+			var moved=x0!==self.x||y0!==self.y;
+			x0=self.x;y0=self.y;
+			if(moved)self.scroll();
+			else if(simulated&&!self.dragging){
+				self.stop(true);
+				self.scroll();
+				return;
 			}
-			// frame-time accumulator
-			t += dt;
-			// alternate fixed-time step strategy:
-			if (this.fixedTime && !this.isInOverScroll()) {
-				t = this.interval;
-			}
-			// consume some t in simulation
-			t = this.simulate(t);
-			// scroll if we have moved, otherwise the animation is stalled and we can stop
-			if (y0 != this.y || x0 != this.x) {
-				//this.log(this.y, y0);
-				this.scroll();
-			} else if (!this.dragging) {
-				this.stop(true);
-				this.scroll();
-			}
-			y0 = this.y;
-			x0 = this.x;
-		});
-		this.job = enyo.requestAnimationFrame(fn);
-	},
-	//* @protected
-	start: function() {
-		if (!this.job) {
-			this.animate();
-			this.doScrollStart();
+			if(self._scrollActive&&self._scrollRun===run)self.job=enyo.requestAnimationFrame(frame);
 		}
+		this.job=enyo.requestAnimationFrame(frame);
+	},
+	start: function() {
+		if(!this._scrollActive){this.animate();this.doScrollStart();}
 	},
 	stop: function(inFireEvent) {
-		this.job = enyo.cancelRequestAnimationFrame(this.job);
-		inFireEvent && this.doScrollStop();
+		var wasActive=this._scrollActive;
+		this._scrollActive=false;this._scrollRun=(this._scrollRun||0)+1;
+		if(this.job!=null)enyo.cancelRequestAnimationFrame(this.job);
+		this.job=null;
+		if(inFireEvent&&wasActive)this.doScrollStop();
 	},
 	startDrag: function(e) {
 		this.dragging = true;
@@ -232,7 +214,8 @@ enyo.kind({
 	},
 	mousewheel: function(e) {
 		this.stop();
-		var dy = this.vertical ? e.wheelDeltaY : 0;
+		var delta=typeof e.wheelDeltaY==="number"?e.wheelDeltaY:-(e.deltaY||0)*(e.deltaMode===1?16:e.deltaMode===2?window.innerHeight:1);
+		var dy=this.vertical&&isFinite(delta)?delta:0;
 		this.y = this.y0 = this.y0 + dy;
 		this.start();
 	},
@@ -243,9 +226,9 @@ enyo.kind({
 		this.y = this.y0 = inPosition;
 	},
 	isScrolling: function() {
-		return this.job;
+		return !!this._scrollActive;
 	},
 	isInOverScroll: function() {
-		return this.job && (this.x > this.leftBoundary || this.x < this.rightBoundary || this.y > this.topBoundary || this.y < this.bottomBoundary);
+		return this._scrollActive && (this.x > this.leftBoundary || this.x < this.rightBoundary || this.y > this.topBoundary || this.y < this.bottomBoundary);
 	}
 });

@@ -6,7 +6,7 @@
     if(!ui||!window.enyo)return;
     var reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
     var observed=new Set(), widths=new WeakMap(), seenRows=new WeakSet(), animations=new WeakMap();
-    var observer, installed=false, initial=true, transitioning=false, navTimer, navTimeout, navHost, navOverlay, working;
+    var observer, installed=false, initial=true, transitioning=false, navTimer, navTimeout, navHost, navOverlay, working, scrollFrame=0;
     var layoutNodes='.bru-header,.bru-nav,.bru-footer,.bru-hero,.bru-panel,.bru-launch';
     var recordNodes='.bru-table-wrap tbody tr';
     var controlSelector='button,input[type=button],input[type=submit],a.bru-nav-item,a.bru-launch,summary,[role=button],.enyo-button';
@@ -59,6 +59,16 @@
         wrap.classList.toggle('bru-auto-cards',cards);
         if(before)flip(before);
     }
+    function updateScroll(){
+        if(scrollFrame)return;
+        scrollFrame=requestAnimationFrame(function(){
+            scrollFrame=0;var main=document.querySelector('.bru-main');
+            if(!main)return;
+            var max=Math.max(0,main.scrollHeight-main.clientHeight);
+            root.style.setProperty('--bru-scroll-progress',String(max?Math.max(0,Math.min(1,main.scrollTop/max)):0));
+            root.classList.toggle('bru-scrolled',main.scrollTop>160);
+        });
+    }
     function refresh(){
         var wrappers=Array.from(document.querySelectorAll('.bru-main .bru-table-wrap'));
         observed.forEach(function(w){if(!w.isConnected){if(observer)observer.unobserve(w);observed.delete(w);}});
@@ -67,7 +77,7 @@
             if(seenRows.has(row))return;seenRows.add(row);
             if(!initial&&i<16)animate(row,[{opacity:.35,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:200,delay:Math.min(i*15,120),easing:'ease-out'});
         });
-        initial=false;
+        initial=false;updateScroll();
     }
     var oldDecorate=ui.decorate;
     ui.decorate=function(){var result=oldDecorate.apply(this,arguments);refresh();return result;};
@@ -141,6 +151,9 @@
         }
         refresh();
         window.addEventListener('resize',function(){refresh();},{passive:true});
+        var scrollMain=document.querySelector('.bru-main');
+        if(scrollMain)scrollMain.addEventListener('scroll',updateScroll,{passive:true});
+        updateScroll();
         document.addEventListener('click',navigationClick);
         window.addEventListener('pagehide',hideNavigation);
         window.addEventListener('pageshow',hideNavigation);

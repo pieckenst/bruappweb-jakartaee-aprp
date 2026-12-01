@@ -13,7 +13,7 @@ enyo.kind({
 		this._animate = enyo.bind(this, "animate");
 	},
 	play: function() {
-		if(this.animating)this.stop();
+		if(this.animating){this.stop();if(this.animating)return this;}
 		this.easingFunc=this.easingFunc||enyo.easing.linear;
 		this.repeated=0;
 		this.value=this.start;
@@ -26,17 +26,12 @@ enyo.kind({
 	},
 	requestFrame: function() {
 		var self=this, run=this._runId;
-		var request=window.requestAnimationFrame||window.webkitRequestAnimationFrame;
 		var callback=function(){if(self.animating&&self._runId===run){self._frame=null;self.animate();}};
-		this._nativeFrame=!!request;
-		this._frame=request?request.call(window,callback):window.setTimeout(callback,16);
+		this._frame=enyo.requestAnimationFrame(callback,this.alwaysAnimate?null:this.node);
 	},
 	cancelFrame: function() {
 		var frame=this._frame; this._frame=null; this.animating=false; this._runId=(this._runId||0)+1;
-		if(frame!=null){
-			var cancel=window.cancelAnimationFrame||window.webkitCancelAnimationFrame||window.webkitCancelRequestAnimationFrame;
-			if(this._nativeFrame&&cancel)cancel.call(window,frame);else window.clearTimeout(frame);
-		}
+		if(frame!=null)enyo.cancelRequestAnimationFrame(frame);
 	},
 	stepFunction: function(inValue) {
 		return this.easingFunc(inValue, this);
@@ -105,6 +100,7 @@ enyo.kind({
 	//* Run animation function, interating from `inStart` to `inEnd` over the animation duration
 	play: function(inStart, inEnd) {
 		this.stop();
+		if(this._animation)return;
 		this._animation = new enyo.Animation({
 			duration: this.duration,
 			repeat: this.repeat,
