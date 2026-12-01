@@ -5887,9 +5887,11 @@ enyo.kind({
 	},
 	webkitTransitionEndHandler: function(e) {
 		if(e&&e.target!==this._transitionNode)return;
-		if(this.showHideMode==="transition"&&!this.isOpen&&this._transitionDeadline&&Date.now()>=this._transitionDeadline-16){
-			clearTimeout(this._transitionTimer);this._transitionDeadline=0;this.hide();
-		}
+		// Manual mode belongs to the caller; auto mode already sets visibility.
+		if(this.showHideMode!=="transition"||this.isOpen)return;
+		if(this._transitionDeadline&&Date.now()<this._transitionDeadline-16)return;
+		clearTimeout(this._transitionTimer);this._transitionDeadline=0;
+		this.setShowing(false);
 	},
 	open: function() {
 		if (this.showKeyboardWhenOpening) {

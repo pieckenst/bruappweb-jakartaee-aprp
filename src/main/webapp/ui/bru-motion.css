@@ -8,7 +8,7 @@
 .bru-field{font-size:14px;gap:7px}.bru-field label,.bru-field>label{font-size:13px;font-weight:600;line-height:1.35}
 .bru-field input,.bru-main input:not([type=hidden]):not([type=submit]):not([type=button]){font-size:15px}
 .bru-main .bru-count{font-size:14px}
-.bru-main .bru-table-wrap{max-width:100%;min-width:0;overscroll-behavior-inline:contain;scrollbar-width:thin}
+.bru-main .bru-table-wrap{max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-inline:contain;scrollbar-width:thin}
 .bru-main .bru-table-wrap table{table-layout:auto!important;width:100%;border-spacing:0}
 .bru-main .bru-table-wrap th,.bru-main .bru-table-wrap td{word-break:normal;overflow-wrap:normal;vertical-align:middle;line-height:1.45}
 .bru-main .bru-table-wrap th{white-space:nowrap;font-size:.95em}
@@ -186,3 +186,6 @@
 .enyo-toggle-button[aria-disabled=true]{cursor:default}
 .enyo-drawer{overflow:hidden}
 @media(prefers-reduced-motion:reduce){.enyo-toggle-button-bar,.bru-footer .bru-scroll-top{transition:none!important}}
+
+.bru-navigation-dismiss{pointer-events:auto;margin-top:8px;min-height:36px}
+@media(prefers-reduced-motion:reduce){.bru-main [data-bru-working],.bru-shell [data-state=busy]::before,.bru-spinner,.bru-navigation-overlay .bru-spinner,.enyo-motion-button[aria-busy=true]{animation:none!important}}

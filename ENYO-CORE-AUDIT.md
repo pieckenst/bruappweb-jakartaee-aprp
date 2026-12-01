@@ -37,3 +37,6 @@ Native scroll strategy and legacy gesture arbitration, full keyboard/pointer acc
 - ToggleButton exposes switch semantics, keyboard activation, disabled state and emits changes only for real state changes.
 - Footer scroll position and accessible return-to-top control are common to JSP and JSF.
 - Additional browser fixtures exercise native scrolling, interrupted drawer motion, switch state and stopping legacy scroll simulation from its callback.
+
+## Review follow-up
+Fixed modal exit decision/legacy WAAPI fallback, independent pointer presses, slow navigation recovery, panel-based mobile Auto rules, explicit overflow, reduced-motion pulse, dependency ordering, and staged vendor restoration with WAR metadata exclusions. Popup transition completion remains scoped to transition mode and ignores early/descendant events; it must not unconditionally change visibility in manual mode.

@@ -78,6 +78,34 @@ const server=http.createServer((req,res)=>{
     return {scroll,reopened,closed,checked,disabled,strategyStopped};
   });
   assert.deepEqual(more,{scroll:true,reopened:true,closed:true,checked:true,disabled:true,strategyStopped:true});
+  // Regression: native cancel follows motion, but cannot undo accepted confirmation.
+  const dialogs=await page.evaluate(async()=>{
+    function wait(ms){return new Promise(r=>setTimeout(r,ms));}
+    let first=BruUI.confirm('Accept then Escape'),d=document.querySelector('dialog[open]');
+    d.querySelector('.bru-confirm-delete').click();d.dispatchEvent(new Event('cancel',{cancelable:true}));
+    let accepted=await first;
+    let second=BruUI.confirm('Escape');d=document.querySelector('dialog[open]');
+    let canceledEvent=new Event('cancel',{cancelable:true});d.dispatchEvent(canceledEvent);
+    let canceled=!(await second)&&canceledEvent.defaultPrevented;
+    const host=document.createElement('div');document.body.appendChild(host);
+    const reusable=new BruConfirmDialog({message:'Old WAAPI'});reusable.renderInto(host);
+    const node=reusable.hasNode();
+    reusable.animateNode=function(){return {onfinish:null,oncancel:null};};
+    node.showModal();reusable.acceptDialog();await wait(300);
+    let oldWAAPI=!node.open&&node.returnValue==='yes'&&!reusable.bruClosing;
+    node.showModal();reusable.cancelDialog();await wait(300);
+    let reuse=!node.open&&node.returnValue==='no'&&!reusable.bruClosing;
+    reusable.destroy();host.remove();return {accepted,canceled,oldWAAPI,reuse};
+  });
+  assert.deepEqual(dialogs,{accepted:true,canceled:true,oldWAAPI:true,reuse:true});
+  const press=await page.evaluate(()=>{
+    let a=document.querySelector('.bru-header-actions button'),b=document.querySelectorAll('.bru-header-actions button')[1];
+    const emit=(node,type,id)=>node.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:id,button:0,pointerType:'touch'}));
+    emit(a,'pointerdown',21);emit(b,'pointerdown',22);emit(a,'pointerup',21);
+    const concurrent=!a.classList.contains('bru-pressed')&&b.classList.contains('bru-pressed');
+    emit(b,'pointercancel',22);return concurrent&&!b.classList.contains('bru-pressed');
+  });
+  assert(press,'Independent pointer states');
   await page.locator('.bru-header-actions button').last().click();
   await page.locator('[data-record-mode=table]').click();
   await page.waitForTimeout(360);
@@ -96,7 +124,10 @@ const server=http.createServer((req,res)=>{
   assert(await page.locator('.bru-main').evaluate(el=>el.scrollWidth<=el.clientWidth+2));
   await page.locator('[data-record-mode=table]').click();await page.waitForTimeout(350);
   assert.equal(await page.locator('.lab8-table').evaluate(el=>getComputedStyle(el).display),'table');
-  assert(await page.locator('.bru-table-wrap').evaluate(el=>el.scrollWidth>el.clientWidth));
+  assert(await page.locator('.bru-table-wrap').evaluate(el=>el.scrollWidth>el.clientWidth&&['auto','scroll'].includes(getComputedStyle(el).overflowX)));
+  await page.locator('[data-record-mode=auto]').click();
+  assert(await page.locator('.bru-table-wrap').evaluate(el=>{el.classList.remove('bru-auto-cards');const table=el.querySelector('table'),ok=getComputedStyle(table).display==='table';el.classList.add('bru-auto-cards');return ok;}),'Auto follows wrapper class even at phone width');
+  await page.locator('[data-record-mode=table]').click();
   // Simulate a Faces partial update: actual form stays in the document.
   await page.evaluate(()=>{let table=document.querySelector('.lab8-table');table.parentElement.parentElement.insertAdjacentHTML('beforeend',table.outerHTML);table.parentElement.remove();});
   await page.waitForTimeout(150);
@@ -113,6 +144,7 @@ const server=http.createServer((req,res)=>{
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.goto(base+'/my.htm');await page.locator('.lab6-car-table').first().waitFor();
   assert(await page.locator('.bru-main button').first().evaluate(el=>parseFloat(getComputedStyle(el).transitionDuration)<.01));
+  assert(await page.locator('.bru-main button').first().evaluate(el=>{el.dataset.bruWorking='true';const ok=getComputedStyle(el).animationName==='none';delete el.dataset.bruWorking;return ok;}));
   assert.deepEqual(errors,[]);
   console.log('Enyo browser motion smoke passed (mock backend, '+mode+')');
  }finally{if(browser)await browser.close();server.close();}

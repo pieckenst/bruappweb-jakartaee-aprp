@@ -88,6 +88,8 @@
                 <version>3.4.0</version>
                 <configuration>
                     <failOnMissingWebXml>false</failOnMissingWebXml>
+                    <warSourceExcludes>**/.git,**/.git/**</warSourceExcludes>
+                    <packagingExcludes>**/.git,**/.git/**</packagingExcludes>
                 </configuration>
             </plugin>
 

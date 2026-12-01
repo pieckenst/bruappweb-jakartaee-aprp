@@ -101,8 +101,8 @@
     };
     enyo.kind({name:'BruMotionOverlay',kind:'Control',className:'bru-navigation-overlay',components:[
         {className:'bru-spinner',domAttributes:{'aria-hidden':'true'}},
-        {components:[{name:'heading',nodeTag:'strong',content:'Открытие страницы…'},{name:'detail',nodeTag:'small',content:'Загрузка представления с сервера'}]}
-    ],setDestination:function(title){this.$.heading.setContent(title||'Открытие страницы…');}});
+        {components:[{name:'heading',nodeTag:'strong',content:'Открытие страницы…'},{name:'detail',nodeTag:'small',content:'Загрузка представления с сервера'},{name:'dismiss',kind:'enyo.MotionButton',className:'bru-button bru-navigation-dismiss',content:'Скрыть',showing:false,onclick:'dismissOverlay'}]}
+    ],setDestination:function(title){this.$.heading.setContent(title||'Открытие страницы…');this.$.detail.setContent('Загрузка представления с сервера');this.$.dismiss.setShowing(false);},slow:function(){this.$.detail.setContent('Сервер отвечает дольше обычного. Можно скрыть индикатор или продолжить ожидание.');this.$.dismiss.setShowing(true);},dismissOverlay:function(){hideNavigation();}});
     function hideNavigation(){
         clearTimeout(navTimer);clearTimeout(navTimeout);
         if(navHost)navHost.hidden=true;
@@ -127,18 +127,37 @@
         var title=label?label.textContent.trim():'Открытие страницы';
         // Never delay or intercept the real navigation. Slow responses get a loader.
         navTimer=setTimeout(function(){showNavigation(title);},130);
-        navTimeout=setTimeout(hideNavigation,20000);
+        navTimeout=setTimeout(function(){if(navOverlay&&navHost&&!navHost.hidden)navOverlay.slow();},20000);
     }
     function closeWithMotion(component,value){
         var n=component.hasNode();
         if(!n||!n.open||component.bruClosing)return;
-        if(reduced.matches||!n.animate){n.close(value);return;}
+        // The first decision wins, including Escape during the exit animation.
         component.bruClosing=true;
-        var a=component.animateNode([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(9px) scale(.98)'}],{duration:135,easing:'ease-in'});
-        if(!a){n.close(value);return;}
-        a.finished.then(function(){if(n.open&&n.isConnected)n.close(value);},function(){if(n.open)n.close(value);});
+        var completed=false, timer, animation;
+        function done(){
+            if(completed)return;
+            completed=true;clearTimeout(timer);component.bruClosing=false;
+            if(n.open&&n.isConnected&&component.hasNode()===n)n.close(value);
+        }
+        if(reduced.matches||!n.animate){done();return;}
+        try{
+            animation=component.animateNode([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(9px) scale(.98)'}],{duration:135,easing:'ease-in',fill:'forwards'});
+            if(!animation){done();return;}
+            // Older WAAPI implementations expose events but not finished promises.
+            if(animation.finished&&typeof animation.finished.then==='function')animation.finished.then(done,done);
+            else if(animation.addEventListener){animation.addEventListener('finish',done);animation.addEventListener('cancel',done);}
+            else{animation.onfinish=done;animation.oncancel=done;}
+            timer=setTimeout(done,240);
+        }catch(_){done();}
     }
     if(window.BruConfirmDialog){
+        var previousRendered=BruConfirmDialog.prototype.rendered;
+        BruConfirmDialog.prototype.rendered=function(){
+            previousRendered.apply(this,arguments);
+            var n=this.hasNode(),self=this;
+            if(n&&!n.bruCancelBound){n.bruCancelBound=true;n.addEventListener('cancel',function(e){e.preventDefault();if(!self.bruClosing)closeWithMotion(self,'no');});}
+        };
         BruConfirmDialog.prototype.cancelDialog=function(){closeWithMotion(this,'no');};
         BruConfirmDialog.prototype.acceptDialog=function(){closeWithMotion(this,'yes');};
     }
@@ -162,14 +181,19 @@
         // On unsupported browsers keep an ordinary entrance animation.
         if(!('onpagereveal' in window)||!('onpageswap' in window))root.classList.add('bru-page-fallback');
         // Pointer state is cleaned up even if the pointer leaves or is cancelled.
-        var pressed=null;
-        function release(){if(pressed)pressed.classList.remove('bru-pressed');pressed=null;}
+        var pressed=new Map();
+        function releasePointer(id){
+            var n=pressed.get(id);pressed.delete(id);
+            if(n&&!Array.from(pressed.values()).includes(n))n.classList.remove('bru-pressed');
+        }
+        function releaseAll(){pressed.forEach(function(n){n.classList.remove('bru-pressed');});pressed.clear();}
         document.addEventListener('pointerdown',function(e){
-            release();if(e.button!==0)return;
-            var n=e.target.closest(controlSelector);if(n&&!n.disabled){pressed=n;n.classList.add('bru-pressed');}
+            releasePointer(e.pointerId);if(e.button!==0)return;
+            var n=e.target.closest(controlSelector);if(n&&!n.disabled){pressed.set(e.pointerId,n);n.classList.add('bru-pressed');}
         },{passive:true});
-        ['pointerup','pointercancel','lostpointercapture'].forEach(function(type){window.addEventListener(type,release,{passive:true});});
-        window.addEventListener('blur',release);
+        ['pointerup','pointercancel','lostpointercapture'].forEach(function(type){window.addEventListener(type,function(e){releasePointer(e.pointerId);},{passive:true});});
+        window.addEventListener('blur',releaseAll);
+        window.addEventListener('pagehide',releaseAll);
     }
     var oldMount=ui.mount;
     ui.mount=function(){var result=oldMount.apply(this,arguments);install();return result;};
