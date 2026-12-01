@@ -51,7 +51,6 @@
 .luna-surface:is([data-surface=graphite],[data-surface=glass]),.luna-floating:is([data-surface=graphite],[data-surface=glass]){--luna-muted:#d1dae4;--luna-icon-muted:#dbe4ed;--luna-heading-color:#f4f6f9;--luna-danger:#ffbcb9;--luna-success:#b7e5c4;--luna-warning:#ffda99}
 .luna-icon{display:inline-block;flex:0 0 auto;color:inherit;vertical-align:middle;overflow:visible}
 .luna-icon path{stroke:currentColor}
-.luna-panel-symbol,.bru-enhanced-panel-header .luna-icon{color:var(--luna-icon-muted)}
-.luna-empty-symbol .luna-icon,.luna-empty-inline .luna-icon{opacity:1;color:var(--luna-icon-muted)}
+.bru-enhanced-panel-header .luna-icon{color:var(--luna-icon-muted)}
 .luna-command-menu button,.luna-toolbar button,.luna-toast,.luna-search button{font-family:var(--luna-font-family)}
 @media(forced-colors:active){.luna-icon{color:currentColor;filter:none}}

@@ -1,11 +1,10 @@
 
 .luna-chrome-button,.luna-context-decorator>button,.luna-empty-state button{font:600 var(--luna-font)/1.3 var(--luna-font-family);padding:7px 12px;min-height:var(--luna-control-height);background:linear-gradient(var(--luna-raised-top),var(--luna-raised-bottom));color:var(--luna-text);border:var(--luna-border);border-radius:var(--luna-shape-segment);box-shadow:var(--luna-highlight);cursor:pointer}
 .luna-activator-open{box-shadow:inset 0 3px 6px #0005!important;filter:brightness(.9)}
-.luna-floating[data-presentation=context]{overflow:visible}
+.luna-floating[data-presentation=context]{overflow:auto}
 .luna-floating[data-placement=above]::after,.luna-floating[data-placement=below]::after{content:"";position:absolute;left:var(--luna-arrow-x,25px);width:12px;height:12px;background:var(--luna-raised-top);border:1px solid var(--luna-edge);transform:translateX(-50%) rotate(45deg);pointer-events:none}
 .luna-floating[data-placement=below]::after{top:-7px;border-right:0;border-bottom:0}
 .luna-floating[data-placement=above]::after{bottom:-7px;border-left:0;border-top:0;background:var(--luna-raised-bottom)}
-.luna-floating[data-presentation=context]:has(> :nth-child(9)){overflow:auto}
 .luna-floating[open]::backdrop{animation:luna-scrim-in 200ms var(--luna-curve) both}
 @keyframes luna-scrim-in{from{opacity:0}to{opacity:1}}
 .luna-panel-header{position:relative;display:flex;align-items:center;gap:10px;padding:8px 12px;min-height:var(--luna-header-height);background:linear-gradient(var(--luna-raised-top),var(--luna-raised-bottom));box-shadow:var(--luna-header-shadow);color:var(--luna-heading-color);min-width:0}

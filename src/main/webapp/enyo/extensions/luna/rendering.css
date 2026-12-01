@@ -62,7 +62,7 @@
 .luna-enhanced .enyo-input.enyo-tool-input{margin:0;padding:5px 8px;min-height:var(--luna-control-height)}
 .luna-enhanced .enyo-input.enyo-tool-input .enyo-input-input{color:var(--luna-text);font:inherit}
 .luna-enhanced .enyo-input.enyo-rounded-input{border-radius:calc(var(--luna-control-height)/2)}
-.luna-enhanced .enyo-input.enyo-input-focus{border-color:var(--luna-accent-ink);box-shadow:var(--luna-field-shadow),0 0 0 2px var(--luna-focus)}
+.luna-enhanced .enyo-input.enyo-input-focus{border-color:var(--luna-accent-ink,var(--luna-accent-bottom));box-shadow:var(--luna-field-shadow),0 0 0 2px var(--luna-focus)}
 .luna-enhanced .enyo-item>.enyo-input{margin:0}
 .luna-enhanced .enyo-radiogroup :is(.enyo-radiobutton,.enyo-tabbutton){flex:1 0 auto;width:auto!important;min-width:max-content;padding:6px 12px;white-space:nowrap;box-sizing:border-box;line-height:1.25;font-size:calc(var(--luna-font)*var(--luna-ui-scale));overflow:visible}
 .luna-enhanced .enyo-radiogroup{scrollbar-width:thin;align-items:stretch}

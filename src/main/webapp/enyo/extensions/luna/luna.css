@@ -32,7 +32,7 @@
 .luna-floating[data-presentation=sheet]{inset:auto 10px max(10px,env(safe-area-inset-bottom));width:auto;max-width:600px;margin-inline:auto;border-radius:18px}
 .luna-floating::backdrop{background:#12192366}.luna-floating[data-presentation=context]::backdrop{background:#10182022}
 .luna-command-menu button,.luna-demo button:not(.luna-switch){font:600 14px/1.35 system-ui,sans-serif;color:var(--luna-text);background:linear-gradient(var(--luna-raised-top),var(--luna-raised-bottom));border:1px solid var(--luna-edge);border-radius:6px;min-height:42px;padding:8px 13px;box-shadow:var(--luna-highlight),var(--luna-elevation);cursor:pointer;transition:filter var(--luna-release),transform var(--luna-release),box-shadow var(--luna-release)}
-.luna-command-menu button{display:block;width:100%;text-align:left;margin:0 0 5px}.luna-command-menu button:last-child{margin-bottom:0}.luna-command-menu .luna-danger{color:#ffbcb9}
+.luna-command-menu button{display:block;width:100%;text-align:left;margin:0 0 5px}.luna-command-menu button:last-child{margin-bottom:0}.luna-command-menu .luna-danger{color:var(--luna-danger)}
 .luna-command-menu button:active,.luna-demo button:not(.luna-switch):active{transform:translateY(1px);filter:brightness(.88);box-shadow:inset 0 2px 4px #0005;transition-duration:var(--luna-press)}
 .luna-command-menu button:disabled,.luna-demo button:disabled{opacity:.5;cursor:default}
 .luna-command-menu button:focus-visible,.luna-demo :focus-visible,.luna-switch:focus-visible,.luna-wheel:focus-visible{outline:3px solid #6db8ff;outline-offset:2px}

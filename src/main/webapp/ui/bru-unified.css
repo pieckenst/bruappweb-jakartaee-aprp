@@ -30,7 +30,7 @@
 .bru-actionbar-commands button{min-width:0;text-align:start;white-space:normal}
 :root[data-bru-layout=tv] .bru-actionbar-commands .luna-icon{width:24px;height:24px}
 :root[data-bru-layout=tv] .bru-launch{min-height:170px;height:auto;align-self:stretch}
-@media(max-width:700px){.bru-header-actions [data-bru-app-menu] .luna-icon{width:15px;height:15px}.bru-actionbar-commands button{gap:6px;justify-content:flex-start}.bru-nav-name{text-wrap:balance}}
+@media(max-width:700px){.bru-header-actions [data-bru-app-menu] .luna-icon{width:15px;height:15px}.bru-actionbar-commands button{gap:6px;justify-content:flex-start}.bru-shell .bru-nav-name{text-wrap:balance}}
 
 /* Application emblems have a distinct raised material; command glyphs stay monochrome. */
 .bru-nav-item[data-launch-icon] .bru-nav-icon{background:linear-gradient(155deg,#667d94,#30465c);color:#fff;border-color:#26394d;box-shadow:inset 0 1px 0 #ffffff55,0 1px 3px #0004}
