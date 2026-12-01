@@ -54,3 +54,6 @@ The vendor recovery command now exports the patched HEAD tree, not the unmodifie
 
 ## Fifth pass: keyboard popup selection and legacy gestures
 Exact typed selection wins over legacy coercion; empty strings and numeric zero remain distinct. Keyboard-opened selectors focus their popup, support arrows/Home/End/Enter/Space, skip disabled entries, and return focus on close. MenuItem ignores disabled activation and missing icons. Gesture guards unmatched mouseup and non-primary clicks, cancels stale tracking on pointer cancellation or window loss, preserves keyboard clicks and does not synthesize a legacy Back event over a native dialog. MotionButton preserves native mousedown/click semantics. TV spatial navigation respects consumed keyboard events. Tests cover typed selection, keyboard popup selection and unmatched mouseup.
+
+## Lifecycle regression from popup keyboard tests
+The new rapid open/select/destroy fixture exposed deferred legacy BasicScroller startup after its ScrollStrategy had been destroyed. Track and cancel the deferred timer during teardown/destruction, guard direct start calls on destroyed components, and preserve the standard transform alongside the vendor-prefixed transform. Added a rapid scroller destruction regression and full browser error stacks.

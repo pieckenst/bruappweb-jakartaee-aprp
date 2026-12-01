@@ -34,7 +34,7 @@ const server=http.createServer((req,res)=>{
  try{
   browser=await chromium.launch({headless:true});
   const page=await browser.newPage({viewport:{width:1920,height:1080}});
-  const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+  const errors=[];page.on('pageerror',e=>errors.push(e.stack||String(e)));
   const base='http://127.0.0.1:'+server.address().port;
   await page.goto(base+'/lab8.xhtml?app=unexpected.js&enyoPath=/bad');await page.locator('.bru-nav-item').last().waitFor();
   assert.equal(await page.evaluate(()=>!!enyo.isBuild),mode==='build');
@@ -148,6 +148,17 @@ const server=http.createServer((req,res)=>{
     return {exact,opened,skipped,chosen,keyboardClick};
   });
   assert.deepEqual(keyboardSelection,{exact:true,opened:true,skipped:true,chosen:true,keyboardClick:true});
+  await page.evaluate(async()=>{
+    const host=document.createElement('div');document.body.appendChild(host);
+    const scroller=new enyo.BasicScroller({components:[{content:'Temporary'}]});
+    scroller.renderInto(host);
+    const strategy=scroller.$.scroll;
+    scroller.scheduleScrollStart();scroller.destroy();
+    await new Promise(r=>setTimeout(r,45));
+    strategy.start();
+    if(strategy.isScrolling())throw Error('Destroyed scroller restarted');
+    host.remove();
+  });
   // Regression: native cancel follows motion, but cannot undo accepted confirmation.
   const dialogs=await page.evaluate(async()=>{
     function wait(ms){return new Promise(r=>setTimeout(r,ms));}

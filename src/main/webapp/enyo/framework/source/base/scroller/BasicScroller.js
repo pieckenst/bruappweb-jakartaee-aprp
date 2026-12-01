@@ -136,9 +136,7 @@ enyo.kind({
 		// There are times that we just want to update the content by calling contentChanged() or render() but don't
 		// want to get scroll events.
 		// In general, we should fire scroll events only when user drags the scroll region, e.g. scroll start via drag.
-		if (this.hasNode()/* && !this.preventScrollAtRendered*/) {
-			enyo.asyncMethod(this.$.scroll, "start");
-		}
+		if(this.hasNode()&&!this.preventScrollAtRendered)this.scheduleScrollStart();
 	},
 	// we choose not to let reported offset be out of bounds
 	// so when overscrolling, adjust offset to be reported as if it's in bounds
@@ -200,9 +198,8 @@ enyo.kind({
 	},
 	showingChanged: function() {
 		this.inherited(arguments);
-		if (this.showing) {
-			enyo.asyncMethod(this, this.start);
-		}
+		if(this.showing)this.scheduleScrollStart();
+		else this.cancelScrollStart();
 	},
 	fpsShowingChanged: function() {
 		if (!this.$.fps && this.fpsShowing) {
@@ -227,8 +224,29 @@ enyo.kind({
 		this.effectScroll = this.accelerated ? this.effectScrollAccelerated : this.effectScrollNonAccelerated;
 		this.effectScroll();
 	},
+	scheduleScrollStart:function(){
+		this.cancelScrollStart();
+		var self=this;
+		this._scrollStartTimer=setTimeout(function(){
+			self._scrollStartTimer=null;
+			if(!self.destroyed&&self.showing&&self.hasNode())self.start();
+		},1);
+	},
+	cancelScrollStart:function(){
+		if(this._scrollStartTimer!=null)clearTimeout(this._scrollStartTimer);
+		this._scrollStartTimer=null;
+	},
+	teardownRender:function(){
+		this.cancelScrollStart();
+		this.inherited(arguments);
+	},
+	destroy:function(){
+		this.cancelScrollStart();
+		this.inherited(arguments);
+	},
 	start: function() {
-		this.$.scroll.start();
+		var scroll=this.$ && this.$.scroll;
+		if(!this.destroyed&&scroll&&!scroll.destroyed)scroll.start();
 	},
 	stop: function() {
 		if (this.isScrolling()) {
@@ -282,7 +300,8 @@ enyo.kind({
 			// Scroll via transform: fastest when accelerated, slowest when not
 			var m = -this.scrollLeft + "px, " + -this.scrollTop + "px";
 			// NOTE: translate3d prompts acceleration witout need for -webkit-transform-style: preserve-3d; style
-			ds["-webkit-transform"] = s.webkitTransform = "translate3d(" + m + ",0)";
+			ds["transform"]=s.transform="translate3d("+m+",0)";
+			ds["-webkit-transform"]=s.webkitTransform="translate3d("+m+",0)";
 		}
 	},
 	effectScrollNonAccelerated: function() {

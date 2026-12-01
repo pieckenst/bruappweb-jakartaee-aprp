@@ -131,6 +131,7 @@ enyo.kind({
 		return t;
 	},
 	animate: function() {
+		if(this.destroyed)return;
 		this.stop();
 		var self=this, run=this._scrollRun=(this._scrollRun||0)+1;
 		this._scrollActive=true;
@@ -156,7 +157,7 @@ enyo.kind({
 		this.job=enyo.requestAnimationFrame(frame);
 	},
 	start: function() {
-		if(!this._scrollActive){this.animate();this.doScrollStart();}
+		if(!this.destroyed&&!this._scrollActive){this.animate();this.doScrollStart();}
 	},
 	stop: function(inFireEvent) {
 		var wasActive=this._scrollActive;
