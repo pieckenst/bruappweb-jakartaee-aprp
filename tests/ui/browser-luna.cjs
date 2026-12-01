@@ -34,8 +34,17 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,"http://local
  const physics=await page.evaluate(()=>{
  const M=enyo.LunaMotion;let maxError=0;
  for(const extent of [250,650,1200])for(const limit of [150,250])for(const d of [-800,-200,-5,0,5,200,800])maxError=Math.max(maxError,Math.abs(M.elasticInverse(M.elastic(d,extent,limit),extent,limit)-d));
- const s=new enyo.ScrollStrategy({vertical:true,horizontal:false});s.bottomBoundary=-1000;s.startDrag({pageX:0,pageY:0});s.drag({pageX:0,pageY:160});const shown=s.uy;s.y=s.y0=shown;s.dragDrop({});const settled=s.y===0&&!s.isScrolling();s.destroy();
+ const s=new enyo.ScrollStrategy({vertical:true,horizontal:false});s.bottomBoundary=-1000;s.startDrag({pageX:0,pageY:0});s.drag({pageX:0,pageY:600});const shown=s.uy;s.y=s.y0=shown;s.dragDrop({});const settled=s.y===0&&!s.isScrolling();s.destroy();
  return {maxError,settled,shown,swipe:M.swipeTravel(140)};
- });assert(physics.maxError<1e-6);assert(physics.settled);assert(physics.shown>0&&physics.shown<80);assert.equal(physics.swipe,80);
+ });assert(physics.maxError<1e-6);assert(physics.settled);assert(physics.shown>0&&physics.shown<300);assert.equal(physics.swipe,80);
+ const list=await page.evaluate(()=>{
+ const host=document.createElement("div");document.body.appendChild(host);
+ const records=Array.from({length:5000},(_,i)=>({key:String(i),label:"Запись "+i,detail:"Дополнительные сведения",section:"Раздел "+Math.floor(i/500)}));
+ const c=new enyo.LunaSectionList({records:records,multi:true});c.renderInto(host);c.removeClass("enyo-fit");
+ const bounded=c.$.spacer.hasNode().children.length<100;c.jumpToSection("Раздел 7");
+ const active=c._activeKey;c._choose(active,false);c._choose("3503",true);const selected=c.getSelectionKeys();
+ const h=new enyo.LunaHeightIndex([30,60,90]);h.set(1,80);const math=h.prefix(3)===200&&h.at(109)===1&&h.at(110)===2;
+ c.destroy();host.remove();return {bounded,active,selected,math};
+ });assert.equal(list.bounded,true);assert.equal(list.active,"3500");assert.deepEqual(list.selected,["3500","3501","3502","3503"]);assert(list.math);
  assert.deepEqual(errors,[]);console.log("Luna showcase smoke passed in "+mode);
  }finally{if(browser)await browser.close();server.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

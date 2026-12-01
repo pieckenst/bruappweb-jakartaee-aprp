@@ -6,4 +6,6 @@ The BRU adapter now exposes record-specific command menus for all three labs. Co
 
 Original ScrollStrategy uses direction-specific, container-dependent resistance with inverse mapping on re-grab and a cancellable 250ms return. SnapScroller keeps its existing cache/snap contract; BasicCarousel uses displacement/velocity to choose a visible neighbour. SwipeItem uses the researched 65px linear zone and 5:1 resistance. PageStack keeps outgoing and incoming pages live during transition while maintaining inert/ARIA state.
 
-Remaining: deeper virtual-list integration, independent multi-stage toolbar navigation, broad asset inventory/HiDPI and physical-device tests. This is not a claim that the full research plan is complete.
+Original VirtualList now exposes range selection and selection inspection. The new LunaSectionList uses measured row heights indexed by a Fenwick tree, bounded DOM virtualization, stable keys, grouped headings, section navigation, keyboard/range selection and swipe actions. Lab 7 can render actual server records in this list; its edit/delete commands use existing server operations. Dynamic-buffer VirtualScroller retains its existing boundary model, because its sentinel boundaries do not match ordinary scrollers.
+
+Remaining: independent multi-stage toolbar navigation, broad asset inventory/HiDPI and physical-device tests. This is not a claim that the full research plan is complete.

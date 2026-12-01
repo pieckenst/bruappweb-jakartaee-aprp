@@ -4,7 +4,7 @@
     var ln100=Math.log(100);
     M.elastic=function(distance,extent,limit){extent=Math.max(1,extent);limit=Math.max(1,limit);var d=Math.abs(distance)*.5;return Math.sign(distance)*Math.min(d,limit*(-Math.expm1(-ln100*d/extent)));};
     M.elasticInverse=function(offset,extent,limit){extent=Math.max(1,extent);limit=Math.max(1,limit);var v=Math.min(limit*(1-1e-9),Math.abs(offset));return Math.sign(offset)*Math.max(2*v,-2*extent*Math.log1p(-v/limit)/ln100);};
-    function enabled(s){return s.lunaElastic!==false&&!(s.owner instanceof enyo.SnapScroller);}
+    function enabled(s){return s.lunaElastic!==false&&!(s.owner instanceof enyo.SnapScroller)&&!(s.owner instanceof enyo.VirtualScroller);}
     function extent(s,axis){var owner=s.owner,n=owner&&owner.hasNode&&owner.hasNode();return Math.max(1,n?(axis==="y"?n.clientHeight:n.clientWidth):600);}
     function boundary(s,axis,value,inverse){var a=axis==="y"?s.topBoundary:s.leftBoundary,b=axis==="y"?s.bottomBoundary:s.rightBoundary,h=extent(s,axis),f=inverse?M.elasticInverse:M.elastic;
         if(value>a)return a+f(value-a,h,250);if(value<b)return b+f(value-b,h,150);return value;}

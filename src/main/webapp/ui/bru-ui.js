@@ -30,7 +30,7 @@
                 table.querySelectorAll('tbody tr').forEach(function(tr){Array.from(tr.cells).forEach(function(td,i){if(td.dataset.label!==labels[i])td.dataset.label=labels[i]||'';});});
                 if(!table.parentElement.classList.contains('bru-table-wrap')){var wrap=document.createElement('div');wrap.className='bru-table-wrap';wrap.tabIndex=0;wrap.setAttribute('role','region');wrap.setAttribute('aria-label','Таблица данных');table.parentNode.insertBefore(wrap,table);wrap.appendChild(table);}
             });
-            document.querySelectorAll('[data-count-target]').forEach(function(el){var target=document.getElementById(el.dataset.countTarget);if(target){var n=target.querySelectorAll('tbody tr').length; if(el.textContent!==String(n))el.textContent=n;}});
+            document.querySelectorAll('[data-count-target]').forEach(function(el){var target=document.getElementById(el.dataset.countTarget);if(target){var n=target.dataset.lunaCount!==undefined?Number(target.dataset.lunaCount):target.querySelectorAll('tbody tr').length; if(el.textContent!==String(n))el.textContent=n;}});
             document.querySelectorAll('input[placeholder]').forEach(function(input){if(!input.getAttribute('aria-label')&&!input.labels?.length)input.setAttribute('aria-label',input.placeholder);});
             document.querySelectorAll('[data-record-mode]').forEach(function(b){var active=b.dataset.recordMode===document.documentElement.dataset.bruRecords;b.setAttribute('aria-pressed',String(active));});
         },
