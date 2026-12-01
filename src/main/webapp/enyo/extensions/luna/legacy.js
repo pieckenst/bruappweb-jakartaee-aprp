@@ -67,7 +67,7 @@
     var activeSettings=null;
     T.open=function(anchor){if(activeSettings){activeSettings();return;}
         var n=dialog("Настройки интерфейса","luna-settings-dialog"),fields={};title(n,"Настройки интерфейса");
-        var options={accent:["Акцент",["Синий","Зелёный","Янтарный","Красный"]],density:["Плотность",["Компактная","Обычная","Сенсорная"]],surface:["Плавающие поверхности",["Графит","Полупрозрачные"]],motion:["Движение",["Обычное","Замедленное","Без анимаций"]]};
+        var options={accent:["Акцент",["Синий","Зелёный","Янтарный","Красный"]],density:["Плотность",["Компактная","Обычная","Сенсорная","TV"]],surface:["Плавающие поверхности",["Графит","Полупрозрачные"]],motion:["Движение",["Обычное","Замедленное","Без анимаций"]],rendering:["Отрисовка",["Оригинальные ресурсы","Объёмные поверхности","Векторные состояния"]],scale:["Масштаб",["85%","100%","115%","130%"]],texture:["Фактура",["Гладкая","Тонкие полосы"]]};
         Object.keys(options).forEach(function(k){var l=document.createElement("label"),s=document.createElement("select"),d=options[k];l.append(document.createTextNode(d[0]));T.choices[k].forEach(function(v,i){var o=document.createElement("option");o.value=v;o.textContent=d[1][i];s.appendChild(o);});s.value=T.get(k);l.appendChild(s);n.appendChild(l);fields[k]=s;});
         actions(n,function(){activeSettings();},function(){Object.keys(fields).forEach(function(k){T.set(k,fields[k].value);});activeSettings();});activeSettings=open(n,anchor,function(){activeSettings=null;});
     };

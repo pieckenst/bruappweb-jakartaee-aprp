@@ -7,14 +7,15 @@
         green:["#a5cf74","#477c31","#356326","#b6e399"],
         amber:["#efbb7f","#a95b25","#914415","#ffcc99"],
         red:["#ef9b91","#ac4140","#922b2b","#ffb5ad"]
-    },defaults={accent:"blue",density:"normal",surface:"graphite",motion:"normal"};
-    var values={accent:Object.keys(palettes),density:["compact","normal","touch"],surface:["graphite","glass"],motion:["normal","slow","off"]};
+    },defaults={accent:"blue",density:"normal",surface:"graphite",motion:"normal",rendering:"enhanced",scale:"100",texture:"plain"};
+    var values={accent:Object.keys(palettes),density:["compact","normal","touch","tv"],surface:["graphite","glass"],motion:["normal","slow","off"],rendering:["original","enhanced","vector"],scale:["85","100","115","130"],texture:["plain","pinstripe"]};
     var settings={};
     function read(k){try{return root.localStorage.getItem("luna."+k);}catch(_){}}
     function apply(k,v,persist){
         if(!values[k]||!values[k].includes(v))return false;
         settings[k]=v;html.dataset["luna"+k.charAt(0).toUpperCase()+k.slice(1)]=v;
         if(k==="accent"){var p=palettes[v];["top","bottom","ink","focus"].forEach(function(n,i){html.style.setProperty("--luna-accent-"+n,p[i]);});}
+        if(k==="scale")html.style.setProperty("--luna-ui-scale",Number(v)/100);
         if(persist)try{root.localStorage.setItem("luna."+k,v);}catch(_){}
         return true;
     }
@@ -44,8 +45,8 @@
     function prune(n,s){clearTimeout(s.timer);var now=performance.now(),next=Infinity;s.pulses.forEach(function(until,session){if(until<=now)s.pulses.delete(session);else next=Math.min(next,until);});var pressed=s.ids.size>0||s.pulses.size>0;n.classList.toggle("luna-pressed",pressed);if(!pressed){nodes.delete(n);return;}if(Number.isFinite(next))s.timer=setTimeout(function(){prune(n,s);},Math.max(1,next-now+1));}
     function activate(s){if(s.active||!s.node.isConnected)return;s.active=true;var n=s.node,a=nodes.get(n);if(!a){a={ids:new Set(),pulses:new Map(),timer:null};nodes.set(n,a);}a.ids.add(s.id);a.pulses.set(s,performance.now()+64);prune(n,a);}
     function end(id,click){var s=sessions.get(id);if(!s)return;sessions.delete(id);clearTimeout(s.timer);if(click&&!s.active)activate(s);if(s.active){var a=nodes.get(s.node);if(a){a.ids.delete(id);if(!click)a.pulses.delete(s);prune(s.node,a);}}}
-    var selector="button,input[type=button],input[type=submit],summary,.enyo-custom-button,.enyo-toggle-button,.enyo-item,[role=button],.bru-nav-item,.bru-launch,[data-luna-press]";
-    doc.addEventListener("pointerdown",function(e){end(e.pointerId,false);if(e.button!==0||!(e.target instanceof Element))return;var n=e.target.closest(selector);if(!n||n.closest(":disabled,[aria-disabled=true],[inert],.enyo-button-disabled"))return;var s={id:e.pointerId,node:n,x:e.clientX,y:e.clientY,active:false,timer:null};sessions.set(s.id,s);if(n.matches(".enyo-item,[data-luna-press=deferred]"))s.timer=setTimeout(function(){if(sessions.get(s.id)===s)activate(s);},100);else activate(s);},{passive:true,capture:true});
+    var selector="button,input[type=button],input[type=submit],summary,.enyo-custom-button,.enyo-toggle-button,.enyo-checkbox,.enyo-radiobutton,.enyo-tool-button,.enyo-toolbutton,.enyo-picker-button,.enyo-listselector,.enyo-menuitem,.enyo-item,[role=button],.bru-nav-item,.bru-launch,[data-luna-press]";
+    doc.addEventListener("pointerdown",function(e){end(e.pointerId,false);if(e.button!==0||!(e.target instanceof Element))return;var n=e.target.closest(selector);if(!n||n.closest(":disabled,[aria-disabled=true],[inert],.enyo-button-disabled"))return;var s={id:e.pointerId,node:n,x:e.clientX,y:e.clientY,active:false,timer:null};sessions.set(s.id,s);if(n.matches(".enyo-item,.enyo-menuitem,[data-luna-press=deferred]"))s.timer=setTimeout(function(){if(sessions.get(s.id)===s)activate(s);},100);else activate(s);},{passive:true,capture:true});
     root.addEventListener("pointermove",function(e){var s=sessions.get(e.pointerId);if(s&&Math.max(Math.abs(e.clientX-s.x),Math.abs(e.clientY-s.y))>8)end(e.pointerId,false);},{passive:true,capture:true});
     root.addEventListener("pointerup",function(e){end(e.pointerId,true);},{passive:true,capture:true});
     ["pointercancel","lostpointercapture"].forEach(function(type){root.addEventListener(type,function(e){end(e.pointerId,false);},{passive:true,capture:true});});

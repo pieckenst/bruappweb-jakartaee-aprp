@@ -1,0 +1,26 @@
+/* Rendering policy for stock Enyo controls. Original bitmap mode stays available. */
+(function(){
+ var M=enyo.LunaMotion,T=enyo.LunaTheme,root=document.documentElement;
+ var paths={search:"M10 3a7 7 0 1 0 0 14a7 7 0 0 0 0-14M15 15l6 6",back:"M15 4l-8 8 8 8",close:"M6 6l12 12M18 6L6 18",check:"M4 12l5 5L20 6",plus:"M12 4v16M4 12h16",menu:"M4 7h16M4 12h16M4 17h16",folder:"M3 6h7l2 3h9v12H3z",empty:"M4 8l3-4h10l3 4v12H4zM4 13h5l2 3h2l2-3h5",warning:"M12 3l10 18H2zM12 9v5M12 17v1",info:"M12 10v8M12 6v1M12 2a10 10 0 1 0 0 20a10 10 0 0 0 0-20"};
+ enyo.LunaIcons={create:function(name){var ns="http://www.w3.org/2000/svg",s=document.createElementNS(ns,"svg"),p=document.createElementNS(ns,"path");s.setAttribute("viewBox","0 0 24 24");s.setAttribute("aria-hidden","true");s.classList.add("luna-icon");p.setAttribute("d",paths[name]||paths.info);p.setAttribute("fill","none");p.setAttribute("stroke","currentColor");p.setAttribute("stroke-width","1.8");p.setAttribute("stroke-linecap","round");p.setAttribute("stroke-linejoin","round");s.appendChild(p);return s;}};
+ function apply(){root.classList.toggle("luna-enhanced",T.get("rendering")!=="original");}
+ apply();document.addEventListener("luna-themechange",function(e){if(e.detail.key==="rendering")apply();});
+ // Preserve original APIs and actual native states. The renderer never toggles values.
+ var selectors=".enyo-checkbox,.enyo-radiobutton,.enyo-toggle-button,.enyo-custom-button,.enyo-button,.enyo-tool-button,.enyo-toolbutton,.enyo-picker-button,.enyo-listselector,.enyo-menuitem,.enyo-item,.enyo-input,.enyo-password-input,.enyo-slider-button";
+ function state(n){var disabled=n.matches(":disabled,[aria-disabled=true],.enyo-disabled,.enyo-button-disabled,.enyo-checkbox-disabled")||!!n.closest("[inert]"),pressed=n.classList.contains("luna-pressed"),selected=n.matches("[aria-checked=true],[aria-selected=true],[aria-pressed=true],.enyo-checkbox-checked,.enyo-depressed"),focused=n.matches(":focus-visible")||n.matches(":focus-within"),busy=n.matches("[aria-busy=true],[data-bru-working=true]");return disabled?"disabled":busy?"busy":pressed?"pressed":focused?"focused":selected?"selected":"normal";}
+ enyo.LunaRender={state:state,refresh:function(n){if(n.matches(selectors)){var next=state(n);if(n.dataset.lunaState!==next)n.dataset.lunaState=next;}}};
+ var pending=new Set(),raf=0;function schedule(n){if(!(n instanceof Element))return;var c=n.closest(selectors);if(c)pending.add(c);if(!raf)raf=requestAnimationFrame(function(){raf=0;pending.forEach(function(el){if(el.isConnected)enyo.LunaRender.refresh(el);});pending.clear();});}
+ function start(){document.querySelectorAll(selectors).forEach(schedule);new MutationObserver(function(entries){entries.forEach(function(e){if(e.type==="attributes")schedule(e.target);else e.addedNodes.forEach(function(n){if(n instanceof Element){schedule(n);n.querySelectorAll(selectors).forEach(schedule);}});});}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["class","aria-checked","aria-selected","aria-pressed","aria-disabled","disabled","aria-busy","data-bru-working"]});["focusin","focusout"].forEach(function(t){document.addEventListener(t,function(e){schedule(e.target);});});}
+ if(document.body)start();else document.addEventListener("DOMContentLoaded",start,{once:true});
+ // Original radio group uses its existing selected button and focus contract.
+ var radio=enyo.RadioGroup.prototype,changed=radio.valueChanged,rendered=radio.rendered,teardown=radio.teardownRender;
+ function paintSegment(c,animated){var host=c.hasNode(),selected=c.fetchControlByValue(c.value),n=selected&&selected.hasNode();if(!host||!n)return;var rect=n.getBoundingClientRect(),hr=host.getBoundingClientRect(),x=rect.left-hr.left+host.scrollLeft,y=rect.top-hr.top+host.scrollTop;
+  var indicator=c._lunaIndicator;if(!indicator||!indicator.isConnected){indicator=c._lunaIndicator=document.createElement("span");indicator.className="luna-segment-indicator";indicator.setAttribute("aria-hidden","true");host.prepend(indicator);}
+  var old=indicator.getBoundingClientRect(),previous=indicator.style.width;M.cancel(indicator);indicator.style.cssText="left:"+x+"px;top:"+y+"px;width:"+rect.width+"px;height:"+rect.height+"px;";
+  if(animated&&previous)M.animate(indicator,[{transform:"translate("+(old.left-rect.left)+"px,"+(old.top-rect.top)+"px) scaleX("+(old.width/Math.max(1,rect.width))+")"},{transform:"none"}],{duration:220,easing:M.easing.standard});
+ }
+ radio.valueChanged=function(){changed.apply(this,arguments);paintSegment(this,true);};
+ radio.rendered=function(){rendered.apply(this,arguments);var self=this;paintSegment(this,false);if(this._lunaRadioResize)this._lunaRadioResize.disconnect();if(window.ResizeObserver){this._lunaRadioResize=new ResizeObserver(function(){paintSegment(self,false);});this._lunaRadioResize.observe(this.hasNode());}};
+ radio.teardownRender=function(){if(this._lunaRadioResize)this._lunaRadioResize.disconnect();if(this._lunaIndicator)M.cancel(this._lunaIndicator);this._lunaIndicator=null;return teardown.apply(this,arguments);};
+ var destroy=radio.destroy;radio.destroy=function(){if(this._lunaRadioResize)this._lunaRadioResize.disconnect();if(this._lunaIndicator)M.cancel(this._lunaIndicator);return destroy.apply(this,arguments);};
+})();

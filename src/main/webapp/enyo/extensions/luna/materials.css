@@ -1,0 +1,37 @@
+/* Material recipes derive from measured proportions, not copied Android art. */
+:root{--luna-ui-scale:1;--luna-shape-card:10px;--luna-shape-segment:6px;--luna-shape-dialog:12px;--luna-section-height:30px;--luna-header-height:48px;--luna-dock-height:54px;--luna-row-height:60px;--luna-card-gap:14px;--luna-divider:color-mix(in srgb,var(--luna-edge) 22%,transparent);--luna-texture:transparent;--luna-header-shadow:0 6px 13px #00000012;--luna-field-shadow:inset 0 2px 5px #0002;--luna-segment-top:#b4b4b4;--luna-segment-bottom:#a9a9a9;--luna-font-family:system-ui,-apple-system,"Segoe UI",sans-serif;--luna-heading-color:#636363;--luna-icon-muted:#929292}
+:root[data-bru-theme=dark]{--luna-segment-top:#303943;--luna-segment-bottom:#242d36;--luna-heading-color:#e1e6ed;--luna-icon-muted:#b8c2ce;--luna-header-shadow:0 6px 13px #0005}
+:root[data-luna-texture=pinstripe]{--luna-texture:repeating-linear-gradient(90deg,transparent 0 3.6px,#00000003 3.6px 7.2px)}
+:root[data-luna-density=compact]{--luna-row-height:44px;--luna-header-height:42px}
+:root[data-luna-density=touch]{--luna-row-height:66px;--luna-header-height:54px}
+:root[data-luna-density=tv],:root[data-bru-layout=tv]{--luna-row-height:70px;--luna-control-height:52px;--luna-header-height:62px;--luna-font:19px;--luna-spacing:18px}
+.luna-icon{width:22px;height:22px;flex:none;vertical-align:middle}
+.luna-demo,.bru-shell{font-family:var(--luna-font-family);font-size:calc(var(--luna-font) * var(--luna-ui-scale))}
+.luna-enhanced .enyo-radiogroup{position:relative;isolation:isolate;border-radius:var(--luna-shape-segment);max-width:min(100%,560px);margin-inline:auto;min-height:30px;scrollbar-width:thin}
+.luna-segment-indicator{display:none;pointer-events:none}
+.luna-enhanced .luna-segment-indicator{display:block;position:absolute;z-index:-1;transform-origin:left center;border-radius:4px;background:linear-gradient(var(--luna-segment-top),var(--luna-segment-bottom));box-shadow:inset 0 5px 6px #0003,inset 2px 0 3px #0002,inset -2px 0 3px #0002}
+.luna-enhanced .enyo-radiogroup .enyo-radiobutton{background:linear-gradient(var(--luna-raised-top),var(--luna-raised-bottom));min-height:30px;font-weight:600;color:var(--luna-muted);border-radius:0;text-shadow:none}
+.luna-enhanced .enyo-radiogroup .enyo-radiobutton[aria-checked=true]{background:transparent;color:var(--luna-text);box-shadow:none}
+.luna-enhanced :is(.enyo-custom-button,.enyo-tool-button,.enyo-toolbutton,.enyo-picker-button,.enyo-listselector){transition:filter var(--luna-release),box-shadow var(--luna-release),transform var(--luna-release);min-height:var(--luna-control-height)}
+.luna-enhanced :is(.enyo-tool-button,.enyo-toolbutton){border-radius:var(--luna-shape-segment);box-shadow:var(--luna-highlight)}
+.luna-enhanced :is(.enyo-custom-button,.enyo-tool-button,.enyo-toolbutton,.enyo-checkbox,.enyo-listselector,.enyo-picker-button).luna-pressed{filter:brightness(.85);transform:translateY(1px) scale(.97)}
+.luna-enhanced .enyo-menuitem.luna-pressed,.luna-enhanced .enyo-item.luna-pressed{background:linear-gradient(var(--luna-accent-top),var(--luna-accent-bottom));color:white}
+.luna-enhanced :is(.enyo-input,.enyo-password-input,.enyo-tool-input){-webkit-border-image:none;border-image:none;border:var(--luna-border);border-radius:var(--luna-shape-segment);background:var(--luna-inset);box-shadow:var(--luna-field-shadow);transition:box-shadow var(--luna-release),border-color var(--luna-release)}
+.luna-enhanced :is(.enyo-input,.enyo-password-input,.enyo-tool-input):focus-within{border-color:var(--luna-accent-ink);box-shadow:var(--luna-field-shadow),var(--luna-focus-ring)}
+.luna-enhanced :is(.enyo-input,.enyo-password-input)[aria-invalid=true],.bru-main input[aria-invalid=true]{border-color:var(--luna-danger);box-shadow:0 0 0 2px color-mix(in srgb,var(--luna-danger) 25%,transparent)}
+.luna-enhanced [data-luna-state=disabled]{opacity:.5}.luna-enhanced [data-luna-state=focused]:focus-visible{outline:2px solid var(--luna-focus);outline-offset:2px}
+:root[data-luna-rendering=vector] .enyo-checkbox{background:linear-gradient(var(--luna-raised-top),var(--luna-raised-bottom));width:28px;height:28px;position:relative;border:var(--luna-border);box-shadow:var(--luna-highlight),0 1px 3px #0003}
+:root[data-luna-rendering=vector] .enyo-checkbox::after{content:"";position:absolute;left:8px;top:3px;width:7px;height:14px;transform:rotate(45deg) scale(.4);border:solid white;border-width:0 3px 3px 0;opacity:0;transition:opacity 100ms,transform 120ms var(--luna-curve)}
+:root[data-luna-rendering=vector] .enyo-checkbox-checked{background:linear-gradient(var(--luna-accent-top),var(--luna-accent-bottom))}
+:root[data-luna-rendering=vector] .enyo-checkbox-checked::after{opacity:1;transform:rotate(45deg) scale(1)}
+.luna-enhanced .enyo-slider-button{filter:drop-shadow(0 2px 3px #0003);transition:filter var(--luna-release)}
+.luna-enhanced .enyo-slider-button.luna-pressed{filter:brightness(.9) drop-shadow(0 1px 2px #0004)}
+.luna-enhanced .enyo-item{border-bottom:1px solid var(--luna-divider);min-height:var(--luna-row-height)}
+.luna-enhanced .enyo-item:last-child{border-bottom:0}
+.luna-demo-card,.bru-panel{border-radius:var(--luna-shape-card)}.bru-main{background-image:var(--luna-texture),radial-gradient(ellipse at 30% 0%,var(--paper),transparent 65%)}
+.bru-header{min-height:var(--luna-header-height);box-shadow:var(--luna-header-shadow);border-bottom-color:transparent}.bru-brand-title{font-size:calc(17px * var(--luna-ui-scale));text-wrap:pretty;overflow-wrap:break-word}
+.bru-panel h2{font-size:calc(16px * var(--luna-ui-scale));text-wrap:pretty;overflow-wrap:break-word}
+.bru-main .bru-field,.bru-main .bru-button,.bru-main input,.bru-main button{font-size:calc(var(--luna-font) * var(--luna-ui-scale))}
+.bru-segment{max-width:min(100%,560px);border-radius:6px}.bru-segment button[aria-pressed=true]{background:linear-gradient(var(--luna-segment-top),var(--luna-segment-bottom));box-shadow:inset 0 4px 6px #0003;color:var(--luna-text)}
+:root[data-bru-layout=tv] :is(.bru-nav-item,.bru-launch,.bru-main button):focus-visible{outline:3px solid var(--luna-focus);outline-offset:3px;box-shadow:0 4px 14px #0004;transform:scale(1.025);z-index:2;position:relative}
+@media(prefers-reduced-motion:reduce){:root[data-bru-layout=tv] :focus-visible{transform:none!important}}
