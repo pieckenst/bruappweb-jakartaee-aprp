@@ -11,16 +11,10 @@
     var layoutNodes='.bru-header,.bru-nav,.bru-footer,.bru-hero,.bru-panel,.bru-launch';
     var recordNodes='.bru-table-wrap tbody tr';
     var controlSelector='button,input[type=button],input[type=submit],a.bru-nav-item,a.bru-launch,summary,[role=button],.enyo-button';
-    function animate(node,frames,options){
-        if(reduced.matches||!node||!node.animate)return;
-        var previous=animations.get(node);if(previous)previous.cancel();
-        try{var a=node.animate(frames,options);animations.set(node,a);
-            a.onfinish=a.oncancel=function(){if(animations.get(node)===a)animations.delete(node);};
-        }catch(_){}
-    }
+    function animate(node,frames,options){return sharedMotion.animate(node,frames,options);}
     function snapshot(selector,scope){
         var positions=new Map();
-        if(reduced.matches)return positions;
+        if(sharedMotion.reduced())return positions;
         Array.from((scope||document).querySelectorAll(selector)).slice(0,140).forEach(function(n){
             var r=n.getBoundingClientRect();if(r.width&&r.height)positions.set(n,r);
         });
@@ -142,7 +136,7 @@
             if(n.open&&n.isConnected&&component.hasNode()===n)n.close(value);
             component.cancelNodeMotion();
         }
-        if(reduced.matches||!n.animate){done();return;}
+        if(sharedMotion.reduced()||!n.animate){done();return;}
         try{
             animation=component.animateNode([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(9px) scale(.98)'}],{duration:135,easing:'ease-in'});
             if(!animation){done();return;}

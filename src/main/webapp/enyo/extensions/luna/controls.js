@@ -85,7 +85,16 @@
         teardownRender:function(){this._panelSession=false;this.releaseAnchor();this.inherited(arguments);},
         destroy:function(){this._panelSession=false;this.releaseAnchor();dispose(this);this.inherited(arguments);}
     });
-    enyo.kind({name:"enyo.LunaCommandMenu",kind:"enyo.LunaFloatingPanel",className:"luna-command-menu",
+    enyo.kind({name:"enyo.LunaContextualPopup",kind:"enyo.LunaFloatingPanel",published:{placement:"auto",align:"start",gap:8},
+        positionPanel:function(){var n=this.hasNode(),anchor=this._anchor;if(!n||!n.open)return;var vv=window.visualViewport,x0=vv?vv.offsetLeft:0,y0=vv?vv.offsetTop:0,w=vv?vv.width:innerWidth,h=vv?vv.height:innerHeight;
+            var sheet=this.presentation==="sheet"||w<600;n.dataset.presentation=sheet?"sheet":"context";n.style.removeProperty("left");n.style.removeProperty("top");n.style.maxHeight=Math.max(70,h-24)+"px";
+            if(sheet||!anchor||!anchor.isConnected){n.dataset.placement=sheet?"sheet":"center";return;}var r=anchor.getBoundingClientRect(),size=n.getBoundingClientRect(),below=y0+h-r.bottom,above=r.top-y0,side=this.placement==="above"||this.placement==="auto"&&below<size.height+this.gap&&above>below?"above":"below",y=side==="above"?r.top-size.height-this.gap:r.bottom+this.gap;
+            var x=this.align==="end"?r.right-size.width:this.align==="center"?(r.left+r.right-size.width)/2:r.left;
+            n.style.left=M.clamp(x,x0+12,Math.max(x0+12,x0+w-size.width-12))+"px";n.style.top=M.clamp(y,y0+12,Math.max(y0+12,y0+h-size.height-12))+"px";n.dataset.placement=side;},
+        rendered:function(){this.inherited(arguments);var self=this;if(this._viewportAbort)this._viewportAbort.abort();this._viewportAbort=new AbortController();if(window.visualViewport)["resize","scroll"].forEach(function(type){visualViewport.addEventListener(type,function(){self.positionPanel();},{signal:self._viewportAbort.signal});});},
+        teardownRender:function(){if(this._viewportAbort)this._viewportAbort.abort();this.inherited(arguments);},destroy:function(){if(this._viewportAbort)this._viewportAbort.abort();this.inherited(arguments);}
+    });
+    enyo.kind({name:"enyo.LunaCommandMenu",kind:"enyo.LunaContextualPopup",className:"luna-command-menu",
         published:{commands:null},events:{onCommand:""},
         rendered:function(){this.inherited(arguments);this.commandsChanged();},
         commandsChanged:function(){var n=this.hasNode(),self=this;if(!n)return;

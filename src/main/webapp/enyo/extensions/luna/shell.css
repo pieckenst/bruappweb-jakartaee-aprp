@@ -1,0 +1,27 @@
+/* Unified elevated surfaces, adaptive toolbar and original control states. */
+:root{--luna-type-body:15px;--luna-type-caption:12px;--luna-type-title:19px;--luna-elevation-high:0 12px 35px #0005;--luna-focus-ring:0 0 0 3px color-mix(in srgb,var(--luna-focus) 28%,transparent)}
+.luna-toolbar{position:relative;display:flex;align-items:center;gap:8px;min-height:56px;padding:8px 12px;min-width:0;overflow:hidden}
+.luna-toolbar-titles{flex:1;min-width:0;overflow-wrap:break-word;text-wrap:pretty}.luna-toolbar-title{font-size:var(--luna-type-title);font-weight:700;line-height:1.2}.luna-toolbar-subtitle{font-size:var(--luna-type-caption);color:var(--luna-muted);line-height:1.35}
+.luna-toolbar-ghost{position:absolute!important;pointer-events:none;z-index:3;overflow:hidden}
+.luna-toolbar-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px;max-width:60%;min-width:0}
+.luna-toolbar button,.luna-toast button{font:600 var(--luna-font,15px)/1.3 system-ui,sans-serif;min-height:var(--luna-control-height);border:var(--luna-border);border-radius:7px;background:linear-gradient(var(--luna-raised-top),var(--luna-raised-bottom));color:var(--luna-text);box-shadow:var(--luna-highlight);padding:6px 12px;cursor:pointer;white-space:normal;overflow-wrap:break-word}
+.luna-toolbar button:disabled{opacity:.45;cursor:default}.luna-toolbar .luna-toolbar-back{font-size:27px;padding:0;width:38px;flex:none;visibility:hidden;opacity:0}.luna-toolbar .luna-back-available{visibility:visible;opacity:1}
+.luna-toast-stack{position:fixed;z-index:1500;inset:auto max(12px,env(safe-area-inset-right)) max(55px,calc(env(safe-area-inset-bottom) + 12px)) auto;width:min(410px,calc(100vw - 24px));display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.luna-toast-slot{min-width:0}.luna-toast{display:flex;gap:10px;align-items:center;padding:11px 12px;border-inline-start:4px solid #9db8d5;pointer-events:auto;font:var(--luna-font,15px)/1.4 system-ui,sans-serif;overflow:hidden}
+.luna-toast[data-severity=success]{border-inline-start-color:#80bf94}.luna-toast[data-severity=warning]{border-inline-start-color:#e8bc78}.luna-toast[data-severity=error]{border-inline-start-color:#e99490}
+.luna-toast-message{flex:1;min-width:0;overflow-wrap:anywhere}.luna-toast-actions{display:flex;gap:5px;align-items:center}.luna-toast .luna-toast-dismiss{min-height:32px;min-width:32px;padding:2px;font-size:21px}
+.luna-enhanced .enyo-toolbar{background:linear-gradient(var(--luna-raised-top),var(--luna-raised-bottom));border:var(--luna-border);box-shadow:var(--luna-highlight);color:var(--luna-text);border-radius:var(--luna-radius)}
+.luna-enhanced :is(.enyo-tool-button,.enyo-toolbutton,.enyo-menuitem,.enyo-menu-item){color:inherit;min-height:var(--luna-control-height);transition:filter var(--luna-release)}
+.luna-enhanced :is(.enyo-popup,.enyo-toaster):not(.enyo-picker-popup){color:var(--luna-text)}
+.luna-enhanced .enyo-checkbox{border-radius:6px;transition:filter var(--luna-release),transform var(--luna-release)}
+.luna-enhanced :is(.enyo-input,.enyo-richtext,.enyo-search-input){color:var(--luna-text);min-width:0}
+.luna-enhanced .enyo-input input,.luna-enhanced .enyo-input textarea{color:inherit;font:inherit}
+.luna-enhanced .enyo-group{border-radius:var(--luna-radius);color:var(--luna-text)}
+.luna-enhanced .enyo-item{min-height:var(--luna-control-height)}
+.luna-enhanced .enyo-item:focus-visible,.luna-enhanced .enyo-checkbox:focus-visible{outline:2px solid var(--luna-focus);outline-offset:2px}
+.luna-quick-launch:not(.bru-nav){display:flex;flex-wrap:wrap;gap:4px;padding:6px;background:linear-gradient(var(--luna-raised-top),var(--luna-raised-bottom));border:var(--luna-border);border-radius:12px}
+.luna-quick-launch:not(.bru-nav) .luna-launch-item{flex:1;min-width:130px}
+.luna-quick-launch .luna-launch-item:focus-visible,.luna-toolbar button:focus-visible,.luna-toast button:focus-visible{outline:2px solid var(--luna-focus);outline-offset:2px}
+.luna-context-arrow{position:fixed;pointer-events:none}
+@media(max-width:700px){.luna-toolbar{flex-wrap:wrap}.luna-toolbar-actions{max-width:100%;flex-basis:100%}.luna-toast-stack{inset:auto 10px max(85px,calc(env(safe-area-inset-bottom) + 75px));width:auto}}
+@media(prefers-reduced-motion:reduce){.luna-toolbar *,.luna-toast *{transition:none!important}}
