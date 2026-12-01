@@ -1,0 +1,466 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!DOCTYPE html>
+
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="jakarta.faces.html"
+      xmlns:f="jakarta.faces.core">
+
+<h:head>
+
+    <meta charset="UTF-8"/>
+
+    <title>
+        Лабораторная работа №8
+    </title>
+
+    <!-- Enyo 1 / Onyx -->
+    <link
+        rel="stylesheet"
+        type="text/css"
+        href="enyo/framework/lib/onyx/css/onyx.css"
+    />
+
+    <!-- Lab 8 styles -->
+    <link
+        rel="stylesheet"
+        type="text/css"
+        href="lab8.css"
+    />
+
+    <!-- Enyo framework -->
+    <script
+        type="text/javascript"
+        src="enyo/framework/enyo.js"
+        launch="debug=true">
+    </script>
+
+    <!-- Lab 8 Enyo kinds -->
+    <script
+        type="text/javascript"
+        src="lab8.js">
+    </script>
+
+</h:head>
+
+
+<h:body>
+
+    <!-- ===================================================== -->
+    <!-- ENYO HEADER -->
+    <!-- ===================================================== -->
+
+    <div id="lab8-header"></div>
+
+
+    <!-- ===================================================== -->
+    <!-- JSF APPLICATION -->
+    <!-- ===================================================== -->
+
+    <h:form id="employeeForm">
+
+        <div id="employee-page">
+
+            <!-- Page title -->
+
+            <div class="lab8-title">
+                Современные сетевые технологии
+            </div>
+
+            <div class="lab8-subtitle">
+                Технология JavaServer Faces (Jakarta Faces)
+            </div>
+
+
+            <!-- Description -->
+
+            <div class="lab8-description">
+
+                В данном приложении демонстрируются основные
+                возможности Jakarta Faces: связь компонентов
+                страницы с Java Bean, обработка событий,
+                работа с таблицами данных и выполнение
+                серверных действий.
+
+            </div>
+
+
+            <!-- ================================================= -->
+            <!-- EMPLOYEE TABLE -->
+            <!-- ================================================= -->
+
+            <div class="lab8-section">
+
+                <div class="lab8-section-title">
+                    Список сотрудников
+                </div>
+
+                <h:dataTable
+                    id="employeeTable"
+                    value="#{lab8.employees}"
+                    var="employee"
+                    styleClass="lab8-table">
+
+                    <!-- ID -->
+
+                    <h:column>
+
+                        <f:facet name="header">
+                            ID
+                        </f:facet>
+
+                        <h:outputText
+                            value="#{employee.id}"
+                        />
+
+                    </h:column>
+
+
+                    <!-- FIO -->
+
+                    <h:column>
+
+                        <f:facet name="header">
+                            ФИО
+                        </f:facet>
+
+                        <h:outputText
+                            value="#{employee.fio}"
+                        />
+
+                    </h:column>
+
+
+                    <!-- Department -->
+
+                    <h:column>
+
+                        <f:facet name="header">
+                            Отдел
+                        </f:facet>
+
+                        <h:outputText
+                            value="#{employee.department}"
+                        />
+
+                    </h:column>
+
+
+                    <!-- Address -->
+
+                    <h:column>
+
+                        <f:facet name="header">
+                            Адрес
+                        </f:facet>
+
+                        <h:outputText
+                            value="#{employee.address}"
+                        />
+
+                    </h:column>
+
+
+                    <!-- Wage -->
+
+                    <h:column>
+
+                        <f:facet name="header">
+                            Оклад
+                        </f:facet>
+
+                        <h:outputText
+                            value="#{employee.wage}">
+
+                            <f:convertNumber
+                                type="number"
+                                minFractionDigits="2"
+                                maxFractionDigits="2"
+                            />
+
+                        </h:outputText>
+
+                    </h:column>
+
+
+                    <!-- Delete -->
+
+                    <h:column>
+
+                        <f:facet name="header">
+                            Действие
+                        </f:facet>
+
+                        <h:commandButton
+                            value="Удалить"
+                            action="#{lab8.deleteEmployee(employee)}"
+                            styleClass="lab8-delete-button"
+                        />
+
+                    </h:column>
+
+                </h:dataTable>
+
+            </div>
+
+
+            <!-- ================================================= -->
+            <!-- ADD EMPLOYEE -->
+            <!-- ================================================= -->
+
+            <div class="lab8-section">
+
+                <div class="lab8-section-title">
+                    Добавление сотрудника
+                </div>
+
+
+                <table class="lab8-form-table">
+
+                    <tr>
+
+                        <td class="lab8-label">
+                            ФИО:
+                        </td>
+
+                        <td>
+
+                            <h:inputText
+                                id="fio"
+                                value="#{lab8.fio}"
+                                styleClass="lab8-input"
+                            />
+
+                        </td>
+
+                    </tr>
+
+
+                    <tr>
+
+                        <td class="lab8-label">
+                            Отдел:
+                        </td>
+
+                        <td>
+
+                            <h:inputText
+                                id="department"
+                                value="#{lab8.department}"
+                                styleClass="lab8-input"
+                            />
+
+                        </td>
+
+                    </tr>
+
+
+                    <tr>
+
+                        <td class="lab8-label">
+                            Адрес:
+                        </td>
+
+                        <td>
+
+                            <h:inputText
+                                id="address"
+                                value="#{lab8.address}"
+                                styleClass="lab8-input"
+                            />
+
+                        </td>
+
+                    </tr>
+
+
+                    <tr>
+
+                        <td class="lab8-label">
+                            Оклад:
+                        </td>
+
+                        <td>
+
+                            <h:inputText
+                                id="wage"
+                                value="#{lab8.wage}"
+                                styleClass="lab8-input"
+                            />
+
+                        </td>
+
+                    </tr>
+
+
+                    <tr>
+
+                        <td></td>
+
+                        <td>
+
+                            <h:commandButton
+                                value="Добавить сотрудника"
+                                action="#{lab8.addEmployee}"
+                                styleClass="lab8-button"
+                            />
+
+                        </td>
+
+                    </tr>
+
+                </table>
+
+            </div>
+
+
+            <!-- ================================================= -->
+            <!-- SEARCH -->
+            <!-- ================================================= -->
+
+            <div class="lab8-section">
+
+                <div class="lab8-section-title">
+                    Поиск сотрудника
+                </div>
+
+
+                <div class="lab8-search-row">
+
+                    <h:inputText
+                        id="searchName"
+                        value="#{lab8.searchName}"
+                        styleClass="lab8-input"
+                    />
+
+
+                    <h:commandButton
+                        value="Найти"
+                        action="#{lab8.searchEmployees}"
+                        styleClass="lab8-button"
+                    />
+
+
+                    <h:commandButton
+                        value="Сбросить"
+                        action="#{lab8.clearSearch}"
+                        styleClass="lab8-button"
+                    />
+
+                </div>
+
+            </div>
+
+
+            <!-- ================================================= -->
+            <!-- STATUS -->
+            <!-- ================================================= -->
+
+            <h:panelGroup
+                rendered="#{not empty lab8.output}"
+                layout="block"
+                styleClass="lab8-status">
+
+                <h:outputText
+                    value="#{lab8.output}"
+                />
+
+            </h:panelGroup>
+
+
+            <!-- ================================================= -->
+            <!-- THEORY -->
+            <!-- ================================================= -->
+
+            <div class="lab8-section lab8-theory">
+
+                <div class="lab8-section-title">
+                    Основные элементы Jakarta Faces
+                </div>
+
+
+                <p>
+                    <b>CDI Managed Bean</b> — Java-класс,
+                    управляемый контейнером Jakarta EE.
+                </p>
+
+
+                <p>
+                    <b>#{lab8.employees}</b> — выражение
+                    Expression Language, связывающее таблицу
+                    с коллекцией объектов Employee.
+                </p>
+
+
+                <p>
+                    <b>h:dataTable</b> формирует таблицу
+                    на основе коллекции объектов Java.
+                </p>
+
+
+                <p>
+                    <b>h:column</b> определяет отдельный
+                    столбец таблицы.
+                </p>
+
+
+                <p>
+                    <b>h:inputText</b> связывает поле
+                    пользовательского ввода со свойством
+                    managed bean.
+                </p>
+
+
+                <p>
+                    <b>h:commandButton</b> отправляет JSF
+                    форму и вызывает соответствующий метод
+                    Java bean.
+                </p>
+
+
+                <p>
+                    В данной лабораторной работе список
+                    сотрудников хранится в памяти приложения.
+                    База данных для лабораторной не требуется.
+                </p>
+
+            </div>
+
+
+            <div class="lab8-footer-space"></div>
+
+        </div>
+
+    </h:form>
+
+
+    <!-- ===================================================== -->
+    <!-- ENYO FOOTER -->
+    <!-- ===================================================== -->
+
+    <div id="lab8-toolbar"></div>
+
+
+    <!-- ===================================================== -->
+    <!-- ENYO INITIALIZATION -->
+    <!-- ===================================================== -->
+
+    <script type="text/javascript">
+
+        new Lab8Header().renderInto(
+            document.getElementById("lab8-header")
+        );
+
+
+        new Lab8Footer().renderInto(
+            document.getElementById("lab8-toolbar")
+        );
+
+
+        enyo.ready();
+
+    </script>
+
+</h:body>
+
+</html>

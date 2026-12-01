@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<web-app
+    xmlns="https://jakarta.ee/xml/ns/jakartaee"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="
+        https://jakarta.ee/xml/ns/jakartaee
+        https://jakarta.ee/xml/ns/jakartaee/web-app_6_0.xsd"
+    version="6.0">
+
+    <session-config>
+        <session-timeout>
+            30
+        </session-timeout>
+    </session-config>
+
+
+    <!-- UTF-8 только для контроллеров Spring MVC. -->
+    <filter>
+        <filter-name>lab6Encoding</filter-name>
+        <filter-class>org.springframework.web.filter.CharacterEncodingFilter</filter-class>
+        <init-param><param-name>encoding</param-name><param-value>UTF-8</param-value></init-param>
+        <init-param><param-name>forceEncoding</param-name><param-value>true</param-value></init-param>
+    </filter>
+    <filter-mapping>
+        <filter-name>lab6Encoding</filter-name>
+        <url-pattern>*.htm</url-pattern>
+    </filter-mapping>
+
+    <!-- Spring MVC: не перехватывает *.jsp, *.xhtml, API ЛР №7 и статику. -->
+    <servlet>
+        <servlet-name>lab6Mvc</servlet-name>
+        <servlet-class>org.springframework.web.servlet.DispatcherServlet</servlet-class>
+        <init-param>
+            <param-name>contextClass</param-name>
+            <param-value>org.springframework.web.context.support.AnnotationConfigWebApplicationContext</param-value>
+        </init-param>
+        <init-param>
+            <param-name>contextConfigLocation</param-name>
+        <param-value>by.belarus.belarussianrussianuniversity.bruappweb.lab6.Lab6MvcConfig</param-value>
+        </init-param>
+        <load-on-startup>2</load-on-startup>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>lab6Mvc</servlet-name>
+        <url-pattern>*.htm</url-pattern>
+    </servlet-mapping>
+
+    <!-- Jakarta Faces -->
+
+    <servlet>
+
+        <servlet-name>
+            Faces Servlet
+        </servlet-name>
+
+        <servlet-class>
+            jakarta.faces.webapp.FacesServlet
+        </servlet-class>
+
+        <load-on-startup>
+            1
+        </load-on-startup>
+
+    </servlet>
+
+
+    <servlet-mapping>
+
+        <servlet-name>
+            Faces Servlet
+        </servlet-name>
+
+        <url-pattern>
+            *.xhtml
+        </url-pattern>
+
+    </servlet-mapping>
+
+
+    <!-- Application start page -->
+
+    <welcome-file-list>
+
+        <welcome-file>
+            index.jsp
+        </welcome-file>
+
+    </welcome-file-list>
+
+</web-app>
