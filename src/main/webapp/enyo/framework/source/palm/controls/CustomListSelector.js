@@ -143,11 +143,17 @@ enyo.kind({
 	},
 	openPopup: function(inEvent) {
 		if(this.disabled||!this.items.length||this.popup.isOpen)return;
+		this._keyboardPopup=!!(inEvent&&(inEvent.type==="keydown"||inEvent.key));
 		this.popup.openAroundControl(this,false,this.popupAlign);
 		this.setAttribute("aria-expanded",String(!!this.popup.isOpen));
 		this.popup.scrollToSelected();
+		if(this._keyboardPopup&&this.popup.hasNode())this.popup.hasNode().focus();
 	},
-	popupClosed:function(){this.setAttribute("aria-expanded","false");},
+	popupClosed:function(){
+		this.setAttribute("aria-expanded","false");
+		if(this._keyboardPopup&&!this.disabled&&this.hasNode())this.hasNode().focus();
+		this._keyboardPopup=false;
+	},
 	keydownHandler:function(inSender,e){
 		if(this.disabled)return;
 		if(e.key==="Enter"||e.key===" "||e.key==="ArrowDown"){
@@ -174,21 +180,15 @@ enyo.kind({
 		this.valueChanged();
 	},
 	valueChanged: function(inOldValue) {
-		var i = this.popup.fetchItemByValue(this.value);
-		if (!i) {
-			i = this.fetchDefaultItem();
-			this.value = i ? i.getValue() : "";
+		var i=this.popup.fetchItemByValue(this.value);
+		if(!i)i=this.popup.fetchItemByValue(inOldValue)||this.fetchDefaultItem();
+		if(!i&&this.items.length){
+			var first=this.items[0];
+			if(first!=null)i=enyo.isString(first)?{caption:first,value:first}:first;
 		}
-		if (this.value != inOldValue) {
-			// disallow changes to invalid values
-			if (i === undefined) {
-				this.value = inOldValue;
-			} else {
-				// set content and style selection
-				this.updateItem(i);
-				this.popup.setSelected(i);
-			}
-		}
+		if(!i){this.value=undefined;this.popup.setSelected(null);this.item.setShowing(false);return;}
+		this.value=i.getValue?i.getValue():(i.value===undefined?i.caption:i.value);
+		this.updateItem(i);this.popup.setSelected(i);
 	},
 	updateItem: function(inItem) {
 		if (!this.hideItem) {
@@ -205,7 +205,7 @@ enyo.kind({
 		this.setValue(inSelected.value);
 		this.selected = inSelected;
 		this.doSelect(inSelected, this.item);
-		if (this.value != oldValue) {
+		if (this.value !== oldValue) {
 			this.doChange(this.value, oldValue);
 		}
 	}

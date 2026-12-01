@@ -130,6 +130,24 @@ const server=http.createServer((req,res)=>{
     a.destroy();host.remove();return {closed,opened,newest};
   });
   assert.deepEqual(interrupted,{closed:true,opened:true,newest:true});
+  const keyboardSelection=await page.evaluate(()=>{
+    const host=document.createElement('div');document.body.appendChild(host);
+    const selector=new enyo.ListSelector({items:[{caption:'Empty',value:''},{caption:'Zero',value:0},{caption:'Disabled',value:1,disabled:true},{caption:'Two',value:2}],value:0});
+    selector.renderInto(host);selector.removeClass('enyo-fit');
+    const exact=selector.value===0&&selector.popup.selected===1;
+    const event=key=>({key,type:'keydown',preventDefault(){}});
+    selector.keydownHandler(selector,event('Enter'));
+    const opened=selector.popup.isOpen&&selector.hasNode().getAttribute('aria-expanded')==='true';
+    selector.popup.keydownHandler(selector.popup,event('ArrowDown'));
+    const skipped=selector.popup.selected===3&&selector.value===0;
+    selector.popup.keydownHandler(selector.popup,event('Enter'));
+    const chosen=selector.value===2&&!selector.popup.isOpen;
+    selector.destroy();host.remove();
+    const g=enyo.gesture;g.targetEvent=null;g.mouseup({button:0,synthetic:false});
+    g.didDrag=true;const keyboardClick=!g.click({detail:0,dispatchTarget:null})&&!g.didDrag;
+    return {exact,opened,skipped,chosen,keyboardClick};
+  });
+  assert.deepEqual(keyboardSelection,{exact:true,opened:true,skipped:true,chosen:true,keyboardClick:true});
   // Regression: native cancel follows motion, but cannot undo accepted confirmation.
   const dialogs=await page.evaluate(async()=>{
     function wait(ms){return new Promise(r=>setTimeout(r,ms));}

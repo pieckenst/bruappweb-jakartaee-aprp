@@ -31,7 +31,7 @@ enyo.gesture = {
 	pulseInterval: 100,
 	// synthesize 'back' event from ESC key on all platforms
 	keyup: function(e) {
-		if (e.keyCode == 27) {
+		if ((e.keyCode===27||e.key==="Escape")&&!e.defaultPrevented&&!document.querySelector("dialog[open]")) {
 			enyo.dispatch({
 				type: "back",
 				target: null,
@@ -58,7 +58,7 @@ enyo.gesture = {
 	},
 	requiresDomMousedown: function(e) {
 		// FIXME: do we need to ascend the parent tree or is it enough to require an explicit flag on the control?
-		return e.dispatchTarget.requiresDomMousedown;
+		return !!(e&&((e.dispatchTarget&&e.dispatchTarget.requiresDomMousedown)||(e.target&&e.target.closest&&e.target.closest("button,input,textarea,select,[contenteditable=true]"))));
 	},
 	mousedown: function(e) {
 		// FIXME: refactor: code only relevant if using device async focusAtPoint api.
@@ -72,6 +72,9 @@ enyo.gesture = {
 		// only process events that haven't been synthesized
 		// (aka have not already been through this function)
 		if (!e.synthetic && e.dispatchTarget) {
+			if(e.button!=null&&e.button!==0)return;
+			if(this.tracking||this.holdpulseJob)this.cancelTracking(e);
+			this.didDrag=false;
 			// cache the mousedown targets
 			this.target = e.target;
 			this.dispatchTarget = e.dispatchTarget;
@@ -132,6 +135,7 @@ enyo.gesture = {
 		// only process events that haven't been synthesized
 		// (i.e. have not already been through this function)
 		if (!e.synthetic) {
+			if((e.button!=null&&e.button!==0)||!this.targetEvent)return;
 			// it's possible for the drop event from stopDragging to
 			// cause events to occur asynchronously to this method
 			// (e.g. by throwing an alert), so we need to disable
@@ -152,7 +156,9 @@ enyo.gesture = {
 			// sendCustomClick may create a synthetic click event if the up/down pair
 			// crossed a node boundary. If sendCustomClick returns true, it has handled 
 			// this mouseup specially,  and we must inform dispatcher to stop processing.
-			return !this.didDrag && this.sendCustomClick(e);
+			var handled=!this.didDrag&&this.sendCustomClick(e);
+			this.targetEvent=null;
+			return handled;
 		}
 	},
 	gesturestart: function(e) {
@@ -161,6 +167,7 @@ enyo.gesture = {
 	// focus if conditions are satisfied: no drag, event not cancelled.
 	tryFocus: function(inEvent, inDragged) {
 		var e = this.targetEvent;
+		if(!e||!e.dispatchTarget)return;
 		var domMousedown = this.requiresDomMousedown(e);
 		inEvent.didDrag = inDragged;
 		var prevented = inEvent.mousedownPrevented = e.prevented || (domMousedown && e.defaultPrevented);
@@ -196,7 +203,8 @@ enyo.gesture = {
 		return (this.target !== e.target);
 	},
 	click: function(e) {
-		if (this.didDrag && !e.dispatchTarget.requiresDomClick) {
+		if(this.didDrag&&e.detail===0){this.didDrag=false;return;}
+		if (this.didDrag && !(e.dispatchTarget&&e.dispatchTarget.requiresDomClick)) {
 			// reset didDrag just in case somebody might send a click directly
 			// and there was no mouseup to set didDrag.
 			this.didDrag = false;
@@ -212,6 +220,7 @@ enyo.gesture = {
 		*/
 	},
 	_findCommonAncestor: function(inA, inB) {
+		if(!inA||!inA.isDescendantOf)return null;
 		var p = inB;
 		while (p) {
 			if (inA.isDescendantOf(p)) {
@@ -219,6 +228,20 @@ enyo.gesture = {
 			}
 			p = p.parent;
 		}
+	},
+	// Cancellation releases state but never synthesizes a successful drop or click.
+	cancelTracking:function(e){
+		if(!this.tracking&&!this.targetEvent&&!this.dragEvent&&!this.holdpulseJob)return;
+		this.stopTracking();
+		if(this.dragEvent){
+			var d=this.dragEvent;
+			this.dragEvent=null;
+			var synth=this.makeDragEvent("dragfinish",d.target,e||{},d.dragInfo);
+			synth.cancelled=true;synth.preventClick=enyo.nop;enyo.dispatch(synth);
+		}
+		this.stopMousehold(e);
+		this.targetEvent=null;this.target=null;this.dispatchTarget=null;
+		this.didDrag=true;this._didDomGesture=false;this._isFocusing=false;
 	},
 	stopDragging: function(e) {
 		if (this.dragEvent) {
@@ -289,7 +312,7 @@ enyo.gesture = {
 	},
 	startMousehold: function(inEvent) {
 		if (this.holdpulseJob) {
-			throw("re-entrant startMousehold");
+			this.stopMousehold(inEvent);
 		}
 		var synth = {
 			type: "mousehold",
@@ -303,8 +326,9 @@ enyo.gesture = {
 		enyo.job("enyo.gesture.mousehold", enyo.bind(this, "sendMousehold", synth), this.holdDelay);
 	},
 	sendMousehold: function(inEvent) {
+		if(!this.tracking)return;
 		enyo.dispatch(inEvent);
-		this.startMouseholdPulse(inEvent);
+		if(this.tracking)this.startMouseholdPulse(inEvent);
 	},
 	startMouseholdPulse: function(inEvent) {
 		// send a pulse every 'pulseInterval' ms
@@ -345,6 +369,14 @@ enyo.gesture = {
 
 // when on device, implement focus at point system which defers focus until mouseup.
 enyo.requiresWindow(function() {
+	if(!window.PalmSystem){
+		var cancel=function(e){if(e.isPrimary!==false)enyo.gesture.cancelTracking(e);};
+		window.addEventListener("blur",cancel,false);
+		window.addEventListener("pagehide",cancel,false);
+		window.addEventListener("pointercancel",cancel,true);
+		if(!window.PointerEvent)window.addEventListener("touchcancel",cancel,true);
+		document.addEventListener("visibilitychange",function(e){if(document.hidden)cancel(e);});
+	}
 	if (window.PalmSystem) {
 		
 		// FIXME: inform system we are simulating clicks

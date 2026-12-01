@@ -122,7 +122,7 @@ enyo.kind({
 		}
 	},
 	hideIconChanged: function() {
-		this.$.icon.setShowing(!this.hideIcon);
+		if(this.$.icon)this.$.icon.setShowing(!this.hideIcon&&!!this.icon);
 	},
 	disabledChanged: function() {
 		this.$.item.setDisabled(this.disabled);
@@ -140,6 +140,7 @@ enyo.kind({
 		}
 	},
 	itemClick: function(inSender, inEvent) {
+		if(this.disabled)return true;
 		// automate closing of menu on click
 		if (this.hasControls()) {
 			this.setOpen(!this.open);

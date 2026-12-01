@@ -132,6 +132,8 @@ enyo.kind({
 	name:"enyo.MotionButton",
 	kind:enyo.Control,
 	nodeTag:"button",
+	requiresDomMousedown:true,
+	requiresDomClick:true,
 	className:"enyo-motion-button",
 	domAttributes:{type:"button"},
 	published:{disabled:false,busy:false},

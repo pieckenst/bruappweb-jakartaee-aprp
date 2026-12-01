@@ -51,3 +51,6 @@ Checkbox and radio keyboard semantics, checked/disabled attributes, explicit zer
 
 ## Review follow-up II
 The vendor recovery command now exports the patched HEAD tree, not the unmodified upstream revision. CI checks the recovery in a disposable worktree. Drawer keeps the destination state in domStyles during motion so rerendering is safe. Re-entrant Animator.play explicitly gives the newest call precedence and returns the active animation; destroying an animator cannot start a new one via onStop. Dialog exit does not retain a transparent fill state.
+
+## Fifth pass: keyboard popup selection and legacy gestures
+Exact typed selection wins over legacy coercion; empty strings and numeric zero remain distinct. Keyboard-opened selectors focus their popup, support arrows/Home/End/Enter/Space, skip disabled entries, and return focus on close. MenuItem ignores disabled activation and missing icons. Gesture guards unmatched mouseup and non-primary clicks, cancels stale tracking on pointer cancellation or window loss, preserves keyboard clicks and does not synthesize a legacy Back event over a native dialog. MotionButton preserves native mousedown/click semantics. TV spatial navigation respects consumed keyboard events. Tests cover typed selection, keyboard popup selection and unmatched mouseup.

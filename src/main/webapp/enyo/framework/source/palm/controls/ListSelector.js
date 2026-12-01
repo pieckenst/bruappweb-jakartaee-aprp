@@ -61,7 +61,8 @@ enyo.kind({
 		var i=this.popup.fetchIndexByValue(this.value);
 		if(i===undefined){
 			var previous=this.popup.fetchIndexByValue(inOldValue);
-			i=previous!==undefined?previous:(this.items.length?0:undefined);
+			i=previous;
+			if(i===undefined)for(var j=0;j<this.items.length;j++)if(this.items[j]!=null){i=j;break;}
 		}
 		if(i===undefined){
 			this.value=undefined;this.popup.selected=null;this.item.setShowing(false);return;
@@ -81,7 +82,7 @@ enyo.kind({
 		this.addRemoveChecked(inSelected, true);
 	},
 	addRemoveChecked: function(inIndex, inChecked) {
-		if (inIndex >= 0) {
+		if (typeof inIndex==="number"&&inIndex>=0) {
 			var item = this.popup.fetchItem(inIndex);
 			if (item) {
 				item.setChecked(inChecked);
@@ -94,7 +95,7 @@ enyo.kind({
 		if (v !== undefined) {
 			var oldValue = this.value;
 			this.setValue(v);
-			if (this.value != oldValue) {
+			if (this.value !== oldValue) {
 				this.doChange(this.value, oldValue);
 			}
 		}

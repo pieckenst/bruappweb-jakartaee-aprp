@@ -72,12 +72,14 @@ enyo.kind({
 		this.$.scrollFades && this.$.scrollFades.showHideFades(this.$.client);
 	},
 	fetchItemByValue: function(inValue) {
-		var items = this.getControls();
-		for (var i=0, c; c=items[i]; i++) {
-			if (c.getValue && c.getValue() == inValue) {
-				return c;
-			}
+		var items=this.getControls(),fallback;
+		for(var i=0,c;c=items[i];i++){
+			if(!c.getValue)continue;
+			var value=c.getValue();
+			if(value===inValue)return c;
+			if(fallback===undefined&&value!==""&&inValue!==""&&value!=null&&inValue!=null&&value==inValue)fallback=c;
 		}
+		return fallback;
 	},
 	scrollIntoView: function(inY, inX) {
 		this.$.client.scrollIntoView(inY, inX);

@@ -26,6 +26,7 @@ enyo.kind({
 		onSelect: ""
 	},
 	className: "enyo-popup enyo-popup-menu enyo-popupselect",
+	domAttributes:{tabindex:"-1"},
 	canCreateItems: false,
 	//* @protected
 	importProps: function(inProps) {
@@ -78,12 +79,32 @@ enyo.kind({
 		return !this.hasItems ? this.fetchItemDataByValue(inValue) : this.inherited(arguments);
 	},
 	fetchItemDataByValue: function(inValue) {
+		var fallback;
 		for(var i=0;i<this.items.length;i++){
 			var c=this.items[i];if(c==null)continue;
 			c=enyo.isString(c)?{caption:c,value:c}:enyo.clone(c);
 			if(c.value===undefined)c.value=c.caption;
-			if(c.value==inValue)return c;
+			if(c.value===inValue)return c;
+			if(fallback===undefined&&c.value!==""&&inValue!==""&&c.value!=null&&inValue!=null&&c.value==inValue)fallback=c;
 		}
+		return fallback;
+	},
+	keydownHandler:function(inSender,e){
+		if(!this.isOpen)return this.inherited(arguments);
+		var controls=this.getControls().filter(function(c){return c.getValue&&!c.disabled&&c.showing;});
+		if(!controls.length)return this.inherited(arguments);
+		var i=controls.indexOf(this.selected),next;
+		switch(e.key){
+			case "ArrowDown":next=controls[(i+1)%controls.length];break;
+			case "ArrowUp":next=controls[(i<=0?controls.length:i)-1];break;
+			case "Home":next=controls[0];break;
+			case "End":next=controls[controls.length-1];break;
+			case "Enter":case " ":
+				if(i>=0){e.preventDefault();this.close();this.menuItemClick(controls[i]);return true;}
+				return;
+			default:return this.inherited(arguments);
+		}
+		e.preventDefault();this.setSelected(next);this.scrollToSelected();return true;
 	},
 	scrollToSelected: function() {
 		if(this.selected&&this.selected.getBounds){var b=this.selected.getBounds();this.scrollIntoView(b.top);}

@@ -2659,187 +2659,421 @@ return this.dispatchIndirectly("on" + enyo.cap(a.type), arguments);
 
 // dom/Gesture.js
 
-enyo.dispatcher.features.push(function(a) {
-if (enyo.gesture[a.type]) return enyo.gesture[a.type](a);
-}), enyo.gesture = {
-hysteresis: 4,
-holdDelay: 200,
-pulseInterval: 100,
-keyup: function(a) {
-a.keyCode == 27 && enyo.dispatch({
-type: "back",
-target: null,
-preventDefault: function() {
-a.preventDefault();
-}
-});
-},
-focusByEvent: function(a) {
-var b = a.dispatchTarget;
-this.focusNode(b.requiresNodeFocus ? b.hasNode() : a.target);
-},
-focusNode: function(a) {
-var b = document.activeElement;
-b != a && (b && b.blur(), a && a.focus && a.focus());
-},
-requiresDomMousedown: function(a) {
-return a.dispatchTarget.requiresDomMousedown;
-},
-mousedown: function(a) {
-if (this._isFocusing) return a.target != this.targetEvent.target && a.preventDefault(), !0;
-if (!a.synthetic && a.dispatchTarget) {
-this.target = a.target, this.dispatchTarget = a.dispatchTarget, this.targetEvent = a;
-var b = !this.requiresDomMousedown(a);
-return b && this.sendCustomMousedown(a), this.startTracking(a), this.startMousehold(a), b;
-}
-},
-sendCustomMousedown: function(a) {
-a.preventDefault(), a.preventDefault = function() {
-a.prevented = !0;
-}, a.synthetic = !0, enyo.dispatch(a);
-},
-mousemove: function(a) {
-this.tracking && (this.dx = a.pageX - this.px0, this.dy = a.pageY - this.py0, this.dragEvent ? this.sendDrag(a) : Math.sqrt(this.dy * this.dy + this.dx * this.dx) >= this.hysteresis && (this.sendDragStart(a), this.stopMousehold()));
-},
-mouseout: function(a) {
-this.dragEvent && this.sendDragOut(a);
-},
-mouseup: function(a) {
-if (this._isFocusing) return this._isFocusing = !1, !0;
-if (!a.synthetic) {
-this.stopTracking();
-var b = Boolean(this.dragEvent);
-return this.didDrag = this.stopDragging(a) || this._didDomGesture, this._didDomGesture = !1, this.stopMousehold(), this.tryFocus(a, b), !this.didDrag && this.sendCustomClick(a);
-}
-},
-gesturestart: function(a) {
-this._didDomGesture = !0;
-},
-tryFocus: function(a, b) {
-var c = this.targetEvent, d = this.requiresDomMousedown(c);
-a.didDrag = b;
-var e = a.mousedownPrevented = c.prevented || d && c.defaultPrevented;
-!b && !e && !d && this.focusByEvent(c);
-},
-sendCustomClick: function(a) {
-if (this.target !== a.target) {
-var b = this._findCommonAncestor(this.dispatchTarget, a.dispatchTarget);
-if (b) return a.synthetic = !0, enyo.dispatch(a), this.send("click", a, {
-synthetic: !0,
-target: b.hasNode()
-}), !0;
-}
-},
-findCustomClickTarget: function(a) {
-return this.target !== a.target;
-},
-click: function(a) {
-if (this.didDrag && !a.dispatchTarget.requiresDomClick) return this.didDrag = !1, !0;
-},
-_findCommonAncestor: function(a, b) {
-var c = b;
-while (c) {
-if (a.isDescendantOf(c)) return c;
-c = c.parent;
-}
-},
-stopDragging: function(a) {
-if (this.dragEvent) {
-this.sendDrop(a);
-var b = this.sendDragFinish(a);
-return this.dragEvent = null, b;
-}
-},
-makeDragEvent: function(a, b, c, d) {
-var e = Math.abs(this.dx), f = Math.abs(this.dy), g = e > f, h = (g ? f / e : e / f) < .414;
-return {
-type: a,
-dx: this.dx,
-dy: this.dy,
-pageX: c.pageX,
-pageY: c.pageY,
-horizontal: g,
-vertical: !g,
-lockable: h,
-target: b,
-dragInfo: d
+// gesture feature
+/**
+ enyo.gesture provides an event filter hooked into the enyo dispatcher.  This intercepts some DOM events and turns them into 
+ special synthesized events.  
+ 
+ * "back" - sent for the back gesture on webOS devices with a gesture area or on the ESC key in browsers
+ * "click" - normally, you get the one sent by the system, but you can get a synthetic "click" when a drag has been initiated
+ * "dragstart", "dragfinish" - sent for mouse moves that exceed a certain threshhold
+ * "drag", "drop" - sent to the original target of the mousemove to inform it about the item being moved over or released over another element
+ * "dragover", "dragout" - sent in place of mouseover and mouseout when there is an active drag
+ * "mousehold", "mouseholdpulse", and "mouserelease" - sent for mouse moves that stay within the drag threshhold.  Used to implement hold actions.
+ 
+ There are no public methods defined here.
+ */
+
+//* @protected
+enyo.dispatcher.features.push(
+	function(e) {
+		// NOTE: beware of properties in enyo.gesture inadvertantly mapped to event types
+		if (enyo.gesture[e.type]) {
+			return enyo.gesture[e.type](e);
+		}
+	}
+);
+
+//* @public
+enyo.gesture = {
+//* @protected
+	hysteresis: 4,
+	holdDelay: 200,
+	pulseInterval: 100,
+	// synthesize 'back' event from ESC key on all platforms
+	keyup: function(e) {
+		if ((e.keyCode===27||e.key==="Escape")&&!e.defaultPrevented&&!document.querySelector("dialog[open]")) {
+			enyo.dispatch({
+				type: "back",
+				target: null,
+				preventDefault: function() {
+					e.preventDefault();
+				}
+			});
+		}
+	},
+	focusByEvent: function(e) {
+		var c = e.dispatchTarget;
+		this.focusNode(c.requiresNodeFocus ? c.hasNode() : e.target);
+	},
+	focusNode: function(inNode) {
+		var f = document.activeElement;
+		if (f != inNode) {
+			if (f) {
+				f.blur();
+			}
+			if (inNode && inNode.focus) {
+				inNode.focus();
+			}
+		}
+	},
+	requiresDomMousedown: function(e) {
+		// FIXME: do we need to ascend the parent tree or is it enough to require an explicit flag on the control?
+		return !!(e&&((e.dispatchTarget&&e.dispatchTarget.requiresDomMousedown)||(e.target&&e.target.closest&&e.target.closest("button,input,textarea,select,[contenteditable=true]"))));
+	},
+	mousedown: function(e) {
+		// FIXME: refactor: code only relevant if using device async focusAtPoint api.
+		if (this._isFocusing) {
+			// if mousedown target has changed while focusing, abort focus
+			if (e.target != this.targetEvent.target) {
+				e.preventDefault();
+			}
+			return true;
+		}
+		// only process events that haven't been synthesized
+		// (aka have not already been through this function)
+		if (!e.synthetic && e.dispatchTarget) {
+			if(e.button!=null&&e.button!==0)return;
+			if(this.tracking||this.holdpulseJob)this.cancelTracking(e);
+			this.didDrag=false;
+			// cache the mousedown targets
+			this.target = e.target;
+			this.dispatchTarget = e.dispatchTarget;
+			this.targetEvent = e;
+			var custom = !this.requiresDomMousedown(e);
+			if (custom) {
+				this.sendCustomMousedown(e);
+			}
+			// tracking whether this is a click or a drag
+			this.startTracking(e);
+			// if the mouse is held down long enough, we will send 'mousehold' events
+			this.startMousehold(e);
+			// stop processing if we used custom mousedown
+			return custom;
+		}
+	},
+	sendCustomMousedown: function(e) {
+		// preventDefault on mousedown implements a performance
+		// tweak to short-circuit cycle-stealing mousedown
+		// handling in webkit when the -webkit-user-select:none
+		// style is set.
+		e.preventDefault();
+		// We still need to allow control over focus effects
+		// by honoring client code calls preventDefault.
+		e.preventDefault = function() {
+			e.prevented = true;
+		};
+		// Redispatch this event as a 'synthetic' event
+		// so we can watch for 'prevented' flag
+		e.synthetic = true;
+		enyo.dispatch(e);
+	},
+	mousemove: function(e) {
+		if (this.tracking) {
+			this.dx = e.pageX - this.px0;
+			this.dy = e.pageY - this.py0;
+			if (this.dragEvent) {
+				this.sendDrag(e);
+			} else if (Math.sqrt(this.dy*this.dy + this.dx*this.dx) >= this.hysteresis) {
+				this.sendDragStart(e);
+				// mouserelease handler may need to know about the drag status
+				// so we stopMousehold *after* dragStart, which may be counter-intuitive.
+				this.stopMousehold();
+			}
+		}
+	},
+	mouseout: function(e) {
+		if (this.dragEvent) {
+			this.sendDragOut(e);
+		}
+	},
+	mouseup: function(e) {
+		// FIXME: refactor: code only relevant if using device async focusAtPoint api.
+		if (this._isFocusing) {
+			this._isFocusing = false;
+			return true;
+		}
+		// only process events that haven't been synthesized
+		// (i.e. have not already been through this function)
+		if (!e.synthetic) {
+			if((e.button!=null&&e.button!==0)||!this.targetEvent)return;
+			// it's possible for the drop event from stopDragging to
+			// cause events to occur asynchronously to this method
+			// (e.g. by throwing an alert), so we need to disable
+			// tracking first.
+			this.stopTracking();
+			var dc = Boolean(this.dragEvent);
+			// remember if this gesture was handled as a drag or a dom gesture (pinch/zoom) so we
+			// can prevent a 'click' from being generated (see click method)
+			//
+			// FIXME: (review after Duval release) a dom gesture may or may not include a drag;
+			// so we specifically need to squelch clicks in the case that there is a gesture;
+			// note: for simplicity we're considering this a "drag"
+			this.didDrag = this.stopDragging(e) || this._didDomGesture;
+			this._didDomGesture = false;
+			this.stopMousehold();
+			// handle focusing
+			this.tryFocus(e, dc);
+			// sendCustomClick may create a synthetic click event if the up/down pair
+			// crossed a node boundary. If sendCustomClick returns true, it has handled 
+			// this mouseup specially,  and we must inform dispatcher to stop processing.
+			var handled=!this.didDrag&&this.sendCustomClick(e);
+			this.targetEvent=null;
+			return handled;
+		}
+	},
+	gesturestart: function(e) {
+		this._didDomGesture = true;
+	},
+	// focus if conditions are satisfied: no drag, event not cancelled.
+	tryFocus: function(inEvent, inDragged) {
+		var e = this.targetEvent;
+		if(!e||!e.dispatchTarget)return;
+		var domMousedown = this.requiresDomMousedown(e);
+		inEvent.didDrag = inDragged;
+		var prevented = inEvent.mousedownPrevented = e.prevented || (domMousedown && e.defaultPrevented);
+		// simulate focus if we aren't processing a dom mousedown and we can focus.
+		if (!inDragged && !prevented && !domMousedown) {
+			this.focusByEvent(e);
+		}
+	},
+	sendCustomClick: function(e) {
+		// If mousedown/up pair has crossed a node boundary,
+		// synthesize a click event on the first common ancestor.
+		//
+		// if the target is the same, DOM should send a click for us (is this ever not true?)
+		if (this.target !== e.target) {
+			// If there is a common ancestor for the mousedown/mouseup pair,
+			// it is the origin for bubbling a click event
+			var p = this._findCommonAncestor(this.dispatchTarget, e.dispatchTarget);
+			if (p) {
+				// reprocess the original mouseup synchronously, because it has to happen before we send click
+				// we also must send click synchronously, because click must happen before dblclick
+				e.synthetic = true;
+				enyo.dispatch(e);
+				// now send syntha-click
+				this.send("click", e, {synthetic: true, target: p.hasNode()});
+				// tell the caller we handled the mouseup in this case
+				return true;
+			}
+		}
+	},
+	findCustomClickTarget: function(e) {
+		// if the target is the same, DOM should send a click for us (is this ever not true?),
+		// otherwise, we may need to send a custom event
+		return (this.target !== e.target);
+	},
+	click: function(e) {
+		if(this.didDrag&&e.detail===0){this.didDrag=false;return;}
+		if (this.didDrag && !(e.dispatchTarget&&e.dispatchTarget.requiresDomClick)) {
+			// reset didDrag just in case somebody might send a click directly
+			// and there was no mouseup to set didDrag.
+			this.didDrag = false;
+			// squelch post-drag clicks
+			return true;
+		}
+		/*
+		if (e.synthetic) {
+			console.log("synth click");
+		} else {
+			console.log("dom click");
+		}
+		*/
+	},
+	_findCommonAncestor: function(inA, inB) {
+		if(!inA||!inA.isDescendantOf)return null;
+		var p = inB;
+		while (p) {
+			if (inA.isDescendantOf(p)) {
+				return p;
+			}
+			p = p.parent;
+		}
+	},
+	// Cancellation releases state but never synthesizes a successful drop or click.
+	cancelTracking:function(e){
+		if(!this.tracking&&!this.targetEvent&&!this.dragEvent&&!this.holdpulseJob)return;
+		this.stopTracking();
+		if(this.dragEvent){
+			var d=this.dragEvent;
+			this.dragEvent=null;
+			var synth=this.makeDragEvent("dragfinish",d.target,e||{},d.dragInfo);
+			synth.cancelled=true;synth.preventClick=enyo.nop;enyo.dispatch(synth);
+		}
+		this.stopMousehold(e);
+		this.targetEvent=null;this.target=null;this.dispatchTarget=null;
+		this.didDrag=true;this._didDomGesture=false;this._isFocusing=false;
+	},
+	stopDragging: function(e) {
+		if (this.dragEvent) {
+			this.sendDrop(e);
+			var handled = this.sendDragFinish(e);
+			this.dragEvent = null;
+			return handled;
+		}
+	},
+	makeDragEvent: function(inType, inTarget, inEvent, inInfo) {
+		var adx = Math.abs(this.dx), ady = Math.abs(this.dy);
+		var h = adx > ady;
+		// suggest locking if off-axis < 22.5 degrees
+		var l = (h ? ady/adx : adx/ady) < 0.414;
+		return {
+			type: inType,
+			dx: this.dx,
+			dy: this.dy,
+			pageX: inEvent.pageX,
+			pageY: inEvent.pageY,
+			horizontal: h,
+			vertical: !h,
+			lockable: l,
+			target: inTarget,
+			dragInfo: inInfo
+		};
+	},
+	sendDragStart: function(e) {
+		this.dragEvent = this.makeDragEvent("dragstart", this.target, e);
+		enyo.dispatch(this.dragEvent);
+	},
+	sendDrag: function(e) {
+		// send dragOver event to the standard event target
+		var synth = this.makeDragEvent("dragover", e.target, e, this.dragEvent.dragInfo);
+		enyo.dispatch(synth);
+		// send drag event to the drag source
+		synth.type = "drag";
+		synth.target = this.dragEvent.target;
+		enyo.dispatch(synth);
+	},
+	sendDragFinish: function(e) {
+		var synth = this.makeDragEvent("dragfinish", this.dragEvent.target, e, this.dragEvent.dragInfo);
+		synth.preventClick = function() {
+			this._preventClick = true;
+		};
+		enyo.dispatch(synth);
+		return synth._preventClick;
+	},
+	sendDragOut: function(e) {
+		var synth = this.makeDragEvent("dragout", e.target, e, this.dragEvent.dragInfo);
+		enyo.dispatch(synth);
+	},
+	sendDrop: function(e) {
+		var synth = this.makeDragEvent("drop", e.target, e, this.dragEvent.dragInfo);
+		enyo.dispatch(synth);
+	},
+	startTracking: function(e) {
+		// Note: 'tracking' flag indicates interest in mousemove, it's turned off
+		// on mouseup
+		// We reset tracking data whenever hysteresis is satisfied: we only want
+		// to send 'draggable' gestures as dragStart.
+		this.tracking = true;
+		this.px0 = e.pageX;
+		this.py0 = e.pageY;
+	},
+	stopTracking: function() {
+		this.tracking = false;
+	},
+	startMousehold: function(inEvent) {
+		if (this.holdpulseJob) {
+			this.stopMousehold(inEvent);
+		}
+		var synth = {
+			type: "mousehold",
+			target: inEvent.target,
+			holdStart: new Date().getTime(),
+			clientX: inEvent.clientX,
+			clientY: inEvent.clientY,
+			pageX: inEvent.pageX,
+			pageY: inEvent.pageY
+		};
+		enyo.job("enyo.gesture.mousehold", enyo.bind(this, "sendMousehold", synth), this.holdDelay);
+	},
+	sendMousehold: function(inEvent) {
+		if(!this.tracking)return;
+		enyo.dispatch(inEvent);
+		if(this.tracking)this.startMouseholdPulse(inEvent);
+	},
+	startMouseholdPulse: function(inEvent) {
+		// send a pulse every 'pulseInterval' ms
+		inEvent.type = "mouseholdpulse";
+		this.holdpulseJob = setInterval(enyo.bind(this, "sendMouseholdPulse", inEvent), this.pulseInterval);
+	},
+	sendMouseholdPulse: function(inEvent) {
+		inEvent.holdTime = new Date().getTime() - inEvent.holdStart;
+		enyo.dispatch(inEvent);
+	},
+	stopMousehold: function(e) {
+		enyo.job.stop("enyo.gesture.mousehold");
+		if (this.holdpulseJob) {
+			clearInterval(this.holdpulseJob);
+			this.holdpulseJob = 0;
+			this.sendMouseRelease(e);
+		}
+	},
+	sendMouseRelease: function(e) {
+		this.send("mouserelease", e);
+	},
+	send: function(inName, e, inProps) {
+		var synth = {
+			type: inName,
+			pageX: e && e.pageX,
+			pageY: e && e.pageY,
+			target: this.target,
+			// FIXME: prompted by an example that assumed click event would have prevent default (what does that even do?)
+			// synthesized events are not dom events, but it's reasonable to expect they have a similar api
+			// what else do we need to add?
+			preventDefault: enyo.nop
+		};
+		enyo.mixin(synth, inProps);
+		enyo.dispatch(synth);
+		return synth;
+	}
 };
-},
-sendDragStart: function(a) {
-this.dragEvent = this.makeDragEvent("dragstart", this.target, a), enyo.dispatch(this.dragEvent);
-},
-sendDrag: function(a) {
-var b = this.makeDragEvent("dragover", a.target, a, this.dragEvent.dragInfo);
-enyo.dispatch(b), b.type = "drag", b.target = this.dragEvent.target, enyo.dispatch(b);
-},
-sendDragFinish: function(a) {
-var b = this.makeDragEvent("dragfinish", this.dragEvent.target, a, this.dragEvent.dragInfo);
-return b.preventClick = function() {
-this._preventClick = !0;
-}, enyo.dispatch(b), b._preventClick;
-},
-sendDragOut: function(a) {
-var b = this.makeDragEvent("dragout", a.target, a, this.dragEvent.dragInfo);
-enyo.dispatch(b);
-},
-sendDrop: function(a) {
-var b = this.makeDragEvent("drop", a.target, a, this.dragEvent.dragInfo);
-enyo.dispatch(b);
-},
-startTracking: function(a) {
-this.tracking = !0, this.px0 = a.pageX, this.py0 = a.pageY;
-},
-stopTracking: function() {
-this.tracking = !1;
-},
-startMousehold: function(a) {
-if (this.holdpulseJob) throw "re-entrant startMousehold";
-var b = {
-type: "mousehold",
-target: a.target,
-holdStart: (new Date).getTime(),
-clientX: a.clientX,
-clientY: a.clientY,
-pageX: a.pageX,
-pageY: a.pageY
-};
-enyo.job("enyo.gesture.mousehold", enyo.bind(this, "sendMousehold", b), this.holdDelay);
-},
-sendMousehold: function(a) {
-enyo.dispatch(a), this.startMouseholdPulse(a);
-},
-startMouseholdPulse: function(a) {
-a.type = "mouseholdpulse", this.holdpulseJob = setInterval(enyo.bind(this, "sendMouseholdPulse", a), this.pulseInterval);
-},
-sendMouseholdPulse: function(a) {
-a.holdTime = (new Date).getTime() - a.holdStart, enyo.dispatch(a);
-},
-stopMousehold: function(a) {
-enyo.job.stop("enyo.gesture.mousehold"), this.holdpulseJob && (clearInterval(this.holdpulseJob), this.holdpulseJob = 0, this.sendMouseRelease(a));
-},
-sendMouseRelease: function(a) {
-this.send("mouserelease", a);
-},
-send: function(a, b, c) {
-var d = {
-type: a,
-pageX: b && b.pageX,
-pageY: b && b.pageY,
-target: this.target,
-preventDefault: enyo.nop
-};
-return enyo.mixin(d, c), enyo.dispatch(d), d;
-}
-}, enyo.requiresWindow(function() {
-window.PalmSystem && (PalmSystem.useSimulatedMouseClicks && PalmSystem.useSimulatedMouseClicks(!0), enyo.gesture.focusAtPoint = function(a) {
-enyo.gesture._isFocusing = !0, PalmSystem.simulateMouseClick(a.pageX, a.pageY, !0), PalmSystem.simulateMouseClick(a.pageX, a.pageY, !1);
-}, enyo.gesture.requiresDomMousedown = function(a) {
-return a.dispatchTarget.requiresDomMousedown || a.detail == 2;
-}, enyo.gesture.focusByEvent = function(a) {
-enyo.keyboard.suspend();
-var b = a.dispatchTarget;
-this.focusNode(b.requiresNodeFocus ? b.hasNode() : a.target), enyo.keyboard.resume(), this.focusAtPoint(a);
-});
+
+// when on device, implement focus at point system which defers focus until mouseup.
+enyo.requiresWindow(function() {
+	if(!window.PalmSystem){
+		var cancel=function(e){if(e.isPrimary!==false)enyo.gesture.cancelTracking(e);};
+		window.addEventListener("blur",cancel,false);
+		window.addEventListener("pagehide",cancel,false);
+		window.addEventListener("pointercancel",cancel,true);
+		if(!window.PointerEvent)window.addEventListener("touchcancel",cancel,true);
+		document.addEventListener("visibilitychange",function(e){if(document.hidden)cancel(e);});
+	}
+	if (window.PalmSystem) {
+		
+		// FIXME: inform system we are simulating clicks
+		// corrects selection menu positioning
+		// Not currently implemented for Pre3.
+		if(PalmSystem.useSimulatedMouseClicks) {
+			PalmSystem.useSimulatedMouseClicks(true);
+		}
+		//
+		enyo.gesture.focusAtPoint = function(e) {
+			enyo.gesture._isFocusing = true;
+			// note: these events are asynchronous, but apparently can be called in order.
+			PalmSystem.simulateMouseClick(e.pageX, e.pageY, true);
+			PalmSystem.simulateMouseClick(e.pageX, e.pageY, false);
+		}
+
+		enyo.gesture.requiresDomMousedown = function(e) {
+			// e.detail == 2 means mousedown is part of a doubleclick; require dom mousedown in this case to preserve
+			// device doubleclick select behavior.
+			return e.dispatchTarget.requiresDomMousedown || (e.detail == 2);
+		}
+
+		enyo.gesture.focusByEvent = function(e) {
+			// FIXME: keyboard will toggle briefly unless it is suspended/resumed bracketing call to focusNode
+			enyo.keyboard.suspend();
+			// FIXME: blur/focus target synchonrously so that change events happen before click.
+			// remove when we have a single synchronous "focusAtPoint" api.
+			// NOTE: some focusing controls like richtext have internal non-focusable nodes.
+			// Focusing these nodes briefly toggles device keyboard, so instead focus control node
+			// if control says so via requiresNodeFocus property
+			var c = e.dispatchTarget;
+			this.focusNode(c.requiresNodeFocus ? c.hasNode() : e.target);
+			enyo.keyboard.resume();
+			this.focusAtPoint(e);
+		}
+	}
 });
 
 // dom/DomNode.js
@@ -4787,6 +5021,8 @@ enyo.kind({
 	name:"enyo.MotionButton",
 	kind:enyo.Control,
 	nodeTag:"button",
+	requiresDomMousedown:true,
+	requiresDomClick:true,
 	className:"enyo-motion-button",
 	domAttributes:{type:"button"},
 	published:{disabled:false,busy:false},
@@ -10409,224 +10645,340 @@ return Math.floor(a * this.triggerRatio);
 
 // palm/controls/menu/Menu.js
 
+/**
+A control that displays a set of items in a popup.
+
+	{kind: "Menu"}
+	
+Items can be specified as child components of the Menu:
+
+	{kind: "Menu", components: [
+		{caption: "Palm"},
+		{caption: "Yahoo"},
+		{caption: "Facebook"}
+	]}
+
+Items can also be set with <code>setItems</code>, like this:
+
+	this.$.menu.setItems(["Palm", "Yahoo", "Facebook"]);
+
+By default, items are instances of <a href="#enyo.MenuItem">MenuItem</a>.  But you can change this to use different kinds for items.
+Here is an example using <a href="#enyo.MenuCheckItem">MenuCheckItem</a>:
+
+	{kind: "Menu", defaultKind: "MenuCheckItem"}
+
+To open the popup menu at the center, do the following:
+
+	openPopup: function() {
+		this.$.menu.openAtCenter();
+	}
+*/
 enyo.kind({
-name: "enyo.Menu",
-kind: enyo.Popup,
-published: {
-autoCloseSubItems: !0
-},
-modal: !0,
-showFades: !0,
-className: "enyo-popup enyo-popup-menu",
-chrome: [ {
-name: "client",
-className: "enyo-menu-inner",
-kind: "BasicScroller",
-onScroll: "scrollerScroll",
-autoVertical: !0,
-vertical: !1,
-layoutKind: "OrderedLayout"
-} ],
-defaultKind: "MenuItem",
-create: function() {
-this.inherited(arguments), this.styleLastItem(), this.showFades && this.createChrome([ {
-kind: "ScrollFades",
-className: "enyo-menu-scroll-fades",
-topFadeClassName: "enyo-menu-top-fade",
-bottomFadeClassName: "enyo-menu-bottom-fade",
-leftFadeClassName: "",
-rightFadeClassName: ""
-} ]);
-},
-removeControl: function(a) {
-this.inherited(arguments), a == this._lastItem && (this._lastItem = null);
-},
-destroyControls: function() {
-this._lastItem = null, this.inherited(arguments);
-},
-showingChanged: function() {
-if (this.showing && this.autoCloseSubItems) for (var a = 0, b = this.getControls(), c; c = b[a]; a++) enyo.call(c, "closeAll");
-this.inherited(arguments);
-},
-scrollerScroll: function() {
-this.$.scrollFades && this.$.scrollFades.showHideFades(this.$.client);
-},
-fetchItemByValue: function(a) {
-var b = this.getControls();
-for (var c = 0, d; d = b[c]; c++) if (d.getValue && d.getValue() == a) return d;
-},
-scrollIntoView: function(a, b) {
-this.$.client.scrollIntoView(a, b), this.$.client.calcAutoScrolling();
-},
-flow: function() {
-this.inherited(arguments), this.styleLastItem();
-},
-_locateLastItem: function(a) {
-if (a.getOpen && !a.getOpen()) return a;
-var b = a.getControls(), c = b.length;
-return c ? this._locateLastItem(b[c - 1]) : a;
-},
-locateLastItem: function() {
-return this._locateLastItem(this);
-},
-styleLastItem: function() {
-this._lastItem && !this._lastItem.destroyed && this._lastItem.addRemoveMenuLastStyle(!1);
-var a = this.locateLastItem();
-a && a.addRemoveMenuLastStyle && (a.addRemoveMenuLastStyle(!0), this._lastItem = a);
-}
+	name: "enyo.Menu",
+	kind: enyo.Popup,
+	published: {
+		// whenever the menu is opened, any sub-items will be shown closed
+		autoCloseSubItems: true
+	},
+	modal: true,
+	showFades: true,
+	className: "enyo-popup enyo-popup-menu",
+	chrome: [
+		{name: "client", className: "enyo-menu-inner", kind: "BasicScroller", onScroll: "scrollerScroll", autoVertical: true, vertical: false, layoutKind: "OrderedLayout"}
+	],
+	defaultKind: "MenuItem",
+	//* @protected
+	create: function() {
+		this.inherited(arguments);
+		this.styleLastItem();
+		if (this.showFades) {
+			this.createChrome([{kind: "ScrollFades", className: "enyo-menu-scroll-fades", topFadeClassName: "enyo-menu-top-fade", bottomFadeClassName: "enyo-menu-bottom-fade", leftFadeClassName: "", rightFadeClassName: ""}]);
+		}
+	},
+	removeControl: function(inControl) {
+		this.inherited(arguments);
+		if (inControl == this._lastItem) {
+			this._lastItem = null;
+		}
+	},
+	destroyControls: function() {
+		this._lastItem = null;
+		this.inherited(arguments);
+	},
+	showingChanged: function() {
+		if (this.showing) {
+			if (this.autoCloseSubItems) {
+				for (var i=0, c$=this.getControls(), c; c=c$[i]; i++) {
+					enyo.call(c, "closeAll");
+				}
+			}
+		}
+		this.inherited(arguments);
+	},
+	scrollerScroll: function() {
+		this.$.scrollFades && this.$.scrollFades.showHideFades(this.$.client);
+	},
+	fetchItemByValue: function(inValue) {
+		var items=this.getControls(),fallback;
+		for(var i=0,c;c=items[i];i++){
+			if(!c.getValue)continue;
+			var value=c.getValue();
+			if(value===inValue)return c;
+			if(fallback===undefined&&value!==""&&inValue!==""&&value!=null&&inValue!=null&&value==inValue)fallback=c;
+		}
+		return fallback;
+	},
+	scrollIntoView: function(inY, inX) {
+		this.$.client.scrollIntoView(inY, inX);
+		this.$.client.calcAutoScrolling();
+	},
+	flow: function() {
+		this.inherited(arguments);
+		this.styleLastItem();
+	},
+	_locateLastItem: function(inControl) {
+		if (inControl.getOpen && !inControl.getOpen()) {
+			return inControl;
+		} else {
+			var controls = inControl.getControls();
+			var c = controls.length;
+			return c ? this._locateLastItem(controls[c-1]) : inControl;
+		}
+	},
+	locateLastItem: function() {
+		return this._locateLastItem(this);
+	},
+	// NOTE: dynamically style the very bottom visible menu item
+	// this is so that we can make sure to hide any bottom border.
+	styleLastItem: function() {
+		if (this._lastItem && !this._lastItem.destroyed) {
+			this._lastItem.addRemoveMenuLastStyle(false);
+		}
+		var b = this.locateLastItem();
+		if (b && b.addRemoveMenuLastStyle) {
+			b.addRemoveMenuLastStyle(true);
+			this._lastItem = b;
+		}
+	}
 });
 
 // palm/controls/menu/MenuItem.js
 
+/**
+A labeled item with icon.  It is meant to go inside a <a href="#enyo.Menu">Menu</a>.
+*/
+// FIXME: do we need (for simplicity / performance) an item that doesn't support sub-items?
 enyo.kind({
-name: "enyo.MenuItem",
-kind: enyo.Control,
-published: {
-caption: "",
-value: undefined,
-icon: "",
-orderStyle: "",
-open: !1,
-disabled: !1,
-hideIcon: !1,
-tapHighlight: !0
-},
-indentPadding: 24,
-needsItemChrome: !1,
-events: {
-onclick: "menuItemClick"
-},
-defaultKind: "MenuItem",
-chrome: [ {
-name: "item",
-kind: enyo.Item,
-className: "enyo-menuitem",
-tapHighlight: !0,
-align: "center",
-onclick: "itemClick"
-} ],
-itemChrome: [ {
-name: "icon",
-kind: enyo.Image,
-className: "enyo-menuitem-icon"
-}, {
-name: "caption",
-flex: 1
-}, {
-name: "arrow",
-kind: enyo.CustomButton,
-toggling: !0,
-showing: !1,
-className: "enyo-menuitem-arrow"
-} ],
-captionClassName: "enyo-menuitem-caption",
-_depth: 0,
-create: function(a) {
-this.inherited(arguments), this.value === undefined && (this.value = this.caption), this.caption = this.caption || this.content || this.value, this.needsItemChrome && this.validateItemChrome(), this.setCaptionControl(this.$.item), this.$.item.addClass(this.itemClassName), this.iconChanged(), this.captionChanged(), this.openChanged(), this.disabledChanged(), this.tapHighlightChanged();
-},
-addControl: function(a) {
-!a.isChrome && !this.$.client && (this.validateItemChrome(), this.$.arrow.setShowing(!0), this.createChrome([ {
-name: "client",
-kind: enyo.BasicDrawer,
-open: !1,
-layoutKind: "OrderedLayout"
-} ])), this.inherited(arguments);
-},
-validateItemChrome: function() {
-this.$.caption || this.createItemChrome();
-},
-createItemChrome: function() {
-this.$.item.setLayoutKind("HFlexLayout"), this.$.item.createComponents(this.itemChrome, {
-owner: this
-}), this.generated && this.$.item.render(), this.setCaptionControl(this.$.caption), this.captionChanged();
-},
-styleDepth: function() {
-this.$.item.applyStyle("padding-left", this._depth * this.indentPadding + "px");
-},
-hasControls: function() {
-return this.getControls().length;
-},
-flowMenu: function() {
-var a = this.getControls();
-this.$.item.addRemoveClass("enyo-menu-has-items", a.length);
-for (var b = 0, c; c = a[b]; b++) c.styleDepth && (c._depth = this._depth + 1, c.styleDepth());
-},
-flow: function() {
-this.flowMenu(), this.captionControl && this.captionControl.addClass(this.captionClassName), this.inherited(arguments);
-},
-setCaptionControl: function(a) {
-this.captionControl = a;
-},
-captionChanged: function() {
-this.captionControl.setContent(this.caption);
-},
-iconChanged: function() {
-this.icon && this.validateItemChrome(), this.$.icon && (this.$.icon.setSrc(this.icon ? enyo.path.rewrite(this.icon) : ""), this.$.icon.setShowing(!this.hideIcon && this.icon));
-},
-hideIconChanged: function() {
-this.$.icon.setShowing(!this.hideIcon);
-},
-disabledChanged: function() {
-this.$.item.setDisabled(this.disabled);
-},
-tapHighlightChanged: function() {
-this.$.item.tapHighlight = this.tapHighlight;
-},
-fetchMenu: function() {
-var a = this.parent;
-while (a) {
-if (a instanceof enyo.Menu) return a;
-a = a.parent;
-}
-},
-itemClick: function(a, b) {
-if (this.hasControls()) this.setOpen(!this.open); else {
-var c = this.fetchMenu();
-c && c.close();
-}
-this.doClick(b);
-},
-clickHandler: function() {},
-isLastControl: function() {
-var a = this.container ? this.container.getControls() : [];
-return this == a[a.length - 1];
-},
-openChanged: function() {
-this.$.client && (this.$.item.addRemoveClass("collapsed", !this.open), this.$.arrow.setDepressed(this.open), this.$.client.setOpen(this.open));
-if (this.generated && this.isLastControl()) {
-var a = this.fetchMenu();
-a && a.styleLastItem();
-}
-},
-closeAll: function() {
-this.setOpen(!1);
-for (var a = 0, b = this.getControls(), c; c = b[a]; a++) enyo.call(c, "closeAll");
-},
-addRemoveMenuLastStyle: function(a) {
-this.$.item.addRemoveClass("enyo-menu-last", a);
-},
-orderStyleChanged: function(a) {
-this.$.item.removeClass(a), this.$.item.addClass(this.orderStyle);
-},
-addRemoveItemClass: function(a, b) {
-this.$.item.addRemoveClass(a, b);
-}
-}), enyo.kind({
-name: "enyo.MenuCheckItem",
-kind: enyo.MenuItem,
-published: {
-checked: !1
-},
-captionClassName: "enyo-menucheckitem-caption",
-create: function() {
-this.inherited(arguments), this.checkedChanged();
-},
-checkedChanged: function() {
-this.$.item.checked = this.checked, this.$.item.stateChanged("checked");
-},
-setSelected: function(a) {
-this.setChecked(a);
-}
+	name: "enyo.MenuItem",
+	kind: enyo.Control,
+	published: {
+		caption: "",
+		value: undefined,
+		icon: "",
+		orderStyle: "",
+		open: false,
+		disabled: false,
+		hideIcon: false,
+		tapHighlight: true
+	},
+	indentPadding: 24,
+	needsItemChrome: false,
+	events: {
+		onclick: "menuItemClick"
+	},
+	defaultKind: "MenuItem",
+	chrome: [
+		{name: "item", kind: enyo.Item, className: "enyo-menuitem", tapHighlight: true, align: "center", onclick: "itemClick"}
+		// NOTE: item chrome and client are created if needed
+	],
+	itemChrome: [
+		{name: "icon", kind: enyo.Image, className: "enyo-menuitem-icon"},
+		{name: "caption", flex: 1},
+		{name: "arrow", kind: enyo.CustomButton, toggling: true, showing: false, className: "enyo-menuitem-arrow"}
+	],
+	captionClassName: "enyo-menuitem-caption",
+	_depth: 0,
+	//* @protected
+	create: function(inProps) {
+		this.inherited(arguments);
+		if (this.value === undefined) {
+			this.value = this.caption;
+		}
+		this.caption = this.caption || this.content || this.value;
+		if (this.needsItemChrome) {
+			this.validateItemChrome();
+		}
+		this.setCaptionControl(this.$.item);
+		this.$.item.addClass(this.itemClassName);
+		this.iconChanged();
+		this.captionChanged();
+		this.openChanged();
+		this.disabledChanged();
+		this.tapHighlightChanged();
+	},
+	addControl: function(inControl) {
+		// Optimization: dynamically add a client region, if we have controls.
+		// FIXME: this optimization makes using MenuItem in a flyweight context problematic
+		// because our controls can change while rendering.
+		// For example, if a PopupList, which uses a flyweigted MenuItem has an icon only in 
+		// its second item, but not its first, then these controls will change when the 2nd row
+		// is rendered due to the call to setIcon.
+		if (!inControl.isChrome && !this.$.client) {
+			this.validateItemChrome();
+			this.$.arrow.setShowing(true);
+			this.createChrome([{
+				name: "client",
+				kind: enyo.BasicDrawer,
+				open: false,
+				layoutKind: "OrderedLayout"
+			}]);
+		}
+		this.inherited(arguments);
+	},
+	validateItemChrome: function() {
+		if (!this.$.caption) {
+			this.createItemChrome();
+		}
+	},
+	createItemChrome: function() {
+		this.$.item.setLayoutKind("HFlexLayout");
+		this.$.item.createComponents(this.itemChrome, {owner: this});
+		if (this.generated) {
+			this.$.item.render();
+		}
+		this.setCaptionControl(this.$.caption);
+		this.captionChanged();
+	},
+	styleDepth: function() {
+		this.$.item.applyStyle("padding-left", (this._depth * this.indentPadding) + "px");
+	},
+	hasControls: function() {
+		return this.getControls().length;
+	},
+	flowMenu: function() {
+		var controls = this.getControls();
+		this.$.item.addRemoveClass("enyo-menu-has-items", controls.length);
+		for (var i=0, c; c=controls[i]; i++) {
+			if (c.styleDepth) {
+				c._depth = this._depth +1;
+				c.styleDepth();
+			}
+		}
+	},
+	flow: function() {
+		this.flowMenu();
+		// FIXME: it's important that captionClassName be set right before rendering to ensure
+		// that it's not incorrectly set on the wrong captionControl.
+		this.captionControl && this.captionControl.addClass(this.captionClassName);
+		this.inherited(arguments);
+	},
+	setCaptionControl: function(inControl) {
+		this.captionControl = inControl;
+	},
+	captionChanged: function() {
+		this.captionControl.setContent(this.caption);
+	},
+	iconChanged: function() {
+		if (this.icon) {
+			this.validateItemChrome();
+		}
+		if (this.$.icon) {
+			this.$.icon.setSrc(this.icon ? enyo.path.rewrite(this.icon) : "");
+			this.$.icon.setShowing(!this.hideIcon && this.icon);
+		}
+	},
+	hideIconChanged: function() {
+		if(this.$.icon)this.$.icon.setShowing(!this.hideIcon&&!!this.icon);
+	},
+	disabledChanged: function() {
+		this.$.item.setDisabled(this.disabled);
+	},
+	tapHighlightChanged: function() {
+		this.$.item.tapHighlight = this.tapHighlight;
+	},
+	fetchMenu: function() {
+		var m = this.parent;
+		while (m) {
+			if (m instanceof enyo.Menu) {
+				return m;
+			}
+			m = m.parent;
+		}
+	},
+	itemClick: function(inSender, inEvent) {
+		if(this.disabled)return true;
+		// automate closing of menu on click
+		if (this.hasControls()) {
+			this.setOpen(!this.open);
+		} else {
+			var m = this.fetchMenu();
+			if (m) {
+				m.close();
+			}
+		}
+		this.doClick(inEvent);
+	},
+	// defeat default click handling in favor of clicking on item.
+	clickHandler: function() {
+	},
+	isLastControl: function() {
+		var controls = this.container ? this.container.getControls() : [];
+		return this == controls[controls.length-1];
+	},
+	openChanged: function() {
+		if (this.$.client) {
+			this.$.item.addRemoveClass("collapsed", !this.open);
+			this.$.arrow.setDepressed(this.open);
+			this.$.client.setOpen(this.open);
+		}
+		// NOTE: if we are the bottom control, tell menu we need to update bottom styling
+		if (this.generated && this.isLastControl()) {
+			var m = this.fetchMenu();
+			if (m) {
+				m.styleLastItem();
+			}
+		}
+	},
+	closeAll: function() {
+		this.setOpen(false);
+		for (var i=0, c$=this.getControls(), c; c=c$[i]; i++) {
+			enyo.call(c, "closeAll");
+		}
+	},
+	addRemoveMenuLastStyle: function(inLast) {
+		this.$.item.addRemoveClass("enyo-menu-last", inLast);
+	},
+	orderStyleChanged: function(inOldOrderStyle) {
+		this.$.item.removeClass(inOldOrderStyle);
+		this.$.item.addClass(this.orderStyle);
+	},
+	addRemoveItemClass: function(inClass, inTrueToAdd) {
+		this.$.item.addRemoveClass(inClass, inTrueToAdd);
+	}
+});
+
+/**
+An labeled item with icon and checkmark.  It is meant to go inside a <a href="#enyo.Menu">Menu</a>.
+*/
+enyo.kind({
+	name: "enyo.MenuCheckItem",
+	kind: enyo.MenuItem,
+	published: {
+		checked: false
+	},
+	captionClassName: "enyo-menucheckitem-caption",
+	//* @protected
+	create: function() {
+		this.inherited(arguments);
+		this.checkedChanged();
+	},
+	checkedChanged: function() {
+		this.$.item.checked = this.checked;
+		this.$.item.stateChanged("checked");
+	},
+	setSelected: function(inSelected) {
+		this.setChecked(inSelected);
+	}
 });
 
 // palm/controls/popup/PopupSelect.js
@@ -10659,6 +11011,7 @@ enyo.kind({
 		onSelect: ""
 	},
 	className: "enyo-popup enyo-popup-menu enyo-popupselect",
+	domAttributes:{tabindex:"-1"},
 	canCreateItems: false,
 	//* @protected
 	importProps: function(inProps) {
@@ -10711,12 +11064,32 @@ enyo.kind({
 		return !this.hasItems ? this.fetchItemDataByValue(inValue) : this.inherited(arguments);
 	},
 	fetchItemDataByValue: function(inValue) {
+		var fallback;
 		for(var i=0;i<this.items.length;i++){
 			var c=this.items[i];if(c==null)continue;
 			c=enyo.isString(c)?{caption:c,value:c}:enyo.clone(c);
 			if(c.value===undefined)c.value=c.caption;
-			if(c.value==inValue)return c;
+			if(c.value===inValue)return c;
+			if(fallback===undefined&&c.value!==""&&inValue!==""&&c.value!=null&&inValue!=null&&c.value==inValue)fallback=c;
 		}
+		return fallback;
+	},
+	keydownHandler:function(inSender,e){
+		if(!this.isOpen)return this.inherited(arguments);
+		var controls=this.getControls().filter(function(c){return c.getValue&&!c.disabled&&c.showing;});
+		if(!controls.length)return this.inherited(arguments);
+		var i=controls.indexOf(this.selected),next;
+		switch(e.key){
+			case "ArrowDown":next=controls[(i+1)%controls.length];break;
+			case "ArrowUp":next=controls[(i<=0?controls.length:i)-1];break;
+			case "Home":next=controls[0];break;
+			case "End":next=controls[controls.length-1];break;
+			case "Enter":case " ":
+				if(i>=0){e.preventDefault();this.close();this.menuItemClick(controls[i]);return true;}
+				return;
+			default:return this.inherited(arguments);
+		}
+		e.preventDefault();this.setSelected(next);this.scrollToSelected();return true;
 	},
 	scrollToSelected: function() {
 		if(this.selected&&this.selected.getBounds){var b=this.selected.getBounds();this.scrollIntoView(b.top);}
@@ -10753,6 +11126,7 @@ enyo.kind({
 	},
 	menuItemClick: function(inSender, inEvent) {
 		if(typeof inEvent.rowIndex!=="number"||inEvent.rowIndex%1||inEvent.rowIndex<0||inEvent.rowIndex>=this.items.length)return;
+		var item=this.items[inEvent.rowIndex];if(item==null||item.disabled)return;
 		this._itemClicked=true;
 		if(this.selected===inEvent.rowIndex)this.selectedChanged(this.selected);else this.setSelected(inEvent.rowIndex);
 	},
@@ -10761,8 +11135,10 @@ enyo.kind({
 	listSetupRow: function(inSender, inIndex) {
 		var l = this.items.length;
 		if (inIndex < l && this.$.item) {
-			var item = this.items[inIndex];
-			var caption = enyo.isString(item) ? item : item.caption;
+			var item=this.items[inIndex];
+			if(item==null)item={caption:"",disabled:true};
+			var caption=enyo.isString(item)?item:item.caption;
+			this.$.item.setDisabled(!!item.disabled);
 			this.$.item.addRemoveItemClass("enyo-single", l == 1);
 			this.$.item.addRemoveItemClass("enyo-first", inIndex == 0);
 			this.$.item.addRemoveItemClass("enyo-last", inIndex == l-1);
@@ -10777,20 +11153,21 @@ enyo.kind({
 		}
 	},
 	fetchIndexByValue: function(inValue) {
+		var fallback;
 		for(var i=0;i<this.items.length;i++){
 			var item=this.items[i];if(item==null)continue;
 			var v=this.fetchItemValue(item);
-			if (v == inValue) {
-				return i;
-			}
+			if(v===inValue)return i;
+			if(fallback===undefined&&v!==""&&inValue!==""&&v!=null&&inValue!=null&&v==inValue)fallback=i;
 		}
+		return fallback;
 	},
 	fetchItemValue: function(inItem) {
 		return enyo.isString(inItem) ? inItem : (inItem.value === undefined ? inItem.caption : inItem.value);
 	},
 	fetchValue: function(inIndex) {
 		var item = this.items[inIndex];
-		if (item !== undefined) {
+		if (item != null) {
 			return this.fetchItemValue(item);
 		}
 	},
@@ -10801,6 +11178,26 @@ enyo.kind({
 		if (this.$.list && this.$.list.prepareRow(inIndex)) {
 			return this.$.item;
 		}
+	},
+	keydownHandler:function(inSender,e){
+		if(!this.isOpen)return this.inherited(arguments);
+		var indices=[];
+		for(var j=0;j<this.items.length;j++)if(this.items[j]!=null&&!this.items[j].disabled)indices.push(j);
+		if(!indices.length)return this.inherited(arguments);
+		var i=indices.indexOf(this.selected),next;
+		switch(e.key){
+			case "ArrowDown":next=indices[(i+1)%indices.length];break;
+			case "ArrowUp":next=indices[(i<=0?indices.length:i)-1];break;
+			case "Home":next=indices[0];break;
+			case "End":next=indices[indices.length-1];break;
+			case "Enter":case " ":
+				if(i>=0){e.preventDefault();this.close();this.menuItemClick(null,{rowIndex:indices[i]});return true;}
+				return;
+			default:return this.inherited(arguments);
+		}
+		e.preventDefault();this.setSelected(next);
+		if(this.$.list&&this.generated)this.$.list.render();
+		this.scrollToSelected();return true;
 	},
 	scrollToSelected: function() {
 		if(this.selected==null||this.selected<0)return;
@@ -11011,11 +11408,17 @@ enyo.kind({
 	},
 	openPopup: function(inEvent) {
 		if(this.disabled||!this.items.length||this.popup.isOpen)return;
+		this._keyboardPopup=!!(inEvent&&(inEvent.type==="keydown"||inEvent.key));
 		this.popup.openAroundControl(this,false,this.popupAlign);
 		this.setAttribute("aria-expanded",String(!!this.popup.isOpen));
 		this.popup.scrollToSelected();
+		if(this._keyboardPopup&&this.popup.hasNode())this.popup.hasNode().focus();
 	},
-	popupClosed:function(){this.setAttribute("aria-expanded","false");},
+	popupClosed:function(){
+		this.setAttribute("aria-expanded","false");
+		if(this._keyboardPopup&&!this.disabled&&this.hasNode())this.hasNode().focus();
+		this._keyboardPopup=false;
+	},
 	keydownHandler:function(inSender,e){
 		if(this.disabled)return;
 		if(e.key==="Enter"||e.key===" "||e.key==="ArrowDown"){
@@ -11042,21 +11445,15 @@ enyo.kind({
 		this.valueChanged();
 	},
 	valueChanged: function(inOldValue) {
-		var i = this.popup.fetchItemByValue(this.value);
-		if (!i) {
-			i = this.fetchDefaultItem();
-			this.value = i ? i.getValue() : "";
+		var i=this.popup.fetchItemByValue(this.value);
+		if(!i)i=this.popup.fetchItemByValue(inOldValue)||this.fetchDefaultItem();
+		if(!i&&this.items.length){
+			var first=this.items[0];
+			if(first!=null)i=enyo.isString(first)?{caption:first,value:first}:first;
 		}
-		if (this.value != inOldValue) {
-			// disallow changes to invalid values
-			if (i === undefined) {
-				this.value = inOldValue;
-			} else {
-				// set content and style selection
-				this.updateItem(i);
-				this.popup.setSelected(i);
-			}
-		}
+		if(!i){this.value=undefined;this.popup.setSelected(null);this.item.setShowing(false);return;}
+		this.value=i.getValue?i.getValue():(i.value===undefined?i.caption:i.value);
+		this.updateItem(i);this.popup.setSelected(i);
 	},
 	updateItem: function(inItem) {
 		if (!this.hideItem) {
@@ -11073,7 +11470,7 @@ enyo.kind({
 		this.setValue(inSelected.value);
 		this.selected = inSelected;
 		this.doSelect(inSelected, this.item);
-		if (this.value != oldValue) {
+		if (this.value !== oldValue) {
 			this.doChange(this.value, oldValue);
 		}
 	}
@@ -11144,7 +11541,8 @@ enyo.kind({
 		var i=this.popup.fetchIndexByValue(this.value);
 		if(i===undefined){
 			var previous=this.popup.fetchIndexByValue(inOldValue);
-			i=previous!==undefined?previous:(this.items.length?0:undefined);
+			i=previous;
+			if(i===undefined)for(var j=0;j<this.items.length;j++)if(this.items[j]!=null){i=j;break;}
 		}
 		if(i===undefined){
 			this.value=undefined;this.popup.selected=null;this.item.setShowing(false);return;
@@ -11164,7 +11562,7 @@ enyo.kind({
 		this.addRemoveChecked(inSelected, true);
 	},
 	addRemoveChecked: function(inIndex, inChecked) {
-		if (inIndex >= 0) {
+		if (typeof inIndex==="number"&&inIndex>=0) {
 			var item = this.popup.fetchItem(inIndex);
 			if (item) {
 				item.setChecked(inChecked);
@@ -11177,7 +11575,7 @@ enyo.kind({
 		if (v !== undefined) {
 			var oldValue = this.value;
 			this.setValue(v);
-			if (this.value != oldValue) {
+			if (this.value !== oldValue) {
 				this.doChange(this.value, oldValue);
 			}
 		}
