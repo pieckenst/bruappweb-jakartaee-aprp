@@ -10,5 +10,21 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,"http://local
  await page.getByRole("button",{name:"Показать действия"}).click();await page.getByRole("button",{name:"Архив"}).click();
  await page.getByRole("button",{name:"Сменить тему"}).click();assert.equal(await page.locator("html").getAttribute("data-bru-theme"),"dark");
  await page.setViewportSize({width:1920,height:1080});await page.getByRole("button",{name:"Широкая компоновка"}).click();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ const core=await page.evaluate(()=>{
+ const child={flex:1,domStyles:{}},explicit={flex:1,domStyles:{width:"0px"}};
+ const layout=new enyo.HFlexLayout();layout.flowExtent([child,explicit],"width","w");
+ child.flex=0;explicit.flex=0;layout.flowExtent([child,explicit],"width","w");
+ const natural=child.domStyles.width===undefined,explicitKept=explicit.domStyles.width==="0px";
+ const host=document.createElement("div");document.body.appendChild(host);
+ const pane=new enyo.SlidingPane({style:"width:700px;height:220px",canAnimate:false,components:[{name:"one",kind:"SlidingView",width:"240px"},{name:"two",kind:"SlidingView",flex:1}]});
+ pane.renderInto(host);pane.removeClass("enyo-fit");pane.setMultiView(true);
+ const second=pane.views[1],widthBefore=second.domStyles.width,flexBefore=second.flex;
+ pane.setMultiView(false);
+ const narrow=pane.views.every(v=>v.flex===0&&v.fixedWidth&&v.domStyles.width==="100.0%")&&(!second.hasNode()||!Number(second.hasNode().style.webkitBoxFlex));
+ pane.setMultiView(true);
+ const wide=second.flex===flexBefore&&second.domStyles.width===widthBefore;
+ pane.destroy();host.remove();return {natural,explicitKept,narrow,wide};
+ });
+ assert.deepEqual(core,{natural:true,explicitKept:true,narrow:true,wide:true});
  assert.deepEqual(errors,[]);console.log("Luna showcase smoke passed in "+mode);
  }finally{if(browser)await browser.close();server.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
