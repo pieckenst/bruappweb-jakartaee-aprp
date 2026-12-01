@@ -24,3 +24,22 @@ This tracks the archived 2026-12-01/02 research plan (not a claim of full visual
 
 ## Validation boundaries
 The UI CI uses Chromium and a local HTTP fixture. It does not validate live GlassFish, SQL Server, actual TV remotes, physical high-refresh panels, Safari/Firefox or pixel-level appearance on real devices. Original Android artwork is not copied. The early ColorOS code available in the research is incomplete; the project implements the researched mechanisms, not a purported exact OS clone.
+
+## Fourth-iteration additions and explicit gaps
+
+| Research requirement | Actual implementation / scope |
+|---|---|
+| Eight independent token groups | materials.css extends surface/elevation/accent/semantic/typography/density/motion/shape; scale, texture, rendering policy and TV density settings |
+| Native control states | shared state observer and press policy, original RadioGroup animated indicator, native input/button/list styling; vector checkbox state; remaining SDK vector states are open |
+| Staged ColorOS command changes | replaceCommands: old set exits, new set is installed and enters with stagger; cancellable |
+| Contextual activator, panel header, pullout | real kinds in composition.js, Pullout subclasses Toaster |
+| Application/View menus, ActionBar, QuickSettings | actual BRU commands / settings; search targets existing routes and inputs |
+| Dashboard/WorkspaceOverview | real home page and app menu; actual server facts and native links |
+| NotificationBar / history | persistent footer control and bounded current-tab notification history; no fabricated messages |
+| Modern adaptive panels | explicit modes and container breakpoints, opt-in Flexbox, original SlidingPane resize handling; forms kept alive |
+| Bulk selection and delete | actual Lab7 HTTP mutations, confirmed row collapse, partial-failure handling and fixture test |
+| Full showcase programme | 10 searchable sections with expanded original controls, independent material settings and lifecycle tests; not every SDK kind |
+| Reference visual evidence | computed CSS geometry and CI screenshot matrix; reference images are not an automated pixel oracle |
+| Original assets | previous 197 PNG inventory, source/build parity and CSS URLs retained; additional pixel-level state audit still needed |
+| Calendar representation | transactional date/time wheels implemented; separate calendar grid not implemented |
+| Physical input and cross-browser | Chromium emulation and deterministic RAF verified in prior runs; real hardware and other engines outstanding |

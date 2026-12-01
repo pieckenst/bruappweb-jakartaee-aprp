@@ -35,3 +35,7 @@
 .bru-segment{max-width:min(100%,560px);border-radius:6px}.bru-segment button[aria-pressed=true]{background:linear-gradient(var(--luna-segment-top),var(--luna-segment-bottom));box-shadow:inset 0 4px 6px #0003;color:var(--luna-text)}
 :root[data-bru-layout=tv] :is(.bru-nav-item,.bru-launch,.bru-main button):focus-visible{outline:3px solid var(--luna-focus);outline-offset:3px;box-shadow:0 4px 14px #0004;transform:scale(1.025);z-index:2;position:relative}
 @media(prefers-reduced-motion:reduce){:root[data-bru-layout=tv] :focus-visible{transform:none!important}}
+
+/* Pseudo-element state animation must obey both the OS and application motion policies. */
+:root[data-luna-motion=off] .enyo-checkbox::after{transition:none!important}
+@media(prefers-reduced-motion:reduce){.enyo-checkbox::after{transition:none!important}}
