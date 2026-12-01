@@ -81,3 +81,40 @@ jobs:
           name: enyo-theme-assets
           path: theme-assets.json
           if-no-files-found: ignore
+
+  cross-engine:
+    name: Compatibility (${{ matrix.browser }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Source mode
+        env:
+          ENYO_BROWSER: ${{ matrix.browser }}
+          ENYO_MODE: source
+        run: node tests/ui/browser-compat.cjs
+      - name: Shipped bundle
+        if: always()
+        env:
+          ENYO_BROWSER: ${{ matrix.browser }}
+          ENYO_MODE: build
+        run: node tests/ui/browser-compat.cjs
+      - name: Upload compatibility evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: enyo-compat-${{ matrix.browser }}
+          path: ui-compat/
+          retention-days: 30
+          if-no-files-found: ignore
