@@ -247,6 +247,18 @@ const server=http.createServer((req,res)=>{
   await page.goto(base+'/my.htm');await page.locator('.lab6-car-table').first().waitFor();
   assert(await page.locator('.bru-main button').first().evaluate(el=>parseFloat(getComputedStyle(el).transitionDuration)<.01));
   assert(await page.locator('.bru-main button').first().evaluate(el=>{el.dataset.bruWorking='true';const ok=getComputedStyle(el).animationName==='none';delete el.dataset.bruWorking;return ok;}));
+  // Actual application scripts, with HTTP fixtures rather than live DB.
+  const output=path.resolve('ui-visuals',mode,'applications');fs.mkdirSync(output,{recursive:true});slow=false;
+  for(const device of [{name:'phone',width:390,height:844},{name:'desktop',width:1440,height:900},{name:'tv',width:1920,height:1080}]){
+   await page.setViewportSize({width:device.width,height:device.height});
+   for(const [name,url] of [['home','/index.jsp'],['lab6','/my.htm'],['lab7','/lab7.jsp'],['lab8','/lab8.xhtml']]){
+    await page.goto(base+url);await page.locator('.bru-nav-item').last().waitFor();
+    if(name==='lab7')await page.locator('#lab7-students tbody tr').first().waitFor();
+    for(const theme of ['light','dark']){await page.evaluate(({theme,device})=>{document.documentElement.dataset.bruTheme=theme;document.documentElement.dataset.bruLayout=device==='tv'?'tv':'auto';BruUI.decorate();},{theme,device:device.name});await page.waitForTimeout(100);
+      await page.screenshot({path:path.join(output,device.name+'-'+name+'-'+theme+'.png'),animations:'disabled'});
+    }
+   }
+  }
   assert.deepEqual(errors,[]);
   console.log('Enyo browser motion smoke passed (mock backend, '+mode+')');
  }finally{if(browser)await browser.close();server.close();}

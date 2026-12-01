@@ -35,3 +35,7 @@
 :root[data-luna-rendering=vector] .enyo-spinner-large{border-width:9px}
 :root[data-luna-motion=off] .enyo-slider-button::after,:root[data-luna-motion=off] .enyo-toggle-button-bar::after{transition:none!important}
 @media(prefers-reduced-motion:reduce){.enyo-slider-button::after,.enyo-toggle-button-bar::after{transition:none!important}}
+
+@keyframes luna-vector-spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+:root[data-luna-rendering=vector] :is(.enyo-spinner,.enyo-spinner-large).enyo-rotating-image{animation:luna-vector-spin 1s linear infinite}
+@media(prefers-reduced-motion:reduce){:root[data-luna-rendering=vector] :is(.enyo-spinner,.enyo-spinner-large).enyo-rotating-image{animation:none}}
