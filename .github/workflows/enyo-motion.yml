@@ -58,6 +58,17 @@ jobs:
         run: |
           ENYO_MODE=source node tests/ui/browser-advanced.cjs
           ENYO_MODE=build node tests/ui/browser-advanced.cjs
+      - name: Live catalogue and screenshot matrix
+        run: |
+          ENYO_MODE=source node tests/ui/browser-catalog.cjs
+          ENYO_MODE=build node tests/ui/browser-catalog.cjs
+      - name: Upload visual evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: enyo-ui-visuals
+          path: ui-visuals/
+          if-no-files-found: ignore
       - name: Upload original artwork audit
         if: always()
         uses: actions/upload-artifact@v4

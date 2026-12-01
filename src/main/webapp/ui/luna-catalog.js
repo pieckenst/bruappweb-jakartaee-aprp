@@ -71,9 +71,9 @@
   stressTheme:function(){var c=this._newStress(),self=this;c.push(1);this._stressTimers.push(setTimeout(function(){BruUI.toggleTheme();self.$.stressStatus.setContent("Тема изменена во время перехода");},45));},
   destroy:function(){this._clearStress();this.inherited(arguments);}
  });
- enyo.LunaCatalog={mount:function(showcase){var root=showcase.hasNode(),grid=showcase.$.grid.hasNode(),extra=new LunaCatalogExtended();extra.renderInto(root);extra.removeClass("enyo-fit");var ext=extra.hasNode();
+ enyo.LunaCatalog={mount:function(showcase){var root=showcase.hasNode(),grid=showcase.$.grid.hasNode(),extra=new LunaCatalogExtended(),mount=document.createElement("div");root.insertBefore(mount,showcase.$.status.hasNode());extra.renderInto(mount);extra.removeClass("enyo-fit");var ext=extra.hasNode();
    // Place the extended catalogue before the live output, without rebuilding existing kinds.
-   root.insertBefore(ext,showcase.$.status.hasNode());var labels={controls:"Контролы",panels:"Панели",surfaces:"Поверхности",lists:"Списки",indicators:"Индикаторы",selectors:"Селекторы",motion:"Движение",adaptive:"Адаптивность",theme:"Темизация",stress:"Стресс-тесты"};
+   var labels={controls:"Контролы",panels:"Панели",surfaces:"Поверхности",lists:"Списки",indicators:"Индикаторы",selectors:"Селекторы",motion:"Движение",adaptive:"Адаптивность",theme:"Темизация",stress:"Стресс-тесты"};
    var order=["panels","panels","controls","selectors","controls","surfaces","selectors","lists","motion","lists","motion","indicators"];Array.from(grid.children).forEach(function(n,i){n.dataset.catalog=order[i]||"controls";});
    var nav=document.createElement("section");nav.className="luna-catalog-navigation";nav.setAttribute("aria-label","Каталог Enyo");
    var h=document.createElement("h2");h.textContent="Каталог · 10 разделов";nav.appendChild(h);
@@ -83,6 +83,6 @@
    [["all","Все"]].concat(Object.entries(labels)).forEach(function(pair){var b=document.createElement("button");b.type="button";b.textContent=pair[1];b.onclick=function(){current=pair[0];render();};filters.appendChild(b);buttons[pair[0]]=b;});search.oninput=render;
    var prefs=document.createElement("div");prefs.className="luna-catalog-preferences";var fields={rendering:["Отрисовка",["Оригинальная","Объёмная","Векторная"]],density:["Плотность",["Компактная","Обычная","Сенсорная","TV"]],scale:["Масштаб",["85%","100%","115%","130%"]],motion:["Движение",["Обычное","Замедленное","Выкл"]],texture:["Фактура",["Гладкая","Полосы"]]};
    Object.keys(fields).forEach(function(key){var label=document.createElement("label"),s=document.createElement("select");label.append(document.createTextNode(fields[key][0]));T.choices[key].forEach(function(value,i){var o=document.createElement("option");o.value=value;o.textContent=fields[key][1][i];s.appendChild(o);});s.value=T.get(key);s.onchange=function(){T.set(key,s.value);};label.appendChild(s);prefs.appendChild(label);});
-   var theme=document.createElement("button");theme.type="button";theme.textContent="TV-фокус";theme.onclick=function(){BruUI.toggleLayout();theme.setAttribute("aria-pressed",String(document.documentElement.dataset.bruLayout==="tv"));};prefs.appendChild(theme);nav.appendChild(prefs);root.insertBefore(nav,grid);enyo.LunaSpatial.install(document,function(){return document.documentElement.dataset.bruLayout==="tv";});render();return {destroy:function(){extra.destroy();nav.remove();}};
+   var theme=document.createElement("button");theme.type="button";theme.textContent="TV-фокус";theme.onclick=function(){BruUI.toggleLayout();theme.setAttribute("aria-pressed",String(document.documentElement.dataset.bruLayout==="tv"));};prefs.appendChild(theme);nav.appendChild(prefs);root.insertBefore(nav,grid);enyo.LunaSpatial.install(document,function(){return document.documentElement.dataset.bruLayout==="tv";});render();return {destroy:function(){extra.destroy();mount.remove();nav.remove();}};
  }};
 })();
