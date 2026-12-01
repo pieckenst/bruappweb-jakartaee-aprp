@@ -3715,13 +3715,17 @@ preventDefault: enyo.nop
 };
 enyo.mixin(c, b), enyo.dispatch(c);
 },
+// Native interactive elements and pointer-based Luna components rely on the browser click.
+_native: function(a) { return !!(a.target && a.target.closest && a.target.closest("button,a[href],input,textarea,select,label,summary,[contenteditable=true],.luna-wheel,.luna-section-list,.luna-swipe,.bru-workspace-divider")); },
 touchstart: function(a) {
+if(this._native(a))return;
 this._send("mousedown", a.changedTouches[0]), a.target && a.target.nodeName != "INPUT" && a.preventDefault();
 },
 touchmove: function(a) {
-this._send("mousemove", a.changedTouches[0]);
+if(!this._native(a))this._send("mousemove", a.changedTouches[0]);
 },
 touchend: function(a) {
+if(this._native(a))return;
 this._send("mouseup", a.changedTouches[0]), this._send("click", a.changedTouches[0]);
 },
 connect: function() {
@@ -14435,7 +14439,7 @@ enyo.kind({
 		if (this.slidingCache.has(inSliding)) return;
 		this.slidingCache.set(inSliding, {
 			flex: inSliding.flex,
-			width: inSliding._enyoAutoFlexExtent && inSliding._enyoAutoFlexExtent.width ? null : inSliding.domStyles.width,
+			width: inSliding._enyoAutoFlexExtent && inSliding._enyoAutoFlexExtent.width && inSliding.domStyles.width === "0px" ? null : inSliding.domStyles.width,
 			peekWidth: inSliding.peekWidth,
 			fixedWidth: inSliding.fixedWidth
 		});

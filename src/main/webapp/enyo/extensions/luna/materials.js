@@ -54,7 +54,7 @@
   if(animated&&previous)M.animate(indicator,[{transform:"translate("+(old.left-rect.left)+"px,"+(old.top-rect.top)+"px) scaleX("+(old.width/Math.max(1,rect.width))+")"},{transform:"none"}],{duration:220,easing:M.easing.standard});
  }
  radio.valueChanged=function(){changed.apply(this,arguments);paintSegment(this,true);};
- radio.rendered=function(){rendered.apply(this,arguments);var self=this;paintSegment(this,false);if(this._lunaRadioResize)this._lunaRadioResize.disconnect();if(window.ResizeObserver){this._lunaRadioResize=new ResizeObserver(function(){paintSegment(self,false);});this._lunaRadioResize.observe(this.hasNode());}};
+ radio.rendered=function(){rendered.apply(this,arguments);var self=this;paintSegment(this,false);if(this._lunaRadioResize)this._lunaRadioResize.disconnect();if(window.ResizeObserver){this._lunaRadioResize=new ResizeObserver(function(){paintSegment(self,false);});var host=this.hasNode();if(host){this._lunaRadioResize.observe(host);Array.from(host.children).filter(function(n){return n!==self._lunaIndicator;}).forEach(function(n){self._lunaRadioResize.observe(n);});}}};
  radio.teardownRender=function(){if(this._lunaRadioResize)this._lunaRadioResize.disconnect();if(this._lunaIndicator)M.cancel(this._lunaIndicator);this._lunaIndicator=null;return teardown.apply(this,arguments);};
  var destroy=radio.destroy;radio.destroy=function(){if(this._lunaRadioResize)this._lunaRadioResize.disconnect();if(this._lunaIndicator)M.cancel(this._lunaIndicator);return destroy.apply(this,arguments);};
 })();
