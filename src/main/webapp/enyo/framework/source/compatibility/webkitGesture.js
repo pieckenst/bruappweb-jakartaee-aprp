@@ -28,7 +28,10 @@ enyo.requiresWindow(function() {
 				enyo.mixin(synth, inTouch);
 				enyo.dispatch(synth);
 			},
+			// Native interactive elements and pointer-based Luna components rely on the browser click.
+			_native: function(e) { return !!(e.target && e.target.closest && e.target.closest("button,a[href],input,textarea,select,label,summary,[contenteditable=true],.luna-wheel,.luna-section-list,.luna-swipe,.bru-workspace-divider")); },
 			touchstart: function(e) {
+				if(this._native(e))return;
 				this._send("mousedown", e.changedTouches[0]);
 				// FIXME: Android 3 will not display keyboard if touch event is prevented
 				// note: documentation for android web browser is hard to find.
@@ -37,9 +40,11 @@ enyo.requiresWindow(function() {
 				}
 			},
 			touchmove: function(e) {
+				if(this._native(e))return;
 				this._send("mousemove", e.changedTouches[0]);
 			},
 			touchend: function(e) {
+				if(this._native(e))return;
 				this._send("mouseup", e.changedTouches[0]);
 				this._send("click", e.changedTouches[0]); 
 			},

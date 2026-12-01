@@ -41,6 +41,22 @@ enyo.g11n.Utils._getEnyoRoot = function _getEnyoRoot(prefix) {
 /*
  * @private
  */
+// Avoid HTTP probes for locale variants absent from the bundled resource tree.
+// Application-supplied locale roots and webOS device/node loaders are unchanged.
+enyo.g11n.Utils._hasVendorResource = function(path) {
+    var root = this._getEnyoRoot().replace(/\/+$/, "") + "/";
+    if (path.indexOf(root) !== 0) return true;
+    if (this._vendorResourceIndex === undefined) {
+        this._vendorResourceIndex = null;
+        try {
+            var response = enyo.xhr.request({url: root + "resource-index.json", sync: true});
+            var index = JSON.parse(response.responseText);
+            if (Array.isArray(index)) this._vendorResourceIndex = index;
+        } catch (e) {}
+    }
+    return !this._vendorResourceIndex || this._vendorResourceIndex.indexOf(path.slice(root.length)) !== -1;
+};
+
 enyo.g11n.Utils._loadFile = function _loadFile(path) {
 	var json, jsonString, platform = enyo.g11n.getPlatform();
 	
@@ -84,7 +100,7 @@ enyo.g11n.Utils._loadFile = function _loadFile(path) {
 	} else {
 		/* platform === 'browser' */
 		try {
-			json = JSON.parse(enyo.xhr.request({url: path, sync: true}).responseText);
+			if (this._hasVendorResource(path)) json = JSON.parse(enyo.xhr.request({url: path, sync: true}).responseText);
 		} catch (e3) {
 		}
 	}

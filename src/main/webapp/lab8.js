@@ -8,6 +8,7 @@ function BruFacesMount(){
 }
 function BruFacesEvent(data){
     if(data.status==='begin'){bruFacesBusy=true;BruUI.busy(true,'Jakarta Faces: обработка…');}
+    else if(data.status==='complete'){BruUI.phase('receiving','Ответ получен. Обновление представления…');}
     else if(data.status==='success'){bruFacesBusy=false;BruUI.busy(false);BruUI.decorate();var feedback=document.getElementById('feedback');var error=feedback&&feedback.querySelector('.bru-messages li');var result=feedback&&feedback.querySelector('.bru-result');BruUI.status(error?'Проверьте введённые данные':result?result.textContent.trim():'Представление обновлено',error?'error':'success');}
 }
 function BruFacesError(){bruFacesBusy=false;BruUI.busy(false);BruUI.notify('Не удалось обновить представление. Проверьте соединение и при необходимости перезагрузите страницу.','error');}

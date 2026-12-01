@@ -1,0 +1,42 @@
+/* Application adapter: shared raised/inset surfaces, graphite overlays and tactile states. */
+:root{--bru-ease:var(--luna-curve);--bru-fast:var(--luna-release)}
+.bru-main .bru-panel,.bru-hero,.bru-launch{box-shadow:var(--luna-highlight),var(--luna-elevation)}
+.bru-main .bru-panel h2,.bru-panel>summary{line-height:1.35;text-wrap:pretty;overflow-wrap:break-word}
+.bru-header .bru-brand-title,.bru-nav-name,.bru-hero h1{hyphens:auto;overflow-wrap:break-word}
+.bru-main .bru-field input:not([type=hidden]),.bru-main select,.bru-main textarea{box-shadow:inset 0 2px 5px #0002}
+.bru-shell :is(button,input[type=button],input[type=submit],a.bru-launch,a.bru-nav-item,summary):active{transition-duration:var(--luna-press)}
+.bru-toast,.bru-navigation-overlay{--line:#65717f;--ink:#f6f8fb;--paper:#252c35;--bar1:#505b68;--panel:#252c35;--muted:#d0d7df;--accent:#9ac8ff;color:var(--ink);background:linear-gradient(155deg,#4b5663,#252b33);border-color:var(--line);box-shadow:inset 0 1px 0 #ffffff36,0 12px 35px #0005}
+.bru-toast{max-width:min(440px,calc(100vw - 36px));overflow-wrap:anywhere}
+.bru-dialog-actions{gap:0}.bru-dialog-actions button{border-radius:0}.bru-dialog-actions button:first-child{border-radius:7px 0 0 7px}.bru-dialog-actions button:last-child{border-radius:0 7px 7px 0}.bru-dialog-actions button+button{border-inline-start-width:0}
+.bru-main .bru-segment button:only-child{border-radius:7px}
+@media(max-width:700px){:root[data-bru-layout=auto] .bru-nav{--ink:#f6f8fb;--muted:#d1d9e3;--line:#64717e;--bar1:#515d6b;--nav2:#242d37;--bar2:#303a46;--paper:#43505e;background:linear-gradient(150deg,#505c69,#242b34);box-shadow:inset 0 1px 0 #ffffff40,0 8px 20px #0005}}
+:root[data-bru-layout=tv] .bru-main :is(.bru-panel h2,.bru-hero h1,.bru-info-item strong){line-height:1.28;text-wrap:pretty}
+:root[data-bru-layout=tv] .bru-main .bru-launch{height:auto;min-height:170px}
+:root[data-bru-layout=tv] .bru-main .bru-table-wrap td{line-height:1.4}
+@media(prefers-reduced-motion:reduce){.bru-shell *,.bru-dialog *,.bru-toast{transition:none!important;animation:none!important}}
+
+.bru-navigation-overlay .bru-navigation-spinner{flex:none;color:#9ac8ff;width:40px;height:40px}
+
+/* webOS-inspired optical hierarchy: chrome, inset labels, and raised controls.
+   Keep words intact until emergency overflow; do not impose fixed card heights. */
+.bru-shell,.bru-shell :is(button,input,select,textarea){font-family:var(--luna-font-family)}
+.bru-shell :is(.bru-brand-title,.bru-brand-sub,.bru-nav-name,.bru-nav-detail,.bru-hero h1,.bru-hero p,.bru-info-item strong,.bru-launch strong,.bru-launch span:last-child,.bru-panel h2,.bru-panel>summary,.bru-field label,.bru-live-status,.bru-result){word-break:normal;overflow-wrap:break-word;hyphens:manual;text-wrap:pretty;min-width:0}
+.bru-shell :is(.bru-brand-title,.bru-hero h1,.bru-launch strong){text-wrap:balance}
+.bru-nav-text,.bru-hero>div:not(.bru-emblem),.bru-enhanced-panel-header{min-width:0}
+.bru-nav-item.selected{background:linear-gradient(color-mix(in srgb,var(--blue1) 68%,#15334c),color-mix(in srgb,var(--blue2) 85%,#102b43));color:#fff}
+.bru-nav-item.selected .bru-nav-detail{opacity:1}
+.bru-header-actions [data-bru-app-menu],.bru-actionbar>button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:0}
+.bru-header-actions [data-bru-app-menu] .luna-icon,.bru-actionbar>button .luna-icon{width:18px;height:18px}
+.bru-actionbar-commands button{min-width:0;text-align:start;white-space:normal}
+:root[data-bru-layout=tv] .bru-actionbar-commands .luna-icon{width:24px;height:24px}
+:root[data-bru-layout=tv] .bru-launch{min-height:170px;height:auto;align-self:stretch}
+@media(max-width:700px){.bru-header-actions [data-bru-app-menu] .luna-icon{width:15px;height:15px}.bru-actionbar-commands button{gap:6px;justify-content:flex-start}.bru-shell .bru-nav-name{text-wrap:balance}}
+
+/* Application emblems have a distinct raised material; command glyphs stay monochrome. */
+.bru-nav-item[data-launch-icon] .bru-nav-icon{background:linear-gradient(155deg,#667d94,#30465c);color:#fff;border-color:#26394d;box-shadow:inset 0 1px 0 #ffffff55,0 1px 3px #0004}
+.bru-nav-item[data-launch-icon=car] .bru-nav-icon{background:linear-gradient(155deg,#477aa6,#284b70)}
+.bru-nav-item[data-launch-icon=student] .bru-nav-icon{background:linear-gradient(155deg,#5d8155,#344f31)}
+.bru-nav-item[data-launch-icon=employee] .bru-nav-icon{background:linear-gradient(155deg,#876948,#59402c)}
+.bru-nav-item[data-launch-icon] .bru-nav-icon>.luna-icon{width:65%;height:65%;filter:drop-shadow(0 1px 0 #0006)}
+.bru-nav-item[data-launch-icon].selected .bru-nav-icon{border-color:#ffffff90;box-shadow:inset 0 1px 0 #ffffff70,0 0 0 1px #0002}
+@media(forced-colors:active){.bru-nav-item[data-launch-icon] .bru-nav-icon{color:ButtonText;background:ButtonFace;border:1px solid ButtonText}.bru-nav-item[data-launch-icon] .bru-nav-icon>.luna-icon{filter:none}}

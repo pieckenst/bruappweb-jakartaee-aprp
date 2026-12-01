@@ -665,6 +665,18 @@ var b, c = "";
 enyo.g11n.isEnyoAvailable() ? b = enyo.makeAbsoluteUrl(window, enyo.path.rewrite("$enyo/g11n")) : a && (c = a);
 var d = enyo.g11n.isEnyoAvailable() ? b : "../../../../enyo/framework/source/g11n/";
 return c + d;
+}, enyo.g11n.Utils._hasVendorResource = function(path) {
+    var root = this._getEnyoRoot().replace(/\/+$/, "") + "/";
+    if (path.indexOf(root) !== 0) return true;
+    if (this._vendorResourceIndex === undefined) {
+        this._vendorResourceIndex = null;
+        try {
+            var response = enyo.xhr.request({url: root + "resource-index.json", sync: true});
+            var index = JSON.parse(response.responseText);
+            if (Array.isArray(index)) this._vendorResourceIndex = index;
+        } catch (e) {}
+    }
+    return !this._vendorResourceIndex || this._vendorResourceIndex.indexOf(path.slice(root.length)) !== -1;
 }, enyo.g11n.Utils._loadFile = function d(a) {
 var b, c, d = enyo.g11n.getPlatform();
 if (d === "node") try {
@@ -676,7 +688,7 @@ c = palmGetResource(a, "const json"), typeof c == "string" ? b = JSON.parse(c) :
 } catch (f) {
 b = undefined;
 } else try {
-b = JSON.parse(enyo.xhr.request({
+if (this._hasVendorResource(a)) b = JSON.parse(enyo.xhr.request({
 url: a,
 sync: !0
 }).responseText);
@@ -2308,7 +2320,11 @@ enyo.dispatcher = {
 			document.addEventListener(e, enyo.dispatch, false);
 		}
 		for (i=0, e; e=d.windowEvents[i]; i++) {
-			window.addEventListener(e, enyo.dispatch, false);
+			if (e === "unload" && !window.PalmSystem) {
+				window.addEventListener("pagehide", function(event) {
+					if (!event.persisted) enyo.dispatch({type:"unload", target:window, originalEvent:event});
+				}, false);
+			} else window.addEventListener(e, enyo.dispatch, false);
 		}
 	},
 	//* @public
@@ -3715,13 +3731,17 @@ preventDefault: enyo.nop
 };
 enyo.mixin(c, b), enyo.dispatch(c);
 },
+// Native interactive elements and pointer-based Luna components rely on the browser click.
+_native: function(a) { return !!(a.target && a.target.closest && a.target.closest("button,a[href],input,textarea,select,label,summary,[contenteditable=true],.luna-wheel,.luna-section-list,.luna-swipe,.bru-workspace-divider")); },
 touchstart: function(a) {
+if(this._native(a))return;
 this._send("mousedown", a.changedTouches[0]), a.target && a.target.nodeName != "INPUT" && a.preventDefault();
 },
 touchmove: function(a) {
-this._send("mousemove", a.changedTouches[0]);
+if(!this._native(a))this._send("mousemove", a.changedTouches[0]);
 },
 touchend: function(a) {
+if(this._native(a))return;
 this._send("mouseup", a.changedTouches[0]), this._send("click", a.changedTouches[0]);
 },
 connect: function() {
@@ -3782,49 +3802,197 @@ this.container && this.container.removeClass(this.layoutClass);
 
 // base/layout/FlexLayout.js
 
+/**
+A layout type that encapsulates the flexible box model exposed by CSS3.
+
+Flex layouts are particularly useful for designs that need to fit objects 
+to spaces. For example, say you have a header, middle section, and footer, 
+and you want the header and footer to be always visible, 
+with the middle section taking up the remaining space.
+
+Note: Traditional HTML is not good at this kind of structure. 
+In HTML, the sizing of objects generally proceeds from the inside out, 
+which is, in a way, the opposite of fitting objects to a fixed space. 
+(This dichotomy in the approach to layout is something that comes up regularly
+in discussions of Web-centric vs. desktop-centric applications.)
+
+The FlexLayout aligns controls into vertically- or horizontally-stacked boxes.
+When the flex property is set on a control in a FlexLayout, the control expands
+to fill the available space not occupied by other controls. If multiple controls
+have their flex property set, they share the available space, each taking the
+fraction specified by its own flex value divided by the total flex value. For
+example, a control with flex: 5 in a layout with a total flex of 20 will take up
+one-quarter (i.e., 5/20) of the available space.
+
+The pack property specifies how controls are aligned with respect to the main axis.
+Similarly, the align property specifies how controls are aligned along the
+orthogonal axis.
+
+See <a href="#enyo.HFlexLayout">enyo.HFlexLayout</a> and 
+<a href="#enyo.VFlexLayout">enyo.VFlexLayout</a>.
+
+*/
 enyo.kind({
-name: "enyo.FlexLayout",
-pack: "start",
-align: "stretch",
-constructor: function(a) {
-this.prefix = enyo.isMoz ? "-moz" : "-webkit", a && (this.pack = a.pack || this.pack, this.align = a.align || this.align), this.container = a;
-},
-destroy: function() {
-this.container && (delete this.container.setFlex, this.container.removeClass(this.flexClass));
-},
-calcControlFlex: function(a, b, c) {
-var d = a.domStyles;
-return a.flex ? a.flex : d[b] == "100%" || a[c] == "fill" ? (delete d[b], a.flex = 1) : null;
-},
-flowExtent: function(a, b, c) {
-for (var d = 0, e, f, g; e = a[d]; d++) g = this.calcControlFlex(e, b, c), f = e.domStyles, f[this.prefix + "-box-flex"] = g, g && (f[b] || (f[b] = "0px"), enyo.isMoz && b == "height" && this.align == "stretch" && (f.width = "100%"));
-},
-flow: function(a) {
-var b = a.domStyles;
-b[this.prefix + "-box-pack"] = a.pack || this.pack, b[this.prefix + "-box-align"] = a.align || this.align, a.addClass(this.flexClass), this._flow(a.children);
-}
-}), enyo.kind({
-name: "enyo.HFlexLayout",
-kind: enyo.FlexLayout,
-flexClass: "enyo-hflexbox",
-_flow: function(a) {
-this.flowExtent(a, "width", "w");
-}
-}), enyo.kind({
-name: "enyo.VFlexLayout",
-kind: enyo.FlexLayout,
-flexClass: "enyo-vflexbox",
-_flow: function(a) {
-this.flowExtent(a, "height", "h");
-}
-}), enyo.kind({
-name: "enyo.HFlexBox",
-kind: enyo.Control,
-layoutKind: enyo.HFlexLayout
-}), enyo.kind({
-name: "enyo.VFlexBox",
-kind: enyo.Control,
-layoutKind: enyo.VFlexLayout
+	name: "enyo.FlexLayout", 
+	//* Set to one of "start", "center", "end", or "justify"
+	pack: "start",
+	//* Set to one of "start", "center", "end", "baseline", "stretch"
+	align: "stretch",
+	//* @protected
+	constructor: function(inContainer) {
+		// FIXME: not ideal
+		this.prefix = enyo.isMoz ? "-moz" : "-webkit";
+		if (inContainer) {
+			// propagate settings from the container
+			// TODO: containers should have layoutProps bag to support
+			// arbitrary layouts. Certain extremely common layout options
+			// (namely flex, pack, align) can be published as high level
+			// properties that virtualize eponymous layoutProps.
+			// Currently, we are simply reading these properties directly.
+			this.pack = inContainer.pack || this.pack;
+			this.align = inContainer.align || this.align;
+		}
+		this.container = inContainer;
+	},
+	destroy: function() {
+		if (this.container) {
+			delete this.container.setFlex;
+			this.container.removeClass(this.flexClass);
+		}
+	},
+	calcControlFlex: function(inControl, inExtent, inExtentNick) {
+		var s = inControl.domStyles;
+		if (inControl.flex) {
+			return inControl.flex;
+		} else if (s[inExtent] == "100%" || inControl[inExtentNick] =="fill") {
+			delete s[inExtent];
+			return (inControl.flex = 1);
+		}
+		return null;
+	},
+	flowExtent: function(inControls, inExtent, inExtentNick) {
+		for (var i=0, c, s, f; (c=inControls[i]); i++) {
+			f = this.calcControlFlex(c, inExtent, inExtentNick);
+			s = c.domStyles;
+			// Remember only dimensions synthesized by this layout. A child returning
+			// to natural sizing must not retain an artificial 0px extent.
+			var generated = c._enyoAutoFlexExtent || (c._enyoAutoFlexExtent = {});
+			if (generated[inExtent] && s[inExtent] !== "0px") delete generated[inExtent];
+			if (!f && generated[inExtent]) {
+				delete s[inExtent];
+				delete generated[inExtent];
+			}
+			s[this.prefix + "-box-flex"] = f;
+			if (f) {
+				// we redefine flex to mean 'be exactly the left over space'
+				// as opposed to 'natural size plus the left over space'
+				if (!s[inExtent]) {
+					s[inExtent] = "0px";
+					generated[inExtent] = true;
+				}
+				// Mozilla doesn't seem to 'stretch' correctly on this axis
+				if (enyo.isMoz && inExtent == "height" && this.align == "stretch") {
+					s.width = "100%";
+				}
+			}
+		}
+	},
+	flow: function(inContainer) {
+		var s = inContainer.domStyles;
+		s[this.prefix + "-box-pack"] = inContainer.pack || this.pack;
+		s[this.prefix + "-box-align"] = inContainer.align || this.align;
+		inContainer.addClass(this.flexClass);
+		this._flow(inContainer.children);
+	}
+});
+
+/**
+A horizontal <a href="#enyo.FlexLayout">flexible layout</a> that displays controls left-to-right.
+
+To create a caption with natural width, followed by a set of three equally-spaced buttons to the right, try:
+
+	{layoutKind: "HFlexLayout", style: "width: 500px;", components: [
+		{content: "Here are some buttons:"},
+		{kind: "Button", flex: 1, caption: "Left"},
+		{kind: "Button", flex: 1, caption: "Center"},
+		{kind: "Button", flex: 1, caption: "Right"}
+	]}
+
+To control the alignment left-to-right, change the pack property's value.
+To control the alignment top-to-bottom, change the align property's value. For example, 
+this creates a a set of horizontally-centered buttons positioned at the bottom of the container.
+
+	{kind: "Control", layoutKind: "HFlexLayout", style: "width: 300px; height: 500px;",
+		pack: "center", align: "end", components: [
+		{kind: "Button", caption: "Left"},
+		{kind: "Button", caption: "Right"}
+	]}
+
+*/
+enyo.kind({
+	name: "enyo.HFlexLayout", 
+	//* @protected
+	kind: enyo.FlexLayout,
+	flexClass: "enyo-hflexbox",
+	_flow: function(inControls) {
+		this.flowExtent(inControls, "width", "w");
+	}
+});
+
+/**
+A vertical <a href="#enyo.FlexLayout">flexible layout</a> that displays controls top-to-bottom.
+
+To create a caption with natural height, followed by a set of three equally-spaced buttons below, try:
+
+	{layoutKind: "VFlexLayout", style: "height: 500px;", components: [
+		{content: "Here are some buttons:"},
+		{kind: "Button", flex: 1, caption: "Top"},
+		{kind: "Button", flex: 1, caption: "Middle"},
+		{kind: "Button", flex: 1, caption: "Bottom"}
+	]}
+
+To control the alignment top-to-bottom, change the pack property's value.
+To control the alignment left-to-right, change the align property's value. For example, 
+this creates a a set of vertically-centered buttons positioned at the right of the container.
+
+	{kind: "Control", layoutKind: "VFlexLayout", style: "width: 300px; height: 500px;",
+		pack: "center", align: "end", components: [
+		{kind: "Button", caption: "Top"},
+		{kind: "Button", caption: "Bottom"}
+	]}
+*/
+enyo.kind({
+	name: "enyo.VFlexLayout", 
+	//* @protected
+	kind: enyo.FlexLayout,
+	flexClass: "enyo-vflexbox",
+	_flow: function(inControls) {
+		this.flowExtent(inControls, "height", "h");
+	}
+});
+
+/**
+An HFlexBox displays controls using an <a href="#enyo.HFlexLayout">enyo.HFlexLayout</a>.
+
+It is equivalent to specifying a Control with layoutKind set to HFlexLayout.
+*/
+enyo.kind({
+	name: "enyo.HFlexBox",
+	//* @protected
+	kind: enyo.Control,
+	layoutKind: enyo.HFlexLayout
+});
+
+/**
+An VFlexBox displays controls using an <a href="#enyo.VFlexLayout">enyo.VFlexLayout</a>.
+
+It is equivalent to specifying a Control with layoutKind set to VFlexLayout.
+*/
+enyo.kind({
+	name: "enyo.VFlexBox",
+	//* @protected
+	kind: enyo.Control,
+	layoutKind: enyo.VFlexLayout
 });
 
 // base/scroller/ScrollStrategy.js
@@ -8342,10 +8510,11 @@ enyo.asyncMethod(enyo.windows, "activateWindow", window);
 }, enyo.requiresWindow(function() {
 window.PalmSystem || (enyo.dispatcher.features.push(function(a) {
 a.type == "keydown" && a.ctrlKey && a.keyCode == 192 && enyo.appMenu.toggle();
-}), enyo.mixin(enyo.windows.agent, enyo.windows.browserAgent), window.addEventListener("unload", function() {
+}), enyo.mixin(enyo.windows.agent, enyo.windows.browserAgent), window.addEventListener("pagehide", function(event) {
+if (event.persisted) return;
 enyo.windows.events.handleDeactivated();
 var a = window.parent;
-a.enyo.windows.agent.asyncActivate();
+if (a !== window && a.enyo) a.enyo.windows.agent.asyncActivate();
 }, !1), window.addEventListener("load", function() {
 enyo.windows.activateWindow(window);
 }));
@@ -8499,7 +8668,8 @@ var c = a.enyo.windows.manager, d = b.enyo.windows.manager;
 c._windowList = enyo.clone(d._windowList), c._activeWindow = d._activeWindow;
 },
 addUnloadListener: function() {
-window.addEventListener("unload", enyo.hitch(this, function() {
+window.addEventListener(window.PalmSystem ? "unload" : "pagehide", enyo.hitch(this, function(event) {
+if (event && event.persisted) return;
 this.removeWindow(window), this.getRootWindow() == window && this.resetRootWindow(window);
 }), !1);
 },
@@ -14037,7 +14207,7 @@ enyo.kind({
 	],
 	constructor: function() {
 		this.inherited(arguments);
-		this.slidingCache = [];
+		this.slidingCache = new Map();
 	},
 	create: function() {
 		this.inherited(arguments);
@@ -14063,6 +14233,7 @@ enyo.kind({
 	},
 	removeView: function(inControl) {
 		this.inherited(arguments);
+		this.slidingCache.delete(inControl);
 		this.indexViews();
 	},
 	// optimization, store index on views as this info is needed during animation
@@ -14247,36 +14418,58 @@ enyo.kind({
 	},
 	// FIXME: we should have layoutKinds for these layouts.
 	applyMultiViewLayout: function() {
-		for (var i=0, s$=this.views, s; s=s$[i]; i++) {
-			this.uncacheSliding(s, i);
-		}
-		this.$.client.flow();
+		for (var i=0, v; v=this.views[i]; i++) this.uncacheSliding(v);
+		this.reflowSlidingViews();
+		this.notifySlidingResize();
 	},
 	applySingleViewLayout: function() {
-		for (var i=0, s$=this.views, s; s=s$[i]; i++) {
-			this.cacheSliding(s, i);
-			s.setFixedWidth(true);
-			s.peekWidth = 0;
-			s.flex = 0;
-			// defeat auto flex at "100%"
-			s.applyStyle("width", "100.0%");
+		for (var i=0, v; v=this.views[i]; i++) {
+			this.cacheSliding(v);
+			// Change all view state before notifying nested controls. Calling
+			// setFixedWidth here would broadcast with the old wide geometry.
+			v.fixedWidth = true;
+			v.peekWidth = 0;
+			v.flex = 0;
+			v.domStyles.width = "100.0%"; // not the legacy implicit-flex sentinel
+		}
+		this.reflowSlidingViews();
+		for (var i=0, v; v=this.views[i]; i++) v.applySize(false, true);
+		this.notifySlidingResize();
+	},
+	reflowSlidingViews: function() {
+		this.$.client.flow();
+		// flow() only updates style maps for its children.
+		for (var i=0, v; v=this.views[i]; i++) if (v.hasNode()) v.domStylesChanged();
+	},
+	notifySlidingResize: function() {
+		// Complete positioning/measurement as a single transaction before
+		// descendants (especially VirtualList) measure themselves.
+		this.validateViewPositions();
+		this.validateViewSizes(true);
+		for (var i=0, v; v=this.views[i]; i++) {
+			if (v.hasNode()) {
+				v.doResize(v.$.client.domStyles.width || null);
+				v.broadcastToControls("resize");
+			}
 		}
 	},
-	cacheSliding: function(inSliding, inIndex) {
-		this.slidingCache[inIndex] = {
+	cacheSliding: function(inSliding) {
+		if (this.slidingCache.has(inSliding)) return;
+		this.slidingCache.set(inSliding, {
 			flex: inSliding.flex,
-			width: inSliding.domStyles.width,
+			width: inSliding._enyoAutoFlexExtent && inSliding._enyoAutoFlexExtent.width && inSliding.domStyles.width === "0px" ? null : inSliding.domStyles.width,
 			peekWidth: inSliding.peekWidth,
 			fixedWidth: inSliding.fixedWidth
-		};
+		});
 	},
-	uncacheSliding: function(inSliding, inIndex) {
-		var s = this.slidingCache[inIndex];
+	uncacheSliding: function(inSliding) {
+		var s = this.slidingCache.get(inSliding);
 		if (s) {
+			this.slidingCache.delete(inSliding);
 			inSliding.flex = s.flex;
 			inSliding.peekWidth = s.peekWidth;
-			inSliding.setFixedWidth(s.fixedWidth);
-			inSliding.applyStyle("width", s.width);
+			inSliding.fixedWidth = s.fixedWidth;
+			inSliding.domStyles.width = s.width;
 		}
 	},
 	validateViews: function(inStopResizePropagation) {

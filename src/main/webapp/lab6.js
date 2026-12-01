@@ -97,10 +97,12 @@ enyo.kind({
 
     request: async function(path, options) {
         var response = await fetch(lab6Base() + path, options || { cache: "no-store" });
+        BruUI.phase("receiving","Получение ответа…");
         var data;
         try { data = await response.json(); }
         catch (error) { throw new Error("Некорректный ответ сервера (HTTP " + response.status + ")."); }
         if (!response.ok) throw new Error(data.error || ("Ошибка HTTP " + response.status));
+        BruUI.phase("rendering","Обновление представления…");
         return data;
     },
 

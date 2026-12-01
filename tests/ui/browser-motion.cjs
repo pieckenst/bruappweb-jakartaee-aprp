@@ -17,10 +17,11 @@ const pages={
  '<section class="bru-hero"><h1>Справочник сотрудников</h1></section><div class="bru-workspace"><div class="bru-stack"><section class="bru-panel"><h2>Список сотрудников</h2><div class="bru-panel-body"><form id="recordsForm" class="bru-faces-form"><div id="records"><div class="bru-record-tools"><span>Найдено: 1</span><div class="bru-segment"><button type=button data-record-mode=auto>Авто</button><button type=button data-record-mode=table>Таблица</button><button type=button data-record-mode=cards>Карточки</button></div></div>'+empTable+'</div></form></div></section></div><div class="bru-stack bru-tools"><section class="bru-panel"><h2>Добавление сотрудника</h2><div class="bru-panel-body"><label for="name">ФИО</label><input id="name"><button type=button>Добавить сотрудника</button></div></section></div></div><details class="bru-panel bru-theory"><summary>Jakarta Faces</summary><div class="bru-panel-body">Теория</div></details></div></main><div id="lab8-toolbar" class="bru-footer-slot"></div></div><script>BruFacesMount();enyo.ready();</script>'
 };
 function send(res,body,type='text/html; charset=utf-8'){res.writeHead(200,{'Content-Type':type});res.end(body);}
-let slow=false;
+let slow=false,students=[{fio:"Иванов Иван Иванович",age:20},{fio:"Петров Пётр",age:21}],postLog=[],failDelete=null;
 const server=http.createServer((req,res)=>{
  const u=new URL(req.url,'http://localhost'),p=u.pathname;
- if(p==='/lab7/api'||p==='/lab7/api/search')return send(res,JSON.stringify([{fio:'Иванов Иван Иванович',age:20}]),'application/json');
+ if(p==='/lab7/api'&&req.method==='POST'){let body='';req.on('data',chunk=>body+=chunk);req.on('end',()=>{let q=new URLSearchParams(body),fio=q.get('fio'),action=q.get('action');postLog.push({action,fio});if(action==='delete'&&fio===failDelete){res.writeHead(400,{'Content-Type':'application/json'});return res.end(JSON.stringify({success:false,error:'Тестовый отказ сервера'}));}if(action==='delete'){students=students.filter(s=>s.fio!==fio);return send(res,JSON.stringify({success:true}),'application/json');}res.writeHead(400,{'Content-Type':'application/json'});res.end(JSON.stringify({success:false,error:'Unsupported fixture action'}));});return;}
+ if(p==='/lab7/api'||p==='/lab7/api/search'){const q=(u.searchParams.get('fio')||'').toLocaleLowerCase();return send(res,JSON.stringify(students.filter(s=>s.fio.toLocaleLowerCase().includes(q))),'application/json');}
  if(p.startsWith('/lab6/'))return send(res,JSON.stringify([{id:1,model:'KIA',price:15000}]),'application/json');
  if(pages[p]){const html='<!doctype html><html lang="ru"><head>'+head+'</head><body>'+pages[p]+'</body></html>';return slow&&p==='/lab7.jsp'?setTimeout(()=>send(res,html),750):send(res,html);}
  const file=path.resolve(root,'.'+p);
@@ -36,6 +37,7 @@ const server=http.createServer((req,res)=>{
   const page=await browser.newPage({viewport:{width:1920,height:1080}});
   const errors=[];page.on('pageerror',e=>errors.push(e.stack||String(e)));
   const base='http://127.0.0.1:'+server.address().port;
+  await page.goto(base+'/index.jsp');await page.locator('.luna-workspace-card').first().waitFor();assert.equal(await page.locator('.luna-workspace-card[href]').count(),3);assert.equal(await page.locator('.luna-dashboard-fact').count(),6);
   await page.goto(base+'/lab8.xhtml?app=unexpected.js&enyoPath=/bad');await page.locator('.bru-nav-item').last().waitFor();
   assert.equal(await page.evaluate(()=>!!enyo.isBuild),mode==='build');
   const core=await page.evaluate(async()=>{
@@ -179,15 +181,16 @@ const server=http.createServer((req,res)=>{
     reusable.destroy();host.remove();return {accepted,canceled,oldWAAPI,reuse};
   });
   assert.deepEqual(dialogs,{accepted:true,canceled:true,oldWAAPI:true,reuse:true});
-  const press=await page.evaluate(()=>{
+  const press=await page.evaluate(async()=>{
     let a=document.querySelector('.bru-header-actions button'),b=document.querySelectorAll('.bru-header-actions button')[1];
     const emit=(node,type,id)=>node.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:id,button:0,pointerType:'touch'}));
     emit(a,'pointerdown',21);emit(b,'pointerdown',22);emit(a,'pointerup',21);
-    const concurrent=!a.classList.contains('bru-pressed')&&b.classList.contains('bru-pressed');
-    emit(b,'pointercancel',22);return concurrent&&!b.classList.contains('bru-pressed');
+    const pulse=a.classList.contains('luna-pressed')&&b.classList.contains('luna-pressed');await new Promise(r=>setTimeout(r,85));const concurrent=pulse&&!a.classList.contains('luna-pressed')&&b.classList.contains('luna-pressed');
+    emit(b,'pointercancel',22);return concurrent&&!b.classList.contains('luna-pressed');
   });
   assert(press,'Independent pointer states');
-  await page.locator('.bru-header-actions button').last().click();
+  const sameNode=await page.evaluate(async()=>{const n=document.querySelector('.bru-header-actions button');const emit=(type,id)=>n.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:id,button:0,pointerType:'touch'}));emit('pointerdown',31);emit('pointerup',31);emit('pointerdown',32);emit('pointercancel',32);const retained=n.classList.contains('luna-pressed');await new Promise(r=>setTimeout(r,85));return retained&&!n.classList.contains('luna-pressed');});assert(sameNode,'Cancellation must not remove a different pointer pulse');
+  await page.getByRole('button',{name:'Режим большого экрана'}).click();
   await page.locator('[data-record-mode=table]').click();
   await page.waitForTimeout(360);
   assert.equal(await page.locator('html').getAttribute('data-bru-layout'),'tv');
@@ -197,12 +200,13 @@ const server=http.createServer((req,res)=>{
   await page.locator('[data-record-mode=cards]').click();
   assert.equal(await page.locator('.lab8-table').evaluate(el=>getComputedStyle(el).display),'block');
   assert.equal(await page.locator('#name').inputValue(),'Незавершённый ввод');
-  await page.locator('.bru-header-actions button').last().click();
+  await page.getByRole('button',{name:'Режим большого экрана'}).click();
   await page.locator('[data-record-mode=auto]').click();
   await page.setViewportSize({width:390,height:844});await page.waitForTimeout(350);
   assert.equal(await page.locator('.lab8-table').evaluate(el=>getComputedStyle(el).display),'block');
   assert(await page.locator('.bru-nav').evaluate(el=>parseFloat(getComputedStyle(el).borderTopLeftRadius)>=20));
   assert(await page.locator('.bru-main').evaluate(el=>el.scrollWidth<=el.clientWidth+2));
+  await page.locator('[data-workspace-mode=tools]').click();assert.equal(await page.locator('.bru-adaptive-workspace').getAttribute('data-pane-mode'),'tools');await page.locator('[data-workspace-mode=records]').click();assert.equal(await page.locator('.bru-adaptive-workspace').getAttribute('data-pane-mode'),'records');await page.locator('[data-workspace-mode=auto]').click();
   await page.locator('[data-record-mode=table]').click();await page.waitForTimeout(350);
   assert.equal(await page.locator('.lab8-table').evaluate(el=>getComputedStyle(el).display),'table');
   assert(await page.locator('.bru-table-wrap').evaluate(el=>el.scrollWidth>el.clientWidth&&['auto','scroll'].includes(getComputedStyle(el).overflowX)));
@@ -220,12 +224,42 @@ const server=http.createServer((req,res)=>{
   slow=true;
   const nav=page.locator('.bru-nav-item[href$="lab7.jsp"]');
   await Promise.all([page.waitForURL('**/lab7.jsp'),nav.click()]);
-  await page.locator('#lab7-students tbody tr').waitFor();
+  await page.locator('#lab7-students tbody tr').first().waitFor();
+  const search=page.locator('#lab7-search');await search.fill('Иванов');await page.getByRole('button',{name:'Очистить поиск',exact:true}).click();assert.equal(await search.inputValue(),'');
+  await page.getByRole('button',{name:'Показать или скрыть поиск',exact:true}).click();assert.equal(await page.locator('.luna-search').getAttribute('data-expanded'),'false');await page.getByRole('button',{name:'Показать или скрыть поиск',exact:true}).click();assert.equal(await page.locator('.luna-search').getAttribute('data-expanded'),'true');
   assert.equal(await page.locator('.bru-nav-item').count(),4);
+  const student=await page.locator('#lab7-students tbody tr').first().locator('td').first().innerText();
+  await page.locator('#lab7-grouped').click();await page.locator('.luna-list-record').first().waitFor();
+  await page.locator('.luna-list-record').filter({hasText:student}).locator('.luna-list-command').click();
+  await page.getByText('Редактировать возраст',{exact:true}).click();assert.equal(await page.locator('#lab7-edit-fio').inputValue(),student);
+  // Selection uses real fixture records; one acknowledged delete and a server rejection.
+  await page.locator('#lab7-multi').click();await page.getByRole('button',{name:'Выбрать все',exact:true}).click();
+  await page.getByRole('button',{name:'Удалить выбранные (2)',exact:true}).click();
+  await page.getByRole('dialog',{name:'Подтверждение действия'}).getByRole('button',{name:'Отмена',exact:true}).click();
+  assert.equal(postLog.length,0);
+  failDelete='Петров Пётр';await page.getByRole('button',{name:'Удалить выбранные (2)',exact:true}).click();
+  await page.getByRole('dialog',{name:'Подтверждение действия'}).getByRole('button',{name:'Удалить',exact:true}).click();
+  await page.waitForFunction(()=>document.querySelector('.bru-live-status')?.textContent.includes('Подтверждено удалений: 1 из 2'));
+  assert.deepEqual(postLog,[{action:'delete',fio:'Иванов Иван Иванович'},{action:'delete',fio:'Петров Пётр'}]);
+  assert.equal(await page.locator('.luna-list-record').count(),1);assert(await page.locator('.luna-list-record').first().innerText().then(s=>s.includes('Петров')));
+  await page.locator('#lab7-grouped').click();await page.locator('#lab7-students tbody tr').first().waitFor();
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.goto(base+'/my.htm');await page.locator('.lab6-car-table').first().waitFor();
   assert(await page.locator('.bru-main button').first().evaluate(el=>parseFloat(getComputedStyle(el).transitionDuration)<.01));
   assert(await page.locator('.bru-main button').first().evaluate(el=>{el.dataset.bruWorking='true';const ok=getComputedStyle(el).animationName==='none';delete el.dataset.bruWorking;return ok;}));
+  // Actual application scripts, with HTTP fixtures rather than live DB.
+  const output=path.resolve('ui-visuals',mode,'applications');fs.mkdirSync(output,{recursive:true});slow=false;
+  for(const device of [{name:'phone',width:390,height:844},{name:'desktop',width:1440,height:900},{name:'tv',width:1920,height:1080}]){
+   await page.setViewportSize({width:device.width,height:device.height});
+   for(const [name,url] of [['home','/index.jsp'],['lab6','/my.htm'],['lab7','/lab7.jsp'],['lab8','/lab8.xhtml']]){
+    await page.goto(base+url);await page.locator('.bru-nav-item').last().waitFor();
+    if(name==='lab7')await page.locator('#lab7-students tbody tr').first().waitFor();
+    assert.equal(await page.locator('.bru-nav-item[aria-current=page]').count(),1);assert.equal(await page.locator('.bru-nav-item[aria-current=page]').getAttribute('data-launch-id'),name);assert.equal(await page.locator('.bru-actionbar-commands [data-command]').first().getAttribute('data-command'),name==='home'?'refresh':'find');
+    for(const theme of ['light','dark']){await page.evaluate(({theme,device})=>{BruUI.setTheme(theme);BruUI.setLayout(device==='tv'?'tv':'auto');BruUI.decorate();},{theme,device:device.name});await page.waitForTimeout(100);
+      await page.screenshot({path:path.join(output,device.name+'-'+name+'-'+theme+'.png'),animations:'disabled'});
+    }
+   }
+  }
   assert.deepEqual(errors,[]);
   console.log('Enyo browser motion smoke passed (mock backend, '+mode+')');
  }finally{if(browser)await browser.close();server.close();}

@@ -70,13 +70,14 @@ enyo.requiresWindow(function() {
 		enyo.mixin(enyo.windows.agent, enyo.windows.browserAgent);
 		//
 		// add an unload listener that can deal with activation
-		window.addEventListener("unload", function() {
+		window.addEventListener("pagehide", function(event) {
+			if (event.persisted) return;
 			enyo.windows.events.handleDeactivated();
 			var p = window.parent;
 			// have to yield thread before activating parent so that window becomes closed.
 			// NOTE: can't call activate after a delay; probably because window is closed.
 			//enyo.asyncMethod(enyo.windows, "activateWindow", window);
-			p.enyo.windows.agent.asyncActivate();
+			if (p !== window && p.enyo) p.enyo.windows.agent.asyncActivate();
 		}, false);
 		// add a load listener that can activate
 		window.addEventListener("load", function() {

@@ -1,0 +1,26 @@
+
+.bru-actionbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:8px;border:var(--luna-border);border-radius:10px;background:linear-gradient(var(--bar1),var(--bar2));box-shadow:var(--luna-highlight)}
+.bru-actionbar>button{display:inline-flex;align-items:center;gap:5px}.bru-actionbar-commands{display:flex;gap:5px;flex:1;flex-wrap:wrap;min-width:0}
+.bru-actionbar-commands button{display:inline-flex;gap:5px;align-items:center}.bru-actionbar-commands .luna-icon{width:18px;height:18px}
+.bru-workspace-tabs{display:flex;gap:0;max-width:min(100%,560px);margin:0 auto 12px;border:var(--luna-border);border-radius:6px;overflow:auto;box-shadow:var(--luna-track-shadow);scrollbar-width:thin}
+.bru-workspace-tabs button{flex:1 0 auto;min-height:34px!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:5px 12px!important;font-size:13px!important}
+.bru-workspace-tabs button+button{border-inline-start:var(--luna-border)!important}.bru-workspace-tabs button[aria-pressed=true]{background:linear-gradient(var(--luna-segment-top),var(--luna-segment-bottom));box-shadow:inset 0 4px 7px #0004!important}
+.bru-adaptive-workspace[data-pane-mode=records],.bru-adaptive-workspace[data-pane-mode=tools]{grid-template-columns:minmax(0,1fr)!important}
+.bru-adaptive-workspace[data-pane-mode=records]>.bru-workspace-divider,.bru-adaptive-workspace[data-pane-mode=tools]>.bru-workspace-divider,.bru-adaptive-workspace>[hidden]{display:none!important}
+.bru-enhanced-panel-header{display:flex;align-items:center;gap:8px;box-shadow:var(--luna-header-shadow);text-wrap:pretty}.bru-enhanced-panel-header .luna-icon{color:var(--luna-icon-muted);width:20px;height:20px}
+.bru-main .luna-empty-inline{padding:24px 12px}
+.bru-composition-host .luna-floating{width:min(440px,calc(100vw - 24px))}
+@container workspace (min-width:1051px){:root:not([data-bru-layout=tv]) .bru-adaptive-workspace[data-pane-mode=both]>.bru-stack{max-height:calc(100dvh - 190px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-bottom:4px}}
+@container workspace (min-width:1401px){:root[data-bru-layout=tv] .bru-adaptive-workspace[data-pane-mode=both]>.bru-stack{max-height:calc(100dvh - 220px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}}
+@media(max-width:700px){.bru-actionbar{gap:4px;padding:6px}.bru-actionbar-commands{flex-basis:100%}.bru-actionbar-commands button{flex:1}.bru-header-actions [data-bru-app-menu]{font-size:12px;padding:5px}.bru-footer [data-bru-notifications]{font-size:11px;padding:4px;min-height:28px}.bru-footer{flex-wrap:wrap;gap:4px}.bru-workspace-tabs{margin-bottom:8px}}
+
+/* Search remains a usable field rather than shrinking between two commands. */
+.bru-actions>.luna-search{flex:1 1 210px;min-width:min(100%,210px)}
+@media(max-width:700px){.bru-actions>.luna-search{flex:1 1 100%;min-width:0}.bru-actions>.luna-search~button{flex:1 1 auto}.bru-brand-title{font-size:14px;line-height:1.18}.bru-brand-sub{font-size:10px}.bru-header-actions{max-width:48%}.bru-actionbar-commands{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.bru-actionbar-commands button{min-width:0;padding:7px;line-height:1.25;overflow-wrap:break-word;text-wrap:pretty}.bru-footer-tech{max-width:40%;text-wrap:pretty}.bru-footer .bru-live-status{text-align:right}.bru-main .bru-hero p{text-wrap:pretty;overflow-wrap:break-word}}
+
+/* Small chrome never consumes the brand's wrapping space. */
+.bru-header-actions [data-bru-app-menu],.bru-footer [data-bru-notifications]{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.bru-footer [data-bru-notifications] .luna-icon{width:16px;height:16px}
+.bru-actionbar-commands button .luna-command-label{min-width:0}
+@media(max-width:700px){.bru-header-actions [data-bru-app-menu]{flex:0 0 34px;width:34px;padding:4px;min-height:34px}.bru-app-menu-label{display:none}.bru-header-actions [data-bru-app-menu] .luna-icon{width:20px;height:20px}}
+@media(max-width:380px){.bru-footer [data-bru-notifications]{flex:0 0 32px;width:32px}.bru-notification-label{display:none}}

@@ -50,7 +50,7 @@ enyo.kind({
 	],
 	constructor: function() {
 		this.inherited(arguments);
-		this.slidingCache = [];
+		this.slidingCache = new Map();
 	},
 	create: function() {
 		this.inherited(arguments);
@@ -76,6 +76,7 @@ enyo.kind({
 	},
 	removeView: function(inControl) {
 		this.inherited(arguments);
+		this.slidingCache.delete(inControl);
 		this.indexViews();
 	},
 	// optimization, store index on views as this info is needed during animation
@@ -260,36 +261,58 @@ enyo.kind({
 	},
 	// FIXME: we should have layoutKinds for these layouts.
 	applyMultiViewLayout: function() {
-		for (var i=0, s$=this.views, s; s=s$[i]; i++) {
-			this.uncacheSliding(s, i);
-		}
-		this.$.client.flow();
+		for (var i=0, v; v=this.views[i]; i++) this.uncacheSliding(v);
+		this.reflowSlidingViews();
+		this.notifySlidingResize();
 	},
 	applySingleViewLayout: function() {
-		for (var i=0, s$=this.views, s; s=s$[i]; i++) {
-			this.cacheSliding(s, i);
-			s.setFixedWidth(true);
-			s.peekWidth = 0;
-			s.flex = 0;
-			// defeat auto flex at "100%"
-			s.applyStyle("width", "100.0%");
+		for (var i=0, v; v=this.views[i]; i++) {
+			this.cacheSliding(v);
+			// Change all view state before notifying nested controls. Calling
+			// setFixedWidth here would broadcast with the old wide geometry.
+			v.fixedWidth = true;
+			v.peekWidth = 0;
+			v.flex = 0;
+			v.domStyles.width = "100.0%"; // not the legacy implicit-flex sentinel
+		}
+		this.reflowSlidingViews();
+		for (var i=0, v; v=this.views[i]; i++) v.applySize(false, true);
+		this.notifySlidingResize();
+	},
+	reflowSlidingViews: function() {
+		this.$.client.flow();
+		// flow() only updates style maps for its children.
+		for (var i=0, v; v=this.views[i]; i++) if (v.hasNode()) v.domStylesChanged();
+	},
+	notifySlidingResize: function() {
+		// Complete positioning/measurement as a single transaction before
+		// descendants (especially VirtualList) measure themselves.
+		this.validateViewPositions();
+		this.validateViewSizes(true);
+		for (var i=0, v; v=this.views[i]; i++) {
+			if (v.hasNode()) {
+				v.doResize(v.$.client.domStyles.width || null);
+				v.broadcastToControls("resize");
+			}
 		}
 	},
-	cacheSliding: function(inSliding, inIndex) {
-		this.slidingCache[inIndex] = {
+	cacheSliding: function(inSliding) {
+		if (this.slidingCache.has(inSliding)) return;
+		this.slidingCache.set(inSliding, {
 			flex: inSliding.flex,
-			width: inSliding.domStyles.width,
+			width: inSliding._enyoAutoFlexExtent && inSliding._enyoAutoFlexExtent.width && inSliding.domStyles.width === "0px" ? null : inSliding.domStyles.width,
 			peekWidth: inSliding.peekWidth,
 			fixedWidth: inSliding.fixedWidth
-		};
+		});
 	},
-	uncacheSliding: function(inSliding, inIndex) {
-		var s = this.slidingCache[inIndex];
+	uncacheSliding: function(inSliding) {
+		var s = this.slidingCache.get(inSliding);
 		if (s) {
+			this.slidingCache.delete(inSliding);
 			inSliding.flex = s.flex;
 			inSliding.peekWidth = s.peekWidth;
-			inSliding.setFixedWidth(s.fixedWidth);
-			inSliding.applyStyle("width", s.width);
+			inSliding.fixedWidth = s.fixedWidth;
+			inSliding.domStyles.width = s.width;
 		}
 	},
 	validateViews: function(inStopResizePropagation) {

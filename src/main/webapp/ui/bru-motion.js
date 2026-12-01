@@ -4,22 +4,17 @@
     'use strict';
     var ui=window.BruUI, root=document.documentElement;
     if(!ui||!window.enyo)return;
+    var sharedMotion=enyo.LunaMotion;
     var reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
     var observed=new Set(), widths=new WeakMap(), seenRows=new WeakSet(), animations=new WeakMap();
     var observer, installed=false, initial=true, transitioning=false, navTimer, navTimeout, navHost, navOverlay, working, scrollFrame=0;
     var layoutNodes='.bru-header,.bru-nav,.bru-footer,.bru-hero,.bru-panel,.bru-launch';
     var recordNodes='.bru-table-wrap tbody tr';
     var controlSelector='button,input[type=button],input[type=submit],a.bru-nav-item,a.bru-launch,summary,[role=button],.enyo-button';
-    function animate(node,frames,options){
-        if(reduced.matches||!node||!node.animate)return;
-        var previous=animations.get(node);if(previous)previous.cancel();
-        try{var a=node.animate(frames,options);animations.set(node,a);
-            a.onfinish=a.oncancel=function(){if(animations.get(node)===a)animations.delete(node);};
-        }catch(_){}
-    }
+    function animate(node,frames,options){return sharedMotion.animate(node,frames,options);}
     function snapshot(selector,scope){
         var positions=new Map();
-        if(reduced.matches)return positions;
+        if(sharedMotion.reduced())return positions;
         Array.from((scope||document).querySelectorAll(selector)).slice(0,140).forEach(function(n){
             var r=n.getBoundingClientRect();if(r.width&&r.height)positions.set(n,r);
         });
@@ -33,7 +28,7 @@
             var t=finalPositions.get(n);if(!t||!t.width||!t.height)return;
             var dx=r.left-t.left,dy=r.top-t.top;
             if(Math.abs(dx)+Math.abs(dy)>2){
-                animate(n,[{transform:'translate('+dx+'px,'+dy+'px)',opacity:.78},{transform:'translate(0,0)',opacity:1}],{duration:280,easing:'cubic-bezier(.22,.75,.22,1)'});
+                animate(n,[{transform:'translate('+dx+'px,'+dy+'px)',opacity:.78},{transform:'translate(0,0)',opacity:1}],{duration:280,easing:sharedMotion?sharedMotion.easing.standard:'cubic-bezier(.22,.75,.22,1)'});
             }else if(Math.abs(r.width-t.width)>12||Math.abs(r.height-t.height)>12){
                 animate(n,[{opacity:.72},{opacity:1}],{duration:210,easing:'ease-out'});
             }
@@ -100,7 +95,7 @@
         return oldBusy.apply(this,arguments);
     };
     enyo.kind({name:'BruMotionOverlay',kind:'Control',className:'bru-navigation-overlay',components:[
-        {className:'bru-spinner',domAttributes:{'aria-hidden':'true'}},
+        {kind:'enyo.LunaSpinner',className:'bru-navigation-spinner',variant:'cycle',domAttributes:{'aria-hidden':'true'}},
         {components:[{name:'heading',nodeTag:'strong',content:'Открытие страницы…'},{name:'detail',nodeTag:'small',content:'Загрузка представления с сервера'},{name:'dismiss',kind:'enyo.MotionButton',className:'bru-button bru-navigation-dismiss',content:'Скрыть',showing:false,onclick:'dismissOverlay'}]}
     ],setDestination:function(title){this.$.heading.setContent(title||'Открытие страницы…');this.$.detail.setContent('Загрузка представления с сервера');this.$.dismiss.setShowing(false);},slow:function(){this.$.detail.setContent('Сервер отвечает дольше обычного. Можно скрыть индикатор или продолжить ожидание.');this.$.dismiss.setShowing(true);},dismissOverlay:function(){hideNavigation();}});
     function hideNavigation(){
@@ -141,7 +136,7 @@
             if(n.open&&n.isConnected&&component.hasNode()===n)n.close(value);
             component.cancelNodeMotion();
         }
-        if(reduced.matches||!n.animate){done();return;}
+        if(sharedMotion.reduced()||!n.animate){done();return;}
         try{
             animation=component.animateNode([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(9px) scale(.98)'}],{duration:135,easing:'ease-in'});
             if(!animation){done();return;}
@@ -181,20 +176,8 @@
         // A browser can implement same-document transitions but not cross-document ones.
         // On unsupported browsers keep an ordinary entrance animation.
         if(!('onpagereveal' in window)||!('onpageswap' in window))root.classList.add('bru-page-fallback');
-        // Pointer state is cleaned up even if the pointer leaves or is cancelled.
-        var pressed=new Map();
-        function releasePointer(id){
-            var n=pressed.get(id);pressed.delete(id);
-            if(n&&!Array.from(pressed.values()).includes(n))n.classList.remove('bru-pressed');
-        }
-        function releaseAll(){pressed.forEach(function(n){n.classList.remove('bru-pressed');});pressed.clear();}
-        document.addEventListener('pointerdown',function(e){
-            releasePointer(e.pointerId);if(e.button!==0)return;
-            var n=e.target.closest(controlSelector);if(n&&!n.disabled){pressed.set(e.pointerId,n);n.classList.add('bru-pressed');}
-        },{passive:true});
-        ['pointerup','pointercancel','lostpointercapture'].forEach(function(type){window.addEventListener(type,function(e){releasePointer(e.pointerId);},{passive:true});});
-        window.addEventListener('blur',releaseAll);
-        window.addEventListener('pagehide',releaseAll);
+        // The shared Luna interaction policy handles press feedback across Enyo and native controls.
+
     }
     var oldMount=ui.mount;
     ui.mount=function(){var result=oldMount.apply(this,arguments);install();return result;};

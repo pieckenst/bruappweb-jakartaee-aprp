@@ -70,12 +70,21 @@ enyo.kind({
 		for (var i=0, c, s, f; (c=inControls[i]); i++) {
 			f = this.calcControlFlex(c, inExtent, inExtentNick);
 			s = c.domStyles;
+			// Remember only dimensions synthesized by this layout. A child returning
+			// to natural sizing must not retain an artificial 0px extent.
+			var generated = c._enyoAutoFlexExtent || (c._enyoAutoFlexExtent = {});
+			if (generated[inExtent] && s[inExtent] !== "0px") delete generated[inExtent];
+			if (!f && generated[inExtent]) {
+				delete s[inExtent];
+				delete generated[inExtent];
+			}
 			s[this.prefix + "-box-flex"] = f;
 			if (f) {
 				// we redefine flex to mean 'be exactly the left over space'
 				// as opposed to 'natural size plus the left over space'
 				if (!s[inExtent]) {
 					s[inExtent] = "0px";
+					generated[inExtent] = true;
 				}
 				// Mozilla doesn't seem to 'stretch' correctly on this axis
 				if (enyo.isMoz && inExtent == "height" && this.align == "stretch") {
