@@ -23,3 +23,5 @@
 .luna-pullout-grab{display:block;width:60px;height:18px;min-height:18px!important;margin:0 auto 8px;touch-action:none;border-radius:10px;background:linear-gradient(#89939d,#c6ccd1);box-shadow:inset 0 1px 3px #0004}
 .luna-pullout-heading{font-size:18px;font-weight:700;margin-bottom:10px}.luna-pullout-content{min-width:0}
 @media(prefers-reduced-motion:reduce){.luna-floating[open]::backdrop{animation:none}}
+
+.bru-selection-bar{display:flex;flex-wrap:wrap;gap:6px;padding:8px;margin:6px 0;background:linear-gradient(var(--luna-raised-top),var(--luna-raised-bottom));border:var(--luna-border);border-radius:8px}.bru-selection-bar[hidden]{display:none}.bru-selection-bar .luna-danger{color:var(--luna-danger)}.bru-main [hidden]{display:none!important}

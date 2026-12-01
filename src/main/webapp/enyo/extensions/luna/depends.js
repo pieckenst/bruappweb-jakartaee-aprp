@@ -1,1 +1,1 @@
-enyo.depends("motion.js", "controls.js", "interaction.js", "wheel.js", "legacy.js", "physics.js", "lists.js", "navigation.js", "surfaces.js", "operations.js", "materials.js", "composition.js", "luna.css", "enhanced.css", "shell.css", "materials.css", "composition.css");
+enyo.depends("motion.js", "controls.js", "interaction.js", "wheel.js", "legacy.js", "physics.js", "lists.js", "navigation.js", "surfaces.js", "operations.js", "materials.js", "composition.js", "record-motion.js", "luna.css", "enhanced.css", "shell.css", "materials.css", "composition.css");
