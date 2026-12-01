@@ -4,7 +4,7 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,"http://local
  let body=fs.readFileSync(p);if(p.endsWith("showcase.html")&&mode==="build")body=body.toString().replace("debug=true","build=true");res.setHeader("Content-Type",p.endsWith(".svg")?"image/svg+xml":p.endsWith(".js")?"application/javascript":p.endsWith(".css")?"text/css":p.endsWith(".html")?"text/html; charset=utf-8":"application/octet-stream");res.end(body);});
 (async()=>{let browser;try{await new Promise(r=>server.listen(0,"127.0.0.1",r));browser=await chromium.launch();const page=await browser.newPage({viewport:{width:390,height:844},reducedMotion:"reduce"}),errors=[];page.on("pageerror",e=>{errors.push(String(e.stack||e));console.error(e.stack||e);});page.on("console",m=>{if(m.type()==="error")console.error("Browser:",m.text());});page.on("response",r=>{if(r.status()>=400)console.error("HTTP",r.status(),r.url());});await page.goto("http://127.0.0.1:"+server.address().port+"/showcase.html");const sw=page.getByRole("switch",{name:"Тестовый переключатель"});await sw.waitFor({timeout:8000});assert(await page.evaluate(()=>!!enyo.LunaMotion&&!!enyo.LunaSwitch));assert.equal(await page.evaluate(()=>!!enyo.isBuild),mode==="build");
  await sw.focus();await page.keyboard.press("Space");assert.equal(await sw.getAttribute("aria-checked"),"true");
- await page.getByRole("button",{name:"+ 10%"}).click();assert.equal(await page.getByRole("progressbar").getAttribute("aria-valuenow"),"48");
+ await page.getByRole("button",{name:"+ 10%"}).click();assert.equal(await page.getByRole("progressbar",{name:"Готовность"}).getAttribute("aria-valuenow"),"48");
  const wheel=page.getByRole("listbox",{name:"Месяц"});await wheel.focus();await page.keyboard.press("ArrowDown");assert.equal(await page.getByRole("option",{name:"Апрель"}).getAttribute("aria-selected"),"true");
  const menu=page.getByRole("button",{name:"Команды",exact:true});await menu.click();await page.getByRole("dialog",{name:"Команды"}).waitFor();await page.keyboard.press("Escape");await page.waitForFunction(()=>document.querySelector("[aria-haspopup=dialog]").getAttribute("aria-expanded")==="false");assert.equal(await menu.getAttribute("aria-expanded"),"false");assert(await menu.evaluate(n=>document.activeElement===n));
  await page.getByRole("button",{name:"Показать действия"}).click();await page.getByRole("button",{name:"Архив"}).click();
@@ -46,5 +46,16 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,"http://local
  const h=new enyo.LunaHeightIndex([30,60,90]);h.set(1,80);const math=h.prefix(3)===200&&h.at(109)===1&&h.at(110)===2;
  c.destroy();host.remove();return {bounded,active,selected,math};
  });assert.equal(list.bounded,true);assert.equal(list.active,"3500");assert.deepEqual(list.selected,["3500","3501","3502","3503"]);assert(list.math);
+ // Exercise the new original Pane, toolbar, notification actions and QuickLaunch.
+ await page.getByRole("button",{name:"Переключить Pane",exact:true}).click();
+ await page.getByText("Второе окно Pane",{exact:true}).waitFor();
+ const toolbar=page.getByRole("toolbar",{name:"Панель инструментов"});
+ await toolbar.getByRole("button",{name:"Открыть",exact:true}).click();await toolbar.getByText("Запись",{exact:true}).waitFor();
+ await toolbar.getByRole("button",{name:"Назад",exact:true}).click();await toolbar.getByText("Каталог",{exact:true}).waitFor();
+ await page.getByRole("button",{name:"Уведомление с действием"}).click();
+ await page.getByRole("button",{name:"Подробнее",exact:true}).click();await page.getByText("Открыты сведения уведомления",{exact:true}).waitFor();
+ const extra=await page.evaluate(()=>{
+ const a={left:0,right:40,top:0,bottom:40},b={left:50,right:100,top:3,bottom:38},c={left:45,right:90,top:90,bottom:140};const spatial=enyo.LunaSpatial.score(a,b,"ArrowRight")<enyo.LunaSpatial.score(a,c,"ArrowRight");
+ const host=document.createElement("div");document.body.appendChild(host);const op=new enyo.LunaOperation();op.renderInto(host);op.update({active:true,phase:"receiving",message:"Ответ",progress:null});const unknown=!op.hasNode().hasAttribute("aria-valuenow");op.update({active:true,phase:"transfer",message:"Загрузка",progress:42});const known=op.hasNode().getAttribute("aria-valuenow")==="42";op.destroy();host.remove();return {spatial,unknown,known};});assert.deepEqual(extra,{spatial:true,unknown:true,known:true});
  assert.deepEqual(errors,[]);console.log("Luna showcase smoke passed in "+mode);
  }finally{if(browser)await browser.close();server.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

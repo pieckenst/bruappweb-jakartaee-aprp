@@ -222,6 +222,8 @@ const server=http.createServer((req,res)=>{
   const nav=page.locator('.bru-nav-item[href$="lab7.jsp"]');
   await Promise.all([page.waitForURL('**/lab7.jsp'),nav.click()]);
   await page.locator('#lab7-students tbody tr').waitFor();
+  const search=page.locator('#lab7-search');await search.fill('Иванов');await page.getByRole('button',{name:'Очистить поиск',exact:true}).click();assert.equal(await search.inputValue(),'');
+  await page.getByRole('button',{name:'Показать или скрыть поиск',exact:true}).click();assert.equal(await page.locator('.luna-search').getAttribute('data-expanded'),'false');await page.getByRole('button',{name:'Показать или скрыть поиск',exact:true}).click();assert.equal(await page.locator('.luna-search').getAttribute('data-expanded'),'true');
   assert.equal(await page.locator('.bru-nav-item').count(),4);
   const student=await page.locator('#lab7-students tbody tr').first().locator('td').first().innerText();
   await page.locator('#lab7-grouped').click();await page.locator('.luna-list-record').first().waitFor();

@@ -13,7 +13,7 @@
     }
     function button(label,cls){var b=document.createElement("button");b.type="button";b.className=cls;b.textContent=label;return b;}
     function get(id){return document.getElementById(id);}
-    function set(id,value){var n=get(id);if(n)n.value=value;return n;}
+    function set(id,value){var n=get(id);if(n){n.value=value;if(ui.openSearch)ui.openSearch(n);}return n;}
     function run(id){var n=get(id);if(n&&!n.disabled)n.click();}
     function rowMenu(row,anchor){
         if(!row.isConnected||row.closest("[aria-busy=true]"))return;
@@ -41,7 +41,7 @@
                 if(id==="delete"){set("lab7-delete-fio",fio);run("lab7-delete");}
             }else{
                 if(id==="delete"&&remove&&remove.isConnected&&!remove.disabled)remove.click();
-                if(id==="search"){var field=get("searchForm:searchName")||document.querySelector('[id$=":searchName"]');if(field){field.value=fio;field.focus();}}
+                if(id==="search"){var field=get("searchForm:searchName")||document.querySelector('[id$=":searchName"]');if(field){field.value=fio;if(ui.openSearch)ui.openSearch(field);field.focus();}}
             }
         });
     }
