@@ -23,7 +23,7 @@ This tracks the archived 2026-12-01/02 research plan (not a claim of full visual
 | Showcase | original + extended controls, normal-motion/DPR/resize matrix | test fixtures, not full original SDK catalog |
 
 ## Validation boundaries
-The UI CI uses Chromium and a local HTTP fixture. It does not validate live GlassFish, SQL Server, actual TV remotes, physical high-refresh panels, Safari/Firefox or pixel-level appearance on real devices. Original Android artwork is not copied. The early ColorOS code available in the research is incomplete; the project implements the researched mechanisms, not a purported exact OS clone.
+The UI CI uses Chromium and a local HTTP fixture. It does not validate live GlassFish, SQL Server, actual TV remotes, physical high-refresh panels or pixel-level appearance on real devices. Fifth-iteration Firefox/WebKit subsets are not full Safari device validation. Original Android artwork is not copied. The early ColorOS code available in the research is incomplete; the project implements the researched mechanisms, not a purported exact OS clone.
 
 ## Fourth-iteration additions and explicit gaps
 
@@ -41,5 +41,17 @@ The UI CI uses Chromium and a local HTTP fixture. It does not validate live Glas
 | Full showcase programme | 10 searchable sections with expanded original controls, independent material settings and lifecycle tests; not every SDK kind |
 | Reference visual evidence | computed CSS geometry and CI screenshot matrix; reference images are not an automated pixel oracle |
 | Original assets | previous 197 PNG inventory, source/build parity and CSS URLs retained; additional pixel-level state audit still needed |
-| Calendar representation | transactional date/time wheels implemented; separate calendar grid not implemented |
-| Physical input and cross-browser | Chromium emulation and deterministic RAF verified in prior runs; real hardware and other engines outstanding |
+| Calendar representation | transactional wheels and calendar grid implemented; confirm/cancel and keyboard verified |
+| Physical input and cross-browser | Chromium plus Firefox/WebKit source/build compatibility subsets passed; real hardware outstanding |
+
+## Fifth iteration — verified calendar, rendering and visual evidence
+
+- 2317cac: standalone LunaCalendar and explicit calendar mode on DatePicker; date-only selection preserves time, cancellation preserves the value, hidden fields retain the wheel path. Gregorian leap/range arithmetic, month/year jump, locale and keyboard navigation. [WAI-ARIA date picker reference](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/).
+- f51ee71: 18 native rendering recipes, independent simultaneous state flags, expanded vector slider/search/cancel/grab/chevron/spinner rendering; native raster layer removed only in enhanced/vector modes. ea5c4de refines native fields and segment dimensions, checked by computed geometry.
+- a84cfa9: decoded RGBA equality, alpha bounds, hashes, contact sheets of 197 PNGs, six state-strip comparisons. 2de2479: visually confirmed reversal of both Onyx HiDPI checkbox state pairs, fixed all four CSS offsets in source and shipped bundle without editing PNGs. RadioButton similarity anomalies inspected without speculative remapping. Heritage spinner frames exported.
+- Visual inspection exposed incorrect active lab and ActionBar commands, and cramped mobile search. Navigation initialization, theme/layout state and responsive search corrected; current Lab7 screenshot inspected and correct active route/commands confirmed.
+- fb6916d: additional functional SDK samples for Group, Divider, RoundedInput, RoundedSearchInput, ToolInput, TabGroup, RadioToolButtonGroup, ToolButtonGroup, PrevNextBanner, ProgressSlider, IntegerPicker, Spinner, SpinnerLarge. Firefox and WebKit jobs test source/build startup, checkbox, contextual menu, calendar keyboard selection and phone layout.
+
+All three jobs passed at `ea5c4de` in [CI 46766202590](https://github.com/pieckenst/bruappweb-jakartaee-aprp/actions/runs/46766202590). Earlier calendar failures were ambiguous option locators, corrected by scoping the wheel. [Visual archive](https://github.com/pieckenst/bruappweb-jakartaee-aprp/actions/runs/46766202590/artifacts/15548997856): 48 lab/home captures, 20 catalogue captures, 10 artwork sheets, pixel audit and two geometry reports. [Firefox](https://github.com/pieckenst/bruappweb-jakartaee-aprp/actions/runs/46766202590/artifacts/15548359078), [WebKit](https://github.com/pieckenst/bruappweb-jakartaee-aprp/actions/runs/46766202590/artifacts/15550506153), [asset inventory](https://github.com/pieckenst/bruappweb-jakartaee-aprp/actions/runs/46766202590/artifacts/15550493406). Visual archive retention 30 days. App screenshots use actual application JS with HTTP fixtures, not a deployed Java/SQL stack.
+
+Remaining: exhaustive SDK catalogue and vector state recipes, visual comparison to every reference, native Heritage/Onyx fidelity across every control, physical high-refresh and remote testing, real GlassFish/SQL deployment. Engine compatibility subsets are not full Safari device validation. Decoded source/build equality is not equivalence to every reference OS. This section supersedes earlier open calendar, pixel-audit and browser-engine items.
