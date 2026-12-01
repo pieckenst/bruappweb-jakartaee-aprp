@@ -1,0 +1,191 @@
+/* Luna Motion: extension of the existing Enyo 1 shell, not a replacement theme. */
+:root{--bru-fast:140ms;--bru-normal:240ms;--bru-slow:380ms;--bru-ease:cubic-bezier(.22,.75,.22,1);--bru-spring:cubic-bezier(.18,.85,.25,1.12)}
+.bru-main{container-type:inline-size;container-name:workspace}
+.bru-main> *{width:100%;max-width:1740px}
+.bru-workspace,.bru-stack,.bru-panel-body,.bru-nav-item,.bru-nav-text{min-width:0}
+.bru-brand-title,.bru-nav-name,.bru-panel h2,.bru-hero h1{word-break:normal;overflow-wrap:break-word;text-wrap:pretty}
+.bru-header .bru-button{font-size:14px;min-height:40px}
+.bru-field{font-size:14px;gap:7px}.bru-field label,.bru-field>label{font-size:13px;font-weight:600;line-height:1.35}
+.bru-field input,.bru-main input:not([type=hidden]):not([type=submit]):not([type=button]){font-size:15px}
+.bru-main .bru-count{font-size:14px}
+.bru-main .bru-table-wrap{max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-inline:contain;scrollbar-width:thin}
+.bru-main .bru-table-wrap table{table-layout:auto!important;width:100%;border-spacing:0}
+.bru-main .bru-table-wrap th,.bru-main .bru-table-wrap td{word-break:normal;overflow-wrap:normal;vertical-align:middle;line-height:1.45}
+.bru-main .bru-table-wrap th{white-space:nowrap;font-size:.95em}
+.bru-main .bru-table-wrap td{overflow-wrap:break-word}
+.bru-main .bru-table-wrap .lab6-car-table{min-width:330px}
+.bru-main .bru-table-wrap .lab7-table{min-width:400px}
+.bru-main .bru-table-wrap .lab8-table{min-width:760px}
+.bru-main .lab8-table th:nth-child(1),.bru-main .lab8-table td:nth-child(1){width:3.3em;min-width:3.3em;white-space:nowrap}
+.bru-main .lab8-table th:nth-child(2),.bru-main .lab8-table td:nth-child(2){min-width:10em}
+.bru-main .lab8-table th:nth-child(3),.bru-main .lab8-table td:nth-child(3){min-width:9em}
+.bru-main .lab8-table th:nth-child(4),.bru-main .lab8-table td:nth-child(4){min-width:11em}
+.bru-main .lab8-table th:nth-child(5),.bru-main .lab8-table td:nth-child(5){min-width:5.2em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bru-main .lab8-table th:nth-child(6),.bru-main .lab8-table td:nth-child(6){min-width:7.5em;white-space:nowrap}
+.bru-main .lab6-car-table th:first-child,.bru-main .lab6-car-table td:first-child,.bru-main .lab6-price,.bru-main .lab7-age-cell{white-space:nowrap;font-variant-numeric:tabular-nums}
+.bru-main .bru-table-wrap td button,.bru-main .bru-table-wrap td input[type=button],.bru-main .bru-table-wrap td input[type=submit]{white-space:nowrap;min-width:max-content;max-width:100%;font-size:inherit;padding-inline:12px}
+.bru-main .bru-table-wrap .lab8-table .bru-danger{background:linear-gradient(color-mix(in srgb,var(--bar1) 90%,#bb3333),var(--bar2));color:var(--danger)}
+/* Cards: responsive to the width of the data panel, not just the viewport.
+   JS adds bru-auto-cards using ResizeObserver; explicit table mode keeps scrolling. */
+:root[data-bru-records=cards] .bru-main .bru-table-wrap table,
+:root[data-bru-records=auto] .bru-main .bru-table-wrap.bru-auto-cards table{display:block;min-width:0;border:0;background:transparent;overflow:visible}
+:root[data-bru-records=cards] .bru-table-wrap thead,
+:root[data-bru-records=auto] .bru-table-wrap.bru-auto-cards thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+:root[data-bru-records=cards] .bru-table-wrap tbody,
+:root[data-bru-records=auto] .bru-table-wrap.bru-auto-cards tbody{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px}
+:root[data-bru-records=cards] .bru-table-wrap tr,
+:root[data-bru-records=auto] .bru-table-wrap.bru-auto-cards tr{display:block;min-width:0;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(var(--paper),var(--panel));box-shadow:var(--shadow)}
+:root[data-bru-records=cards] .bru-main .bru-table-wrap td,
+:root[data-bru-records=auto] .bru-main .bru-table-wrap.bru-auto-cards td{display:grid;grid-template-columns:minmax(68px,.72fr) minmax(0,1.28fr);align-items:center;gap:10px;width:auto!important;min-width:0!important;white-space:normal!important;text-align:left!important;padding:9px 4px;overflow-wrap:break-word;background:transparent!important;border-bottom:1px solid var(--line)}
+:root[data-bru-records=cards] .bru-table-wrap td::before,
+:root[data-bru-records=auto] .bru-table-wrap.bru-auto-cards td::before{content:attr(data-label);font-size:.85em;color:var(--muted);font-weight:600;overflow-wrap:normal}
+:root[data-bru-records=cards] .bru-table-wrap tr td:last-child,
+:root[data-bru-records=auto] .bru-table-wrap.bru-auto-cards tr td:last-child{border-bottom:0}
+:root[data-bru-records=cards] .bru-table-wrap td :is(button,input[type=button],input[type=submit]),
+:root[data-bru-records=auto] .bru-table-wrap.bru-auto-cards td :is(button,input[type=button],input[type=submit]){justify-self:start;min-width:0;max-width:100%;white-space:normal;overflow-wrap:break-word}
+@container workspace (max-width:1050px){
+  .bru-workspace{grid-template-columns:minmax(0,1fr)}
+  .bru-stack.bru-tools{grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr))}
+}
+/* TV is a ten-foot layout, not merely enlarged text. */
+:root[data-bru-layout=tv] .bru-main{padding:clamp(14px,2.1vw,40px);font-size:clamp(17px,1.1vw,23px)}
+:root[data-bru-layout=tv] .bru-main>*{max-width:2300px}
+:root[data-bru-layout=tv] .bru-workspace{grid-template-columns:minmax(0,1fr);gap:20px}
+:root[data-bru-layout=tv] .bru-stack.bru-tools{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+:root[data-bru-layout=tv] .bru-main table{font-size:clamp(16px,1vw,21px)}
+:root[data-bru-layout=tv] .bru-main .bru-table-wrap .lab8-table{min-width:900px}
+:root[data-bru-layout=tv] .bru-main .bru-table-wrap .lab7-table{min-width:480px}
+:root[data-bru-layout=tv] .bru-main .bru-table-wrap .lab6-car-table{min-width:380px}
+:root[data-bru-layout=tv] .bru-main .bru-field label{font-size:clamp(14px,.85vw,18px)}
+:root[data-bru-layout=tv] .bru-main input:not([type=hidden]):not([type=submit]):not([type=button]){min-height:52px;font-size:clamp(17px,1vw,22px)}
+:root[data-bru-layout=tv] .bru-main :is(button,input[type=submit],input[type=button]){min-height:48px;font-size:clamp(16px,.95vw,21px)}
+:root[data-bru-layout=tv] .bru-main .bru-count{font-size:16px}
+:root[data-bru-layout=tv] .bru-header{padding:12px 24px}
+:root[data-bru-layout=tv] .bru-brand-title{font-size:20px}
+:root[data-bru-layout=tv] .bru-nav-name{font-size:18px}
+:root[data-bru-layout=tv] .bru-nav-detail{font-size:14px;line-height:1.3}
+:root[data-bru-layout=tv] .bru-nav-icon{width:48px;height:48px;font-size:20px}
+:root[data-bru-layout=tv] .bru-nav-item{padding:10px 14px;min-height:74px}
+:root[data-bru-layout=tv] .bru-footer{font-size:14px}
+@container workspace (min-width:1400px){
+  :root[data-bru-layout=tv] .bru-workspace{grid-template-columns:minmax(0,2fr) minmax(350px,1fr)}
+  :root[data-bru-layout=tv] .bru-stack.bru-tools{grid-template-columns:minmax(0,1fr)}
+}
+:root[data-bru-layout=tv][data-bru-records=cards] .bru-main .bru-table-wrap table,
+:root[data-bru-layout=tv][data-bru-records=auto] .bru-main .bru-table-wrap.bru-auto-cards table{min-width:0}
+:root[data-bru-layout=tv][data-bru-records=cards] .bru-table-wrap tbody,
+:root[data-bru-layout=tv][data-bru-records=auto] .bru-table-wrap.bru-auto-cards tbody{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+:root[data-bru-layout=tv] .bru-shell :is(a,button,input,summary,[tabindex]):focus-visible{outline:3px solid var(--focus)!important;outline-offset:3px;box-shadow:0 0 0 6px color-mix(in srgb,var(--focus) 25%,transparent)}
+/* HP phone Quick Launch / wave inspired floating dock. */
+@media(max-width:700px){
+  :root[data-bru-layout=auto] .bru-shell{grid-template-rows:auto minmax(0,1fr) auto auto}
+  :root[data-bru-layout=auto] .bru-nav-slot{overflow:visible}
+  :root[data-bru-layout=auto] .bru-nav{margin:5px max(9px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(9px,env(safe-area-inset-left));padding:5px;gap:3px;border:1px solid var(--line);border-radius:23px;background:linear-gradient(155deg,var(--bar1),var(--nav2));box-shadow:0 6px 15px #0003,inset 0 1px 0 #ffffff66;overflow:visible}
+  :root[data-bru-layout=auto] .bru-nav-slot>.bru-nav{width:auto;height:auto}
+  :root[data-bru-layout=auto] .bru-nav-item{min-height:60px;border-radius:17px;padding:5px 2px;gap:4px}
+  :root[data-bru-layout=auto] .bru-nav-icon{width:31px;height:29px;border-radius:9px;font-size:14px}
+  :root[data-bru-layout=auto] .bru-nav-item.selected{transform:translateY(-3px);box-shadow:0 3px 7px #0003,inset 0 1px 0 #ffffff66}
+  :root[data-bru-layout=auto] .bru-nav-item.selected .bru-nav-icon{transform:scale(1.08)}
+  :root[data-bru-layout=auto] .bru-nav-name{font-size:12px;white-space:nowrap}
+  :root[data-bru-layout=auto] .bru-footer{background:transparent;border-top:0;padding:4px 14px;min-height:29px}
+  .bru-header .bru-button{font-size:12px;min-height:36px;padding:7px 8px}
+  .bru-toast{bottom:calc(120px + env(safe-area-inset-bottom))}
+  .bru-main .bru-record-tools{gap:8px}.bru-segment{max-width:100%}.bru-segment button{padding-inline:10px}
+  :root[data-bru-records=auto] .bru-main .bru-table-wrap table{min-width:0}
+  :root[data-bru-records=auto] .bru-main .bru-table-wrap td{min-width:0!important;white-space:normal!important}
+  .bru-dialog{margin:auto 10px max(10px,env(safe-area-inset-bottom));width:calc(100% - 20px);border-radius:18px}
+  :root[data-bru-layout=tv] .bru-nav{padding:6px;gap:4px}
+  :root[data-bru-layout=tv] .bru-nav-item{min-height:65px;padding:5px 2px}
+  :root[data-bru-layout=tv] .bru-nav-icon{width:29px;height:29px;font-size:14px}
+  :root[data-bru-layout=tv] .bru-nav-name{font-size:12px}
+  :root[data-bru-layout=tv] .bru-header{padding:9px}
+  :root[data-bru-layout=tv] .bru-brand-title{font-size:14px}
+}
+/* Unified control feedback, including native Faces inputs and legacy Enyo controls. */
+.bru-shell :is(button,input[type=button],input[type=submit],a.bru-launch,a.bru-nav-item,summary,[role=button],.enyo-button),
+.bru-dialog button{transition:transform var(--bru-fast) var(--bru-spring),filter var(--bru-fast),box-shadow var(--bru-normal),background-color var(--bru-normal),color var(--bru-normal),border-color var(--bru-normal),opacity var(--bru-normal);touch-action:manipulation}
+.bru-shell :is(button,input[type=button],input[type=submit],a.bru-launch,a.bru-nav-item,summary,[role=button],.enyo-button):active,
+.bru-shell .bru-pressed,.bru-dialog button:active{transform:translateY(1px) scale(.97);filter:brightness(.94)}
+.bru-nav-item .bru-nav-icon,.bru-emblem{transition:transform var(--bru-normal) var(--bru-spring),background-color var(--bru-normal),box-shadow var(--bru-normal)}
+.bru-nav-item:hover .bru-nav-icon,.bru-launch:hover .bru-emblem{transform:translateY(-2px) scale(1.04)}
+.bru-shell :is(input:not([type=hidden]),textarea,select){transition:background-color var(--bru-normal),border-color var(--bru-fast),box-shadow var(--bru-normal),color var(--bru-normal)}
+.bru-main :is(input:not([type=submit]):not([type=button]),textarea,select):focus{border-color:var(--focus);box-shadow:inset 0 1px 3px #0002,0 0 0 3px color-mix(in srgb,var(--focus) 18%,transparent)}
+.bru-shell,.bru-main,.bru-panel,.bru-header,.bru-nav,.bru-footer,.bru-hero,.bru-main table td{transition:background-color var(--bru-normal),color var(--bru-normal),border-color var(--bru-normal),box-shadow var(--bru-normal)}
+.bru-main table tbody tr:focus-within td{background:color-mix(in srgb,var(--blue1) 14%,var(--paper))}
+.bru-segment button[aria-pressed=true]{animation:bru-selection var(--bru-normal) var(--bru-ease)}
+@keyframes bru-selection{from{filter:brightness(1.22)}to{filter:brightness(1)}}
+.bru-main.bru-busy .bru-table-wrap{opacity:.78;transition:opacity var(--bru-normal)}
+.bru-main [data-bru-working]{animation:bru-working 900ms ease-in-out infinite alternate}
+@keyframes bru-working{to{filter:brightness(1.15);opacity:.7}}
+.bru-theory[open]>.bru-panel-body{animation:bru-disclosure var(--bru-normal) var(--bru-ease)}
+@keyframes bru-disclosure{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:none}}
+.bru-dialog[open]{animation:bru-modal-in var(--bru-normal) var(--bru-spring)}
+.bru-dialog[open]::backdrop{animation:bru-fade-in var(--bru-normal) ease-out}
+@keyframes bru-modal-in{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes bru-fade-in{from{opacity:0}to{opacity:1}}
+@media(max-width:700px){.bru-dialog[open]{animation-name:bru-sheet-in}@keyframes bru-sheet-in{from{opacity:0;transform:translateY(45%)}to{opacity:1;transform:none}}}
+/* Real cross-document navigation; JSP and Faces keep their original URLs and lifecycle. */
+@media(prefers-reduced-motion:no-preference){
+  @view-transition{navigation:auto}
+  ::view-transition-old(root){animation:bru-page-out 200ms var(--bru-ease) both}
+  ::view-transition-new(root){animation:bru-page-in 330ms var(--bru-ease) both}
+  @keyframes bru-page-out{to{opacity:0;transform:scale(.985) translateY(-7px)}}
+  @keyframes bru-page-in{from{opacity:0;transform:scale(1.012) translateY(9px)}to{opacity:1;transform:none}}
+  .bru-page-fallback .bru-main{animation:bru-page-in 280ms var(--bru-ease) both}
+}
+.bru-navigation-overlay-host{position:fixed;inset:0;z-index:110;display:grid;place-items:center;pointer-events:none}
+.bru-navigation-overlay-host[hidden]{display:none}
+.bru-navigation-overlay{position:relative!important;inset:auto!important;display:flex;align-items:center;gap:14px;padding:18px 22px;max-width:calc(100vw - 32px);border:1px solid var(--line);border-radius:17px;background:linear-gradient(var(--bar1),var(--panel));color:var(--ink);box-shadow:0 12px 40px #0004;animation:bru-modal-in var(--bru-normal) var(--bru-ease)}
+.bru-navigation-overlay .bru-spinner{flex:none;width:30px;height:30px;margin:0}
+.bru-navigation-overlay strong{font-size:16px;display:block}.bru-navigation-overlay small{display:block;margin-top:3px;color:var(--muted);font-size:13px}
+@media(prefers-reduced-motion:reduce){.bru-shell *,.bru-dialog,.bru-navigation-overlay{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation-duration:.01ms!important}}
+
+/* Keep the shell visually anchored during a real server navigation. */
+@media(prefers-reduced-motion:no-preference){
+ .bru-header{view-transition-name:bru-header}
+ .bru-nav{view-transition-name:bru-navigation}
+ .bru-footer{view-transition-name:bru-footer}
+ .bru-main{view-transition-name:bru-content}
+ ::view-transition-old(root){animation:bru-fade-out 160ms ease both}
+ ::view-transition-new(root){animation:bru-fade-in 180ms ease both}
+ ::view-transition-old(bru-content){animation:bru-page-out 200ms var(--bru-ease) both}
+ ::view-transition-new(bru-content){animation:bru-page-in 330ms var(--bru-ease) both}
+ ::view-transition-old(bru-header),::view-transition-old(bru-navigation),::view-transition-old(bru-footer){animation:bru-fade-out 130ms ease both}
+ ::view-transition-new(bru-header),::view-transition-new(bru-navigation),::view-transition-new(bru-footer){animation:bru-fade-in 180ms ease both}
+ @keyframes bru-fade-out{to{opacity:0}}
+}
+@supports selector(details::details-content){
+ @media(prefers-reduced-motion:no-preference){
+  .bru-theory{interpolate-size:allow-keywords}
+  .bru-theory::details-content{block-size:0;opacity:0;overflow:clip;transition:block-size var(--bru-normal) var(--bru-ease),opacity var(--bru-normal),content-visibility var(--bru-normal) allow-discrete}
+  .bru-theory[open]::details-content{block-size:auto;opacity:1}
+  .bru-theory[open]>.bru-panel-body{animation:none}
+ }
+}
+.bru-toast{transition:opacity var(--bru-normal),transform var(--bru-normal) var(--bru-spring);transform:translateY(12px) scale(.97)}
+.bru-toast.visible{transform:translateY(0) scale(1)}
+.bru-main .lab7-loading{display:flex;align-items:center;justify-content:center;min-height:110px}
+.bru-main .bru-empty,.bru-main .lab7-error,.bru-main .lab6-empty{animation:bru-fade-in var(--bru-normal) ease-out}
+
+/* Native Enyo button primitives and legacy themed button states. */
+.enyo-motion-button,.bru-shell .enyo-custom-button,.bru-dialog .enyo-custom-button{transition:filter var(--bru-fast),transform var(--bru-fast) var(--bru-spring),box-shadow var(--bru-normal);touch-action:manipulation}
+.enyo-motion-button:active,.bru-shell .enyo-button-down,.bru-dialog .enyo-button-down{transform:translateY(1px) scale(.97);filter:brightness(.93)}
+.enyo-motion-button[disabled]{opacity:.56;cursor:default}
+.enyo-motion-button[aria-busy=true]{animation:bru-working 900ms ease-in-out infinite alternate}
+@media(prefers-reduced-motion:reduce){.enyo-motion-button,.enyo-custom-button{animation:none!important;transition:none!important}}
+
+/* Native scrolling keeps form focus, selection, wheel and touch semantics. */
+.bru-main.enyo-native-scroller{overflow-x:hidden!important;overflow-y:auto!important;scrollbar-gutter:stable;min-height:0}
+.bru-footer{position:relative}
+.bru-footer::before{content:"";position:absolute;inset:0 0 auto;height:2px;background:var(--blue1);transform:scaleX(var(--bru-scroll-progress,0));transform-origin:left;opacity:.8;pointer-events:none}
+.bru-footer .bru-scroll-top{min-width:32px;min-height:28px;padding:3px 8px;line-height:1;font-size:17px;margin-left:auto;visibility:hidden;opacity:0;transform:translateY(4px);transition:opacity var(--bru-normal),transform var(--bru-normal),visibility var(--bru-normal)}
+.bru-scrolled .bru-footer .bru-scroll-top{visibility:visible;opacity:1;transform:none}
+:root[data-bru-layout=tv] .bru-footer .bru-scroll-top{min-width:44px;min-height:36px;font-size:21px}
+.enyo-toggle-button[role=switch]:focus-visible{outline:2px solid var(--focus,#569ce1);outline-offset:3px;border-radius:8px}
+.enyo-toggle-button-bar{transition:filter var(--bru-fast,140ms),background-position var(--bru-normal,240ms),box-shadow var(--bru-normal,240ms)}
+.enyo-toggle-button[aria-disabled=true]{cursor:default}
+.enyo-drawer{overflow:hidden}
+@media(prefers-reduced-motion:reduce){.enyo-toggle-button-bar,.bru-footer .bru-scroll-top{transition:none!important}}
+
+.bru-navigation-dismiss{pointer-events:auto;margin-top:8px;min-height:36px}
+@media(prefers-reduced-motion:reduce){.bru-main [data-bru-working],.bru-shell [data-state=busy]::before,.bru-spinner,.bru-navigation-overlay .bru-spinner,.enyo-motion-button[aria-busy=true]{animation:none!important}}

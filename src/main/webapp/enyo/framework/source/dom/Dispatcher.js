@@ -238,9 +238,13 @@ enyo.dispatcher.captureFeature = {
 		//console.log("capture on");
 	},
 	//* Release the last captured event
-	release: function() {
-		//console.log("capture off");
-		this.captures.pop();
+	release: function(inTarget) {
+		// A popup may close out of order. Remove only its own capture.
+		if(inTarget){
+			for(var i=this.captures.length-1;i>=0;i--){
+				if(this.captures[i].target===inTarget){this.captures.splice(i,1);break;}
+			}
+		}else this.captures.pop();
 		this.setCaptureInfo(this.captures[this.captures.length-1]);
 	},
 	//* Set the information for a captured event

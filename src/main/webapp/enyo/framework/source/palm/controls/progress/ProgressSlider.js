@@ -42,7 +42,7 @@ enyo.kind({
 		this.inherited(arguments);
 		this.barMinimumChanged();
 		this.barMaximumChanged();
-		this.barPositionChanged();
+		this.barPositionChanged();this.altBarPositionChanged();
 	},
 	barPositionChanged: function() {
 		this.$.bar.setPosition(this.lockBar ? this.position : this.barPosition);
@@ -71,11 +71,9 @@ enyo.kind({
 		}
 	},
 	lockBarChanged: function() {
-		if (this.lockBar) {
-			this.$.bar.setMaximum(this.maximum);
-			this.$.bar.setMinimum(this.minimum);
-			this.$.bar.setPositionImmediate(this.position);
-		}
+		this.barMinimumChanged();this.barMaximumChanged();
+		this.$.bar.setPositionImmediate(this.lockBar?this.position:this.barPosition);
+		this.altBarPositionChanged();
 	},
 	canAnimate: function() {
 		return this.inherited(arguments) && this.$.bar.canAnimate();

@@ -31,6 +31,7 @@ enyo.kind({
 		onChange: ""
 	},
 	className: "enyo-toggle-button",
+	domAttributes:{role:"switch",tabindex:"0","aria-checked":"false"},
 	layoutKind: "HFlexLayout", 
 	align: "center",
 	chrome: [
@@ -54,23 +55,31 @@ enyo.kind({
 		this.$.labelOff.setContent(this.offLabel);
 	},
 	stateChanged: function() {
+		this.setAttribute("aria-checked",String(!!this.state));
 		this.$.bar.setClassName("enyo-toggle-button-bar " + (this.state ? "on" : "off"));
 		this.$.labelOn.applyStyle("display", this.state ? "inline" : "none");
 		this.$.labelOff.applyStyle("display", this.state ? "none" : "inline");
 	},
 	disabledChanged: function() {
+		this.setAttribute("aria-disabled",String(!!this.disabled));
+		this.setAttribute("tabindex",this.disabled?"-1":"0");
 		this.$.bar.addRemoveClass("disabled", this.disabled);
 		this.$.labelOn.addRemoveClass("enyo-disabled", this.disabled);
 		this.$.labelOff.addRemoveClass("enyo-disabled", this.disabled);
 	},
 	updateState: function(inState) {
-		if (!this.disabled) {
-			this.setState(inState);
+		if (!this.disabled && this.state!==!!inState) {
+			this.setState(!!inState);
 			this.doChange(this.state);
 		}
 	},
 	clickHandler: function() {
 		this.updateState(!this.getState());
+	},
+	keydownHandler:function(inSender,e){
+		if(e.key==="Enter"||e.key===" "||e.keyCode===13||e.keyCode===32){
+			e.preventDefault();if(!e.repeat)this.updateState(!this.getState());return true;
+		}
 	},
 	flickHandler: function(inSender, inEvent) {
 		if (Math.abs(inEvent.xVel) > Math.abs(inEvent.yVel)) {

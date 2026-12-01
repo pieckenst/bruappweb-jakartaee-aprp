@@ -171,6 +171,8 @@ enyo.kind({
 	},
 	resizeHandler: function() {
 		if (this.hasNode()) {
+			var bounds=this.getBounds();
+			if(!bounds.width||!bounds.height)return;
 			//this.log();
 			this.$.scroller.measure();
 			// FIXME: if we refresh, then we always re-render the dom, which seems 
@@ -186,7 +188,8 @@ enyo.kind({
 	},
 	//* @protected
 	rowToPage: function(inRowIndex) {
-		return Math.floor(inRowIndex / this.pageSize);
+		var size=Math.max(1,Math.floor(Number(this.pageSize))||1);
+		return Math.max(0,Math.floor(Number(inRowIndex)/size)||0);
 	},
 	adjustTop: function(inSender, inTop) {
 		var page = this.rowToPage(inTop);

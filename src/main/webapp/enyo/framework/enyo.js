@@ -5,46 +5,44 @@ enyo = window.enyo || {};
 (function(){
 	var thisScript = "enyo.js";
 	// FIXME: Iframes don't have PalmSystem atm, so we need to work around it.
-	if(!window.PalmSystem && window.parent && window.parent.PalmSystem) {
-		window.PalmSystem = window.parent.PalmSystem;
-	}
-	var parseUrlArgs = function(inUrlArgs) {
-		var args = inUrlArgs.split("&");
-		for (var i=0, a, nv; a=args[i]; i++) {
-			nv = args[i] = a.split("=");
-			enyo.args[nv[0]] = nv.length > 1 ? nv[1] : true;
+	try {
+		if (!window.PalmSystem && window.parent && window.parent.PalmSystem) {
+			window.PalmSystem = window.parent.PalmSystem;
+		}
+	} catch (e) { /* Cross-origin embedding is permitted. */ }
+	// URL arguments remain available to apps, but cannot select executable boot resources.
+	var parseUrlArgs = function(inUrlArgs, trusted) {
+		var args = inUrlArgs.split("&"), boot = {app:1,enyoPath:1,debug:1,manual:1,build:1};
+		for (var i=0; i<args.length; i++) {
+			if (!args[i]) continue;
+			var at=args[i].indexOf("="), key=at<0?args[i]:args[i].slice(0,at), value=at<0?true:args[i].slice(at+1);
+			if (key==="__proto__" || key==="constructor" || key==="prototype" || (!trusted && Object.prototype.hasOwnProperty.call(boot,key))) continue;
+			enyo.args[key]=value;
 		}
 	};
-
 	var locateScript = function(inName) {
-		var scripts = document.getElementsByTagName("script");
-		for (var i=0, s, src, l=inName.length; s=scripts[i]; i++) {
-			src = s.getAttribute("src") || "";
-			if (src.slice(-l) == inName) {
-				// grab arguments off the script element
-				var launchArgs = s.getAttribute("launch")
-				if (launchArgs) {
-					parseUrlArgs(launchArgs);
-				}
-				return src.slice(0, -l -1);
+		var scripts = document.getElementsByTagName("script"), current=document.currentScript;
+		for (var i=-1; i<scripts.length; i++) {
+			var s=i<0?current:scripts[i]; if(!s)continue;
+			var src=(s.getAttribute("src")||"").split(/[?#]/)[0];
+			if(src.slice(-inName.length)===inName){
+				var launchArgs=s.getAttribute("launch");
+				if(launchArgs)parseUrlArgs(launchArgs,true);
+				return src.slice(0,-inName.length-1);
 			}
 		}
 	};
-
-	var script = function(inSrc, inBody) {
-		document.write('<script ' + (inSrc ? 'src="' + inSrc + '"' : "") + ' type="text/javascript">' + (inBody || "") + "</script>");
+	enyo.escapeBootAttribute=function(value){
+		return String(value).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 	};
-
-	// launch arguments
-	enyo.args = {};
-
-	// process input arguments into an object
-	// TODO: may need to acquire args from other sources too
-	parseUrlArgs(location.search.slice(1));
-
-	// infer the framework path from the document, unless the user has specified one
-	// also, acquire args from framework boot script tag
-	enyo.enyoPath = enyo.args.enyoPath || locateScript(thisScript);
+	var script=function(src,body){
+		document.write('<script '+(src?'src="'+enyo.escapeBootAttribute(src)+'"':"")+' type="text/javascript">'+(body||"")+"</script>");
+	};
+	enyo.args={};
+	parseUrlArgs(location.search.slice(1),false);
+	var inferred=locateScript(thisScript);
+	enyo.enyoPath=enyo.args.enyoPath||inferred||".";
+	["debug","manual","build"].forEach(function(k){if(enyo.args[k]==="false"||enyo.args[k]==="0")enyo.args[k]=false;});
 
 	// use debug mode only if explicitly indicated
 	if (enyo.args.debug || enyo.args.manual) {

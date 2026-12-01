@@ -21,6 +21,7 @@ enyo.kind({
 	kind: enyo.OrderedContainer,
 	defaultKind: "RadioButton",
 	className: "enyo-radiogroup",
+	domAttributes:{role:"radiogroup"},
 	published: {
 		value: 0
 	},
@@ -34,7 +35,19 @@ enyo.kind({
 	},
 	valueChanged: function(inOldValue) {
 		this.setRadioDepressed(inOldValue, false);
-		this.setRadioDepressed(this.value, true);
+		this.setRadioDepressed(this.value,true);this.syncRadioFocus();
+	},
+	syncRadioFocus:function(){
+		var controls=this.getControls().filter(function(c){return c instanceof enyo.RadioButton;});
+		var active=this.fetchControlByValue(this.value);
+		if(!active||active.disabled)active=controls.filter(function(c){return !c.disabled;})[0];
+		controls.forEach(function(c){c.setAttribute("tabindex",c===active?"0":"-1");});
+	},
+	moveRadioFocus:function(from,delta){
+		var controls=this.getControls().filter(function(c){return c instanceof enyo.RadioButton&&!c.disabled&&c.showing;});
+		if(!controls.length)return;
+		var index=controls.indexOf(from),next=controls[(index+delta+controls.length)%controls.length];
+		this.radioButtonClick(next);var node=next.hasNode();if(node)node.focus();
 	},
 	setRadioDepressed: function(inValue, inDepressed) {
 		var c = this.fetchControlByValue(inValue);
@@ -45,12 +58,13 @@ enyo.kind({
 	fetchControlByValue: function(inValue) {
 		var c$ = this.controls;
 		for (var i=0, c; c=c$[i]; i++) {
-			if (c.getValue() == inValue) {
+			if (c.getValue && c.getValue() == inValue) {
 				return c;
 			}
 		}
 	},
 	radioButtonClick: function(inSender) {
+		if(!inSender||inSender.disabled)return;
 		var oldValue = this.value;
 		this.setValue(inSender.getValue());
 		if (this.value != oldValue) {

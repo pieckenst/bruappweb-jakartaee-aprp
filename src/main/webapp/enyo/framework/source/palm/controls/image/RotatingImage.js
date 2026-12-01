@@ -4,14 +4,17 @@ enyo.kind({
 	className: "enyo-rotating-image",
 	published: {
 		//* Background image to rotate. Set to a falsy value to use a background-image supplied by a stylesheet.
-		imageSrc: ""
+		imageSrc: "",
+		running:true
 	},
 	stop: function() {
-		this.removeClass("enyo-rotating-image");
+		this.setRunning(false);
 	},
 	start: function() {
-		this.addClass("enyo-rotating-image");
+		this.setRunning(true);
 	},
+	runningChanged:function(){this.addRemoveClass("enyo-rotating-image",this.running&&this.showing);},
+	showingChanged:function(){this.inherited(arguments);this.runningChanged();},
 	//* @protected
 	imageSrcChanged: function() {
 		if (this.imageSrc) {
@@ -22,6 +25,6 @@ enyo.kind({
 	},
 	create: function() {
 		this.inherited(arguments);
-		this.imageSrcChanged()
+		this.imageSrcChanged();this.runningChanged();
 	}
 });

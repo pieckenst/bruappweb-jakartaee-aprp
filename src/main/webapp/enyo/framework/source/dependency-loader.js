@@ -1,43 +1,38 @@
 (function() {
-	enyo.sheet = function(s) {
-    console.log("[ENYO CSS]", s, "=>", new URL(s, document.baseURI).href);
-
-    document.write(
-        '<link href="' +
-        s +
-        '" media="screen" rel="stylesheet" type="text/css" />'
-    );
-};
-
-enyo.script = function(s) {
-    console.log("[ENYO JS]", s, "=>", new URL(s, document.baseURI).href);
-
-    document.write(
-        '<script src="' +
-        s +
-        '" type="text/javascript" onerror="console.error(\'Error loading script: ' +
-        s +
-        ' => ' +
-        new URL(s, document.baseURI).href +
-        '\')"></script>'
-    );
-};
+	// Keep parser-ordered loading for Enyo 1 manifests; never interpolate URLs into inline JavaScript.
+	var escapeAttribute=enyo.escapeBootAttribute||function(value){
+		return String(value).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+	};
+	function resourceUrl(value) {
+		var url=new URL(value,document.baseURI);
+		if(!/^(https?:|file:)$/.test(url.protocol))throw new Error("Unsupported Enyo resource protocol: "+url.protocol);
+		if(enyo.args&&enyo.args.traceDependencies&&window.console)console.log("[ENYO]",value,"=>",url.href);
+		return escapeAttribute(url.href);
+	}
+	enyo.sheet=function(s){document.write('<link href="'+resourceUrl(s)+'" media="screen" rel="stylesheet" type="text/css" />');};
+	enyo.script=function(s){document.write('<script src="'+resourceUrl(s)+'" type="text/javascript"></script>');};
+	// Resource errors do not bubble; capture them without unsafe inline handlers.
+	document.addEventListener("error",function(e){
+		var n=e.target;
+		if(n&&/^(SCRIPT|LINK)$/.test(n.tagName)&&window.console)console.error("Error loading resource:",n.src||n.href);
+	},true);
 
 	enyo.path = {
 		// match $name
 		pattern: /\$([^\/\\]*)(\/)?/g,
 		// replace macros of the form $pathname with the mapped value of paths.pathname
 		rewrite: function (inPath) {
-			var working, result = inPath;
+			var working, result = inPath, passes=0;
 			var fn = function (macro, name) {
 				working = true;
-				var path = enyo.path.paths[name];
+				var path = Object.prototype.hasOwnProperty.call(enyo.path.paths,name) && enyo.path.paths[name];
 				return path ? (path.charAt(path.length - 1) == "/" ? path : path + "/") : "";
 			};
 			do {
 				working = false;
 				result = result.replace(this.pattern, fn);
-			} while (working);
+			} while (working && ++passes<64);
+			if(working && /\$[^\/\\]*/.test(result))throw new Error("Cyclic Enyo path alias: "+inPath);
 			return result;
 		},
 		paths: {
@@ -77,7 +72,7 @@ enyo.script = function(s) {
 					if (d && require(d, inBlock)) {
 						return;
 					}
-				} else if ("paths" in d) {
+				} else if (d && typeof d === "object" && "paths" in d) {
 					enyo.paths(d.paths);
 				}
 			}
@@ -88,6 +83,7 @@ enyo.script = function(s) {
 			//console.log("||  Finished package (" + block.package + ")", block.folder);
 			// restore interrupted path to current
 			packageFolder = block.folder;
+			package = block.parentPackage;
 			more(block);
 		}
 	};
@@ -96,7 +92,7 @@ enyo.script = function(s) {
 		// process aliases
 		var path = enyo.path.rewrite(inPath);
 		var delim = inPath.slice(0, 1);
-		if (packageFolder && delim != "/" && delim != "\\" && delim != "$" && inPath.slice(0, 5) != "http:") {
+		if (packageFolder && delim != "/" && delim != "\\" && delim != "$" && ! /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(inPath)) {
 			// require() method below guarantees that packageFolder has proper delimiter (i.e. '/')
 			path = packageFolder + path;
 			//console.log("+ dependency: [" + packageFolder + "][" + inPath + "]");
@@ -104,10 +100,11 @@ enyo.script = function(s) {
 			//console.log("- dependency: [" + inPath + "]");
 		}
 		// process path
-		if (path.slice(-3) == "css") {
+		var resourcePath=path.split(/[?#]/)[0];
+		if (/\.css$/i.test(resourcePath)) {
 			sheets.push(path);
 			enyo.sheet(path);
-		} else if (path.slice(-2) == "js") {
+		} else if (/\.js$/i.test(resourcePath)) {
 			modules.push({
 				package: package,
 				rawPath: inPath,
@@ -146,6 +143,7 @@ enyo.script = function(s) {
 		var manifest = inPath + delim + 'depends.js';
 		// cache the interrupted packageFolder
 		inBlock.folder = packageFolder;
+		inBlock.parentPackage = package;
 		// finish resolving package name for aliasing
 		if (!name) {
 			//name = parts.pop();

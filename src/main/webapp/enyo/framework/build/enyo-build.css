@@ -2522,3 +2522,14 @@ FIXME: we almost always want some padding on a enyo-item, except when it's surro
 .enyo-accel-children > * {
 	-webkit-transform-style: preserve-3d;
 }
+
+/* Modern Enyo interaction states: preserve Heritage/Onyx assets and box geometry. */
+.enyo-motion-button,.enyo-checkbox,.enyo-radiobutton,.enyo-listselector,.enyo-toggle-button,.enyo-slider-button,.enyo-custom-button{transition:filter 140ms ease,box-shadow 180ms ease,opacity 140ms ease;touch-action:manipulation}
+.enyo-motion-button:active,.enyo-button-down,.enyo-checkbox-down,.enyo-radiobutton:active{filter:brightness(.91)}
+.enyo-motion-button:focus-visible,.enyo-checkbox:focus-visible,.enyo-radiobutton:focus-visible,.enyo-listselector:focus-visible,.enyo-toggle-button:focus-visible,.enyo-slider:focus-visible{outline:2px solid #5b9dde;outline-offset:3px}
+.enyo-progress-button-cancel{border:0;padding:0;cursor:pointer}
+.enyo-native-scroller{overscroll-behavior:contain;min-width:0;min-height:0}
+@media(prefers-reduced-motion:reduce){
+.enyo-motion-button,.enyo-checkbox,.enyo-radiobutton,.enyo-listselector,.enyo-toggle-button,.enyo-slider-button,.enyo-custom-button{transition:none!important}
+.enyo-rotating-image,.enyo-toolbar-fade-in{animation:none!important;-webkit-animation:none!important}
+}

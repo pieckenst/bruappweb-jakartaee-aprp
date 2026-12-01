@@ -137,6 +137,7 @@ enyo.kind({
 		this.doSlideComplete(this.view);
 	},
 	findAnimateable: function(inSliding) {
+		if (!inSliding) return null;
 		if (inSliding.canAnimate()) {
 			return inSliding;
 		} else {
@@ -245,7 +246,8 @@ enyo.kind({
 	resize: function(inStopPropagation) {
 		// if no layout change, make sure to validate to ensure proper sizing
 		// otherwise apply layout change
-		var multiView = this.multiViewMinWidth > 0 && window.innerWidth > this.multiViewMinWidth;
+		var bounds=this.getBounds(), width=bounds&&bounds.width||window.innerWidth;
+		var multiView=this.multiViewMinWidth>0&&width>this.multiViewMinWidth;
 		this.setMultiView(multiView);
 		this.validateViews(inStopPropagation);
 	},

@@ -129,7 +129,8 @@ enyo.kind({
 	finishOpen: function() {
 		this.renderOpen();
 		this.showHideScrim(this.isOpen);
-		enyo.asyncMethod(this, "afterOpen");
+		var self=this, token=this._openToken=(this._openToken||0)+1;
+		enyo.asyncMethod(this,function(){if(!self.destroyed&&self.isOpen&&self._openToken===token)self.afterOpen();});
 	},
 	renderOpen: function() {
 		this.show();
@@ -141,18 +142,16 @@ enyo.kind({
 		this.doOpen();
 	},
 	prepareClose: function() {
-		if (this.showing) {
-			enyo.BasicPopup.count--;
-			if (this.modal) {
-				enyo.BasicPopup.modalCount--;
-			}
-		}
+		// prepareOpen increments even before the node is shown (deferred opens).
+		this._openToken=(this._openToken||0)+1;
+		enyo.BasicPopup.count=Math.max(0,enyo.BasicPopup.count-1);
+		if(this.modal)enyo.BasicPopup.modalCount=Math.max(0,enyo.BasicPopup.modalCount-1);
 		// force any content within this popup to blur if it has focus when we're closing
 		// this ensures anything that depends on focus state (e.g. virtual keyboard) will behave
 		// as expected
 		this.blurContents();
 		this.broadcastToControls("hidden");
-		this.dispatcher.release();
+		this.dispatcher.release(this);
 		this._zIndex = null;
 		this.applyStyle("z-index", null);
 	},
@@ -174,7 +173,7 @@ enyo.kind({
 				this._scrimZ = i;
 				scrim.showAtZIndex(i);
 			} else {
-				scrim.hideAtZIndex(this._scrimZ);
+				if(this._scrimZ!=null){scrim.hideAtZIndex(this._scrimZ);this._scrimZ=null;}
 			}
 			enyo.call(scrim, "addRemoveClass", [this.scrimClassName, scrim.showing]);
 		}

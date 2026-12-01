@@ -53,6 +53,7 @@ enyo.kind({
 	},
 	destroy: function() {
 		this.removeListeners();
+		clearTimeout(this._transitionTimer);
 		clearTimeout(this.openingHandle);
 		this.openingHandle = null;
 		this.inherited(arguments);
@@ -66,18 +67,30 @@ enyo.kind({
 		this.inherited(arguments);
 	},
 	addListeners: function() {
-		if (this.hasNode()) {
-			this.transitionEndListener = enyo.bind(this, "webkitTransitionEndHandler");
-			this.node.addEventListener("webkitTransitionEnd", this.transitionEndListener, false);
+		this.removeListeners();
+		var node=this.hasNode();
+		if(node){
+			this._transitionNode=node;
+			this.transitionEndListener=enyo.bind(this,"webkitTransitionEndHandler");
+			node.addEventListener("transitionend",this.transitionEndListener,false);
+			node.addEventListener("webkitTransitionEnd",this.transitionEndListener,false);
 		}
 	},
 	removeListeners: function() {
-		if (this.hasNode()) {
-			this.node.removeEventListener("webkitTransitionEnd", this.transitionEndListener, false);
+		var node=this._transitionNode,listener=this.transitionEndListener;
+		if(node&&listener){
+			node.removeEventListener("transitionend",listener,false);
+			node.removeEventListener("webkitTransitionEnd",listener,false);
 		}
+		this._transitionNode=null;this.transitionEndListener=null;
 	},
-	webkitTransitionEndHandler: function() {
-		this.setShowing(this.isOpen);
+	webkitTransitionEndHandler: function(e) {
+		if(e&&e.target!==this._transitionNode)return;
+		// Manual mode belongs to the caller; auto mode already sets visibility.
+		if(this.showHideMode!=="transition"||this.isOpen)return;
+		if(this._transitionDeadline&&Date.now()<this._transitionDeadline-16)return;
+		clearTimeout(this._transitionTimer);this._transitionDeadline=0;
+		this.setShowing(false);
 	},
 	open: function() {
 		if (this.showKeyboardWhenOpening) {
@@ -94,6 +107,8 @@ enyo.kind({
 		}
 	},
 	finishOpen: function() {
+		clearTimeout(this.openingHandle);this.openingHandle=null;
+		if(!this.isOpen||this.destroyed)return;
 		this.applyBoundsInfo();
 		this.inherited(arguments);
 	},
@@ -104,6 +119,7 @@ enyo.kind({
 		this.inherited(arguments);
 	},
 	prepareClose: function() {
+		clearTimeout(this.openingHandle);this.openingHandle=null;
 		if (this.openClassName) {
 			this.removeClass(this.openClassName);
 		}
@@ -112,13 +128,25 @@ enyo.kind({
 		this.clearSizeCache();
 	},
 	renderOpen: function() {
+		clearTimeout(this._transitionTimer);this._transitionDeadline=0;
 		if (this.showHideMode != "manual") {
 			this.show();
 		}
 	},
 	renderClose: function() {
-		if (this.showHideMode == "auto") {
-			this.hide();
+		clearTimeout(this._transitionTimer);
+		if(this.showHideMode==="auto"){this.hide();}
+		else if(this.showHideMode==="transition"){
+			var n=this.hasNode(),self=this,wait=0;
+			if(n){
+				var style=window.getComputedStyle(n), durations=style.transitionDuration.split(","),delays=style.transitionDelay.split(",");
+				var ms=function(s){return (parseFloat(s)||0)*(s.indexOf("ms")>=0?1:1000);};
+				for(var i=0;i<Math.max(durations.length,delays.length);i++)wait=Math.max(wait,ms(durations[i%durations.length])+ms(delays[i%delays.length]));
+			}
+			if(wait>0){
+				this._transitionDeadline=Date.now()+wait;
+				this._transitionTimer=setTimeout(function(){self._transitionDeadline=0;if(!self.isOpen&&!self.destroyed)self.hide();},wait+34);
+			}else{this._transitionDeadline=0;this.hide();}
 		}
 	},
 	resizeHandler: function() {

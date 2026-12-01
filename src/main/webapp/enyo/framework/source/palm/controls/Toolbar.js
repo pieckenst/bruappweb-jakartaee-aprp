@@ -34,13 +34,17 @@ enyo.kind({
 			this.fadeIn();
 		}
 	},
+	destroy:function(){enyo.job.stop(this.id+"fade");this.inherited(arguments);},
 	fadeIn: function() {
+		if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+			enyo.job.stop(this.id+"fade");this.removeClass("enyo-toolbar-snap-out");this.removeClass("enyo-toolbar-fade-in");return;
+		}
 		this.removeClass("enyo-toolbar-fade-in");
 		this.addClass("enyo-toolbar-snap-out");
 		/* FIXME: wait for keyboard to raise, need real event to say it's done */
 		enyo.job(this.id + "fade", enyo.bind(this, "_fadeIn"), 300);
 	},
 	_fadeIn: function() {
-		this.addClass("enyo-toolbar-fade-in");
+		if(!this.destroyed)this.addClass("enyo-toolbar-fade-in");
 	}
 });

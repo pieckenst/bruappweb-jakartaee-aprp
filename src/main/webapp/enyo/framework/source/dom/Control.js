@@ -41,6 +41,8 @@ enyo.kind({
 		this.layoutKindChanged();
 	},
 	destroy: function() {
+		this.cancelNodeMotion();
+		this.unobserveSize();
 		this.unregisterEvents();
 		this.destroyControls();
 		this.inherited(arguments);
@@ -58,7 +60,7 @@ enyo.kind({
 		}
 	},
 	unregisterEvents: function() {
-		delete enyo.$[this.id];
+		if(enyo.$[this.id]===this)delete enyo.$[this.id];
 	},
 	initComponents: function() {
 		this.createChrome(this.chrome);
@@ -219,6 +221,8 @@ enyo.kind({
 	},
 	*/
 	teardownRender: function() {
+		this.cancelNodeMotion();
+		this.unobserveSize();
 		this.teardownChildren();
 		this.inherited(arguments);
 	},
@@ -286,6 +290,40 @@ enyo.kind({
 		for (var i=0, c; c=this.children[i]; i++) {
 			c.rendered(); 
 		}
+	},
+	/** Animate the current DOM node; cancel on teardown or destruction.
+	 * Returns the native Animation, or null when motion is unavailable/disabled.
+	 */
+	animateNode: function(frames, options) {
+		this.cancelNodeMotion();
+		var n=this.hasNode();
+		if(!n||!n.animate||(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches))return null;
+		var a=n.animate(frames,options),self=this;
+		this._nodeMotion=a;
+		var clear=function(){if(self._nodeMotion===a)self._nodeMotion=null;};
+		a.addEventListener("finish",function(){
+			var fill=a.effect&&a.effect.getTiming().fill;
+			if(fill!=="forwards"&&fill!=="both")clear();
+		});
+		a.addEventListener("cancel",clear);
+		return a;
+	},
+	cancelNodeMotion: function() {
+		var a=this._nodeMotion;this._nodeMotion=null;
+		if(a)a.cancel();
+	},
+	/** Observe actual container dimensions rather than the window. */
+	observeSize: function(callback) {
+		this.unobserveSize();
+		var n=this.hasNode(),self=this;
+		if(!n||!window.ResizeObserver||typeof callback!=="function")return;
+		var observer=new ResizeObserver(function(entries){
+			if(!self.destroyed&&self._sizeObserver===observer&&self.hasNode()===n&&entries.length)callback.call(self,entries[0].contentRect);
+		});
+		this._sizeObserver=observer;observer.observe(n);
+	},
+	unobserveSize: function() {
+		if(this._sizeObserver){this._sizeObserver.disconnect();this._sizeObserver=null;}
 	},
 	getPublishedList: function() {
 		return this.ctor.publishedList || this.makePublishedList();

@@ -20,7 +20,7 @@ enyo.kind({
 		{name: "bar", className: "enyo-progress-button-inner"},
 		{className: "enyo-fit", kind: "HFlexBox", components: [
 			{name: "client", flex:1, align:"center", layoutKind:"HFlexLayout", className: "enyo-progress-button-client"},
-			{name: "cancelButton", className: "enyo-progress-button-cancel", requiresDomMousedown: true, onclick:"doCancel"}
+			{name:"cancelButton",kind:"enyo.MotionButton",className:"enyo-progress-button-cancel",domAttributes:{type:"button","aria-label":enyo._$L("Cancel")},requiresDomMousedown:true,onclick:"doCancel",style:"border:0;padding:0;cursor:pointer;"}
 		]}
 	],
 	//* @protected

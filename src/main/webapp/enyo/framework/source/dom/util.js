@@ -203,30 +203,16 @@ enyo.job.stop = function(inJobName) {
 	}
 };
 
-// TODOC
+// Match request and cancel implementations; prefer standard browser APIs.
 (function(){
-	// API is non-standard, so what enyo exposes may vary from 
-	// web documentation for various browsers
-	// in particular, requestAnimationFrame takes no arguments, and the callback receives no arguments
-	var builtin = window.webkitRequestAnimationFrame;
-	enyo.requestAnimationFrame = builtin ? enyo.bind(window, builtin) :
-		function(inCallback) {
-			return window.setTimeout(inCallback, Math.round(1000/60));
-		};
-	//
-	var builtin = window.webkitCancelRequestAnimationFrame || window.clearTimeout;
-	// API 
-	enyo.cancelRequestAnimationFrame = enyo.bind(window, builtin);
-	//
-	// Note: (we have requested to change the native implementation to do this)
-	// first return value of webkitRequestAnimationFrame is 0 and a call 
-	// to webkitCancelRequestAnimationFrame with no arguments will cancel this.
-	// To avoid this and to allow for a boolean test of the return value,
-	// make 1 bogus call so the first used return value of webkitRequestAnimationFrame is > 0.
-	// (we choose to do this rather than wrapping the native function to avoid the overhead)
-	if (builtin) {
-		var f = enyo.requestAnimationFrame(enyo.nop);
-		enyo.cancelRequestAnimationFrame(f);
+	var request=window.requestAnimationFrame||window.webkitRequestAnimationFrame;
+	var cancel=window.cancelAnimationFrame||window.webkitCancelAnimationFrame||window.webkitCancelRequestAnimationFrame;
+	if(request&&cancel){
+		enyo.requestAnimationFrame=function(callback,node){return request.call(window,callback,node);};
+		enyo.cancelRequestAnimationFrame=function(id){if(id!=null)cancel.call(window,id);};
+	}else{
+		enyo.requestAnimationFrame=function(callback){return window.setTimeout(callback,Math.round(1000/60));};
+		enyo.cancelRequestAnimationFrame=function(id){if(id!=null)window.clearTimeout(id);};
 	}
 })();
 

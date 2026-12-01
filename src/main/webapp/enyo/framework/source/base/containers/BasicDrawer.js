@@ -68,6 +68,7 @@ enyo.kind({
 		if (this.animate && this.hasNode()) {
 			this.playAnimation();
 		} else {
+			this.cancelNodeMotion();
 			this.applyStyle("height", this.open ? "auto" : "0px");
 			this.applyStyle("display", this.open ? null : "none");
 		}
@@ -77,39 +78,28 @@ enyo.kind({
 	},
 	// NOTE: when animating closed, we ask dom for current content height
 	getOpenHeight: function() {
-		return this.$.client.hasNode().offsetHeight;
+		var n=this.$.client.hasNode();return n?n.offsetHeight:0;
 	},
 	playAnimation: function() {
-		if (this.hasNode()) {
-			var a = this.node.animation;
-			if (a) {
-				a.stop();
-			}
-			//
-			var s = this.node.offsetHeight;
-			var e = this.open ? this.getOpenHeight() : 0;
-			//
-			// note: set correct control styles for end animation
-			var ds = this.domStyles;
-			ds.height = e + "px";
-			ds.display = this.open ? null : "none";
-			// NOTE: need to instruct animation not prevent animating if drawer is hidden,
-			// because since the drawer hides itself, it would never unhide in this case.
-			a = this.createComponent({kind: "Animator", onAnimate: "stepAnimation", onStop: "stopAnimation", node: this.node, style: this.node.style, open: this.open, s: s, e: e, alwaysAnimate: true});
-			a.duration = this.open ? 250 : 100;
-			a.play(s, e);
-			this.node.animation = a;
-		}
-	},
-	stepAnimation: function(inSender, inValue) {
-		inSender.style.height = Math.round(inValue) + "px";
-	},
-	stopAnimation: function(inSender) {
-		inSender.style.height = inSender.open ? "auto" : "0px";
-		inSender.style.display = inSender.open ? null : "none";
-		inSender.node.animation = null;
-		inSender.destroy();
-		this.doOpenAnimationComplete();
+		var node=this.hasNode();if(!node)return;
+		// Read the actual animated height before canceling a previous transition.
+		var from=node.getBoundingClientRect().height,open=this.open,to=open?this.getOpenHeight():0,self=this;
+		this.cancelNodeMotion();
+		// Persistent styles describe the destination, while this DOM node animates.
+		// If rendering interrupts the transition, the replacement node is already correct.
+		node.style.height=from+"px";node.style.display="";
+		this.domStyles.height=open?"auto":"0px";
+		this.domStyles.display=open?null:"none";
+		var animation=this.animateNode([{height:from+"px"},{height:to+"px"}],
+			{duration:open?260:190,easing:"cubic-bezier(.22,.75,.22,1)",fill:"both"});
+		var finish=function(){
+			if(self.destroyed||self.hasNode()!==node||self.open!==open)return;
+			self.applyStyle("height",open?"auto":"0px");
+			self.applyStyle("display",open?null:"none");
+			self.cancelNodeMotion();
+			self.doOpenAnimationComplete();
+		};
+		if(animation)animation.addEventListener("finish",finish,{once:true});else finish();
 	},
 	toggleOpen: function() {
 		this.setOpen(!this.open);

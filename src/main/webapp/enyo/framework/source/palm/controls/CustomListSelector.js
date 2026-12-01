@@ -83,6 +83,7 @@ enyo.kind({
 	layoutKind: "HFlexLayout",
 	itemKind: "MenuCheckItem",
 	className: "enyo-listselector",
+	domAttributes:{role:"button",tabindex:"0","aria-haspopup":"true","aria-expanded":"false"},
 	align: "center",
 	chrome: [
 		{name: "content", kind: "HFlexBox", flex: 1, components: [
@@ -104,16 +105,20 @@ enyo.kind({
 		this.disabledChanged();
 		this.labelChanged();
 		this.hideArrowChanged();
+		this.hideItemChanged();
 	},
 	disabledChanged: function() {
 		this.$.itemContainer.addRemoveClass("enyo-disabled", this.disabled);
+		this.setAttribute("aria-disabled",String(!!this.disabled));
+		this.setAttribute("tabindex",this.disabled?"-1":"0");
+		if(this.disabled&&this.popup&&this.popup.isOpen)this.popup.close();
 	},
 	contentPackChanged: function() {
 		this.$.content.pack = this.contentPack;
 		this.$.content.flow();
 	},
 	hideItemChanged: function() {
-		this.item.setShowing(!this.hideItem);
+		this.item.setShowing(!this.hideItem&&!!(this.items&&this.items.length));
 	},
 	labelChanged: function() {
 		this.$.label.setContent(this.label);
@@ -131,13 +136,29 @@ enyo.kind({
 		this.popup = this.createComponent({
 			kind: "PopupSelect",
 			onBeforeOpen: "popupBeforeOpen",
+			onClose:"popupClosed",
 			onSelect: "popupSelect",
 			defaultKind: this.itemKind
 		});
 	},
 	openPopup: function(inEvent) {
-		this.popup.openAroundControl(this, false, this.popupAlign);
+		if(this.disabled||!this.items.length||this.popup.isOpen)return;
+		this._keyboardPopup=!!(inEvent&&(inEvent.type==="keydown"||inEvent.key));
+		this.popup.openAroundControl(this,false,this.popupAlign);
+		this.setAttribute("aria-expanded",String(!!this.popup.isOpen));
 		this.popup.scrollToSelected();
+		if(this._keyboardPopup&&this.popup.hasNode())this.popup.hasNode().focus();
+	},
+	popupClosed:function(){
+		this.setAttribute("aria-expanded","false");
+		if(this._keyboardPopup&&!this.disabled&&this.hasNode())this.hasNode().focus();
+		this._keyboardPopup=false;
+	},
+	keydownHandler:function(inSender,e){
+		if(this.disabled)return;
+		if(e.key==="Enter"||e.key===" "||e.key==="ArrowDown"){
+			e.preventDefault();if(!e.repeat)this.openPopup(e);return true;
+		}
 	},
 	popupBeforeOpen: function() {
 		this.valueChanged();
@@ -155,25 +176,19 @@ enyo.kind({
 	itemsChanged: function() {
 		this.items = this.items || [];
 		this.popup.setItems(this.items);
-		this.item.setShowing(this.items && this.items.length);
+		this.hideItemChanged();
 		this.valueChanged();
 	},
 	valueChanged: function(inOldValue) {
-		var i = this.popup.fetchItemByValue(this.value);
-		if (!i) {
-			i = this.fetchDefaultItem();
-			this.value = i ? i.getValue() : "";
+		var i=this.popup.fetchItemByValue(this.value);
+		if(!i)i=this.popup.fetchItemByValue(inOldValue)||this.fetchDefaultItem();
+		if(!i&&this.items.length){
+			var first=this.items[0];
+			if(first!=null)i=enyo.isString(first)?{caption:first,value:first}:first;
 		}
-		if (this.value != inOldValue) {
-			// disallow changes to invalid values
-			if (i === undefined) {
-				this.value = inOldValue;
-			} else {
-				// set content and style selection
-				this.updateItem(i);
-				this.popup.setSelected(i);
-			}
-		}
+		if(!i){this.value=undefined;this.popup.setSelected(null);this.item.setShowing(false);return;}
+		this.value=i.getValue?i.getValue():(i.value===undefined?i.caption:i.value);
+		this.updateItem(i);this.popup.setSelected(i);
 	},
 	updateItem: function(inItem) {
 		if (!this.hideItem) {
@@ -190,7 +205,7 @@ enyo.kind({
 		this.setValue(inSelected.value);
 		this.selected = inSelected;
 		this.doSelect(inSelected, this.item);
-		if (this.value != oldValue) {
+		if (this.value !== oldValue) {
 			this.doChange(this.value, oldValue);
 		}
 	}

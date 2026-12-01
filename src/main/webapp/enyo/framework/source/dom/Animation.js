@@ -13,25 +13,26 @@ enyo.kind({
 		this._animate = enyo.bind(this, "animate");
 	},
 	play: function() {
-		this.easingFunc = this.easingFunc || enyo.easing.linear;
-		this.repeated = 0;
-		this.value = this.start;
-		if (this.animating) {
-			this.stop();
-		}
-		enyo.call(this, "onBegin", [this.start, this.end]);
-		this.t0 = this.t1 = Date.now();
-		// FIXME: we have places assuming animation starts synchronously
-		//this.requestFrame();
-		this.animating = true;
-		this.animate();
+		// A newer re-entrant play() from onStop takes precedence over this call.
+		if(this.animating){this.stop();if(this.animating)return this;}
+		this.easingFunc=this.easingFunc||enyo.easing.linear;
+		this.repeated=0;
+		this.value=this.start;
+		var run=this._runId=(this._runId||0)+1;
+		this.t0=this.t1=Date.now();
+		this.animating=true;
+		enyo.call(this,"onBegin",[this.start,this.end]);
+		if(this.animating&&this._runId===run)this.animate();
 		return this;
 	},
 	requestFrame: function() {
-		this.animating = enyo.requestAnimationFrame(this._animate, this.alwaysAnimate ? null : this.node);
+		var self=this, run=this._runId;
+		var callback=function(){if(self.animating&&self._runId===run){self._frame=null;self.animate();}};
+		this._frame=enyo.requestAnimationFrame(callback,this.alwaysAnimate?null:this.node);
 	},
 	cancelFrame: function() {
-		this.animating = enyo.cancelRequestAnimationFrame(this.animating);
+		var frame=this._frame; this._frame=null; this.animating=false; this._runId=(this._runId||0)+1;
+		if(frame!=null)enyo.cancelRequestAnimationFrame(frame);
 	},
 	stepFunction: function(inValue) {
 		return this.easingFunc(inValue, this);
@@ -44,32 +45,21 @@ enyo.kind({
 		}
 	},
 	animate: function() {
-		if (!this.animating) {
-			// We're already stopped, so return immediately.  This is necessary 
-			// because enyo.cancelRequestAnimationFrame() appears to be broken
-			// (not enyo's fault, I tried directly using both clearInterval() 
-			// and webkitCancelRequestAnimationFrame(), and neither work.
-			return;
-		}
-		var n = Date.now();
-		this.dt = n - this.t1;
-		this.t1 = n;
-		var needsEnd = this.shouldEnd();
-		if (needsEnd && this.shouldLoop()) {
-			this.loop();
-			needsEnd = false;
-		}
-		// time independent
-		var p = enyo.easedLerp(this.t0, this.duration, this._stepFunction);
-		this.value = this.start + p * (this.end - this.start);
-		if (needsEnd) {
-			enyo.call(this, "onAnimate", [this.end, 1]);
+		if(!this.animating)return;
+		var run=this._runId,n=Date.now();
+		this.dt=n-this.t1;this.t1=n;
+		var needsEnd=this.shouldEnd();
+		if(needsEnd&&this.duration>0&&this.shouldLoop()){this.loop();needsEnd=false;}
+		var p=needsEnd?1:enyo.easedLerp(this.t0,this.duration,this._stepFunction);
+		this.value=needsEnd?this.end:this.start+p*(this.end-this.start);
+		enyo.call(this,"onAnimate",[this.value,p]);
+		// onAnimate may stop, destroy or restart this animation.
+		if(!this.animating||this._runId!==run)return;
+		if(needsEnd){
+			var end=this.end;
 			this.stop();
-			enyo.call(this, "onEnd", [this.end]);
-		} else {
-			enyo.call(this, "onAnimate", [this.value, p]);
-			this.requestFrame();
-		}
+			if(this._runId===run+1)enyo.call(this,"onEnd",[end]);
+		}else this.requestFrame();
 	},
 	shouldEnd: function() {
 		return (this.t1 - this.t0 >= this.duration);
@@ -104,13 +94,16 @@ enyo.kind({
 	},
 	//* @protected
 	destroy: function() {
-		this.stop();
+		this._destroying=true;this.stop();
 		this.inherited(arguments);
 	},
 	//* @public
 	//* Run animation function, interating from `inStart` to `inEnd` over the animation duration
 	play: function(inStart, inEnd) {
+		if(this.destroyed||this._destroying)return;
 		this.stop();
+		// onStop may call play() itself: the latest request wins.
+		if(this._animation)return this._animation;
 		this._animation = new enyo.Animation({
 			duration: this.duration,
 			repeat: this.repeat,
@@ -124,13 +117,15 @@ enyo.kind({
 			onStop: enyo.bind(this, "doStop"),
 			onEnd: enyo.bind(this, "doEnd")
 		});
-		this._animation.play();
+		var animation=this._animation;
+		animation.play();return animation;
 	},
 	//* Stop the animation
 	stop: function() {
 		if (this._animation) {
-			this._animation.stop();
-			this._animation = null;
+			var animation=this._animation;
+			this._animation=null;
+			animation.stop();
 		}
 	},
 	/** Set the animation to animate over `inNode`

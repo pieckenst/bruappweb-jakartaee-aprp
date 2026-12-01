@@ -52,7 +52,8 @@ enyo.kind({
 	},
 	//* @protected
 	chrome: [
-		{name: "caption", kind: enyo.Control, onclick: "toggleOpen"},
+		{name: "caption", kind: "enyo.MotionButton", onclick: "toggleOpen",
+			style:"display:block;text-align:left;background:none;border:0;padding:0;color:inherit;font:inherit;width:100%;"},
 		{name: "client", kind: enyo.BasicDrawer, onOpenChanged: "doOpenChanged", onOpenAnimationComplete: "doOpenAnimationComplete"}
 	],
 	create: function(inProps) {
@@ -78,12 +79,15 @@ enyo.kind({
 	openChanged: function(inOldValue) {
 		if (this.canChangeOpen) {
 			this.$.client.setOpen(this.open);
+			this.$.caption.setAttribute("aria-expanded",String(!!this.open));
+			this.$.caption.setAttribute("aria-controls",this.$.client.id);
 		} else {
 			this.open = inOldValue;
 		}
 	},
 	canChangeOpenChanged: function() {
 		this.$.client.setCanChangeOpen(this.canChangeOpen);
+		this.$.caption.setDisabled(!this.canChangeOpen);
 	},
 	animateChanged: function() {
 		this.$.client.setAnimate(this.animate);

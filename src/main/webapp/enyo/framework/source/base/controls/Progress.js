@@ -35,6 +35,7 @@ enyo.kind({
 	//* @protected
 	create: function() {
 		this.inherited(arguments);
+		this.lastPosition=NaN;
 		this.positionChanged();
 	},
 	positionChanged: function(inOldPosition) {
@@ -46,17 +47,31 @@ enyo.kind({
 	},
 	applyPosition: function() {
 	},
+	minimumChanged:function(){this.refreshRange();},
+	maximumChanged:function(){this.refreshRange();},
+	snapChanged:function(){this.refreshRange();},
+	refreshRange:function(){
+		if(this.$ && this.$.animator)this.$.animator.stop();
+		this._displayPercent=null;this.lastPosition=NaN;this.positionChanged();
+	},
 	calcNormalizedPosition: function(inPosition) {
-		inPosition = Math.max(this.minimum, Math.min(this.maximum, inPosition));
-		return Math.round(inPosition / this.snap) * this.snap;
+		var min=Number(this.minimum),max=Number(this.maximum),step=Number(this.snap),p=Number(inPosition);
+		if(!isFinite(min))min=0;if(!isFinite(max)||max<min)max=min;
+		if(!isFinite(p))p=min;
+		p=Math.max(min,Math.min(max,p));
+		if(p!==min&&p!==max&&isFinite(step)&&step>0)p=Math.round(p/step)*step;
+		return Math.max(min,Math.min(max,p));
 	},
 	calcRange: function() {
-		return this.maximum - this.minimum;
+		var range=Number(this.maximum)-Number(this.minimum);
+		return isFinite(range)&&range>0?range:0;
 	},
 	calcPercent: function(inPosition) {
-		return Math.round(100 * (inPosition - this.minimum) / this.calcRange());
+		var range=this.calcRange(),p=range?100*(Number(inPosition)-Number(this.minimum))/range:0;
+		return isFinite(p)?Math.max(0,Math.min(100,p)):0;
 	},
 	calcPositionByPercent: function(inPercent) {
-		return (inPercent/100) * this.calcRange() + this.minimum;
+		var p=Number(inPercent);if(!isFinite(p))p=0;
+		return Math.max(0,Math.min(100,p))/100*this.calcRange()+(Number(this.minimum)||0);
 	}
 });

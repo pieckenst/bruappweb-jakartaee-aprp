@@ -38,6 +38,7 @@ enyo.kind({
 	},
 	disabledChanged: function() {
 		this.stateChanged("disabled");
+		if(this.disabled){this.setDown(false);this.setHot(false);this.drag=false;}
 	},
 	isDefaultChanged: function() {
 		this.stateChanged("isDefault");
@@ -117,10 +118,26 @@ enyo.kind({
 	},
 	dragfinishHandler: function(inSender, inEvent) {
 		this.drag = false;
+		this.setDown(false);
 		// if we allow drags on this button, then 
 		// we never allow click after drag
 		if (this.allowDrag) {
 			inEvent.preventClick();
 		}
 	}
+});
+
+/** A real HTML button for modern apps. Retains Enyo events and native keyboard semantics. */
+enyo.kind({
+	name:"enyo.MotionButton",
+	kind:enyo.Control,
+	nodeTag:"button",
+	requiresDomMousedown:true,
+	requiresDomClick:true,
+	className:"enyo-motion-button",
+	domAttributes:{type:"button"},
+	published:{disabled:false,busy:false},
+	create:function(){this.inherited(arguments);this.busyChanged();},
+	disabledChanged:function(){this.setAttribute("disabled",this.disabled||this.busy?"disabled":null);},
+	busyChanged:function(){this.disabledChanged();this.setAttribute("aria-busy",this.busy?"true":null);}
 });

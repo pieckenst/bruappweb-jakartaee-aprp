@@ -1,0 +1,47 @@
+name: Enyo motion browser smoke
+on:
+  pull_request:
+    paths:
+      - 'src/main/webapp/**'
+      - 'tests/ui/**'
+      - '.github/workflows/enyo-motion.yml'
+      - 'scripts/restore-enyo.ps1'
+      - 'pom.xml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify the vendored Enyo tree
+        run: |
+          test -f src/main/webapp/enyo/framework/source/dependency-loader.js
+          test -f src/main/webapp/enyo/framework/build/enyo-build.js
+      - name: Restore patched vendor in a scratch worktree
+        shell: bash
+        run: |
+          scratch="$(mktemp -d)"
+          trap 'git worktree remove --force "$scratch" || true; rmdir "$scratch" 2>/dev/null || true' EXIT
+          git worktree add --detach "$scratch" HEAD
+          rm -rf "$scratch/src/main/webapp/enyo"
+          pwsh -NoProfile -File "$scratch/scripts/restore-enyo.ps1"
+          git -C "$scratch" -c core.fileMode=false diff --exit-code -- src/main/webapp/enyo
+          test ! -e "$scratch/src/main/webapp/enyo/.git"
+      - name: Syntax and integration contract
+        run: |
+          node tests/ui/motion-contract.cjs
+          node tests/ui/vendor-contract.cjs
+      - name: Install browser test tooling
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Browser fixture (source/debug mode)
+        run: ENYO_MODE=source node tests/ui/browser-motion.cjs
+      - name: Browser fixture (shipped bundle)
+        run: ENYO_MODE=build node tests/ui/browser-motion.cjs
