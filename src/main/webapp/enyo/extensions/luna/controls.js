@@ -34,7 +34,7 @@
                 on(n,"pointerdown",function(e){if(self.disabled||e.button!==0||drag)return;skip=false;drag={id:e.pointerId,x:e.clientX,y:e.clientY,axis:null,start:self.value?1:0};});
                 on(n,"pointermove",function(e){if(!drag||drag.id!==e.pointerId)return;var dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.axis=drag.axis||M.gestureAxis(dx,dy);
                     if(drag.axis==="y"){skip=true;clear();return;}
-                    if(drag.axis==="x"){if(!n.hasPointerCapture(e.pointerId))n.setPointerCapture(e.pointerId);n.classList.add("luna-dragging");drag.position=M.clamp(drag.start+dx/26,0,1);n.style.setProperty("--luna-switch-position",drag.position);}});
+                    if(drag.axis==="x"){if(!n.hasPointerCapture(e.pointerId))n.setPointerCapture(e.pointerId);n.classList.add("luna-dragging");drag.position=M.clamp(drag.start+dx/30,0,1);n.style.setProperty("--luna-switch-position",drag.position);}});
                 on(window,"pointerup",function(e){if(!drag||drag.id!==e.pointerId)return;var d=drag;clear();if(d.axis==="x"){skip=true;self.commit(d.position>=.5);}});
                 on(window,"pointercancel",function(e){if(drag&&drag.id===e.pointerId)clear();});
                 on(n,"lostpointercapture",function(e){if(drag&&drag.id===e.pointerId)clear();});on(window,"blur",clear);

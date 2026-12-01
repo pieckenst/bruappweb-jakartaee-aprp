@@ -57,5 +57,14 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,"http://local
  const extra=await page.evaluate(()=>{
  const a={left:0,right:40,top:0,bottom:40},b={left:50,right:100,top:3,bottom:38},c={left:45,right:90,top:90,bottom:140};const spatial=enyo.LunaSpatial.score(a,b,"ArrowRight")<enyo.LunaSpatial.score(a,c,"ArrowRight");
  const host=document.createElement("div");document.body.appendChild(host);const op=new enyo.LunaOperation();op.renderInto(host);op.update({active:true,phase:"receiving",message:"Ответ",progress:null});const unknown=!op.hasNode().hasAttribute("aria-valuenow");op.update({active:true,phase:"transfer",message:"Загрузка",progress:42});const known=op.hasNode().getAttribute("aria-valuenow")==="42";op.destroy();host.remove();return {spatial,unknown,known};});assert.deepEqual(extra,{spatial:true,unknown:true,known:true});
+ const picker=await page.evaluate(()=>{
+ const host=document.createElement("div");document.body.appendChild(host);const date=new enyo.DatePicker({value:new Date(2024,0,31,9,20),label:"Тест даты"});date.renderInto(host);date.removeClass("enyo-fit");let changes=0;date.doChange=function(){changes++;};
+ const press=(dialog,label)=>Array.from(dialog.querySelectorAll("button")).find(b=>b.textContent===label).click();
+ const move=(dialog,label,key)=>dialog.querySelector('[aria-label="'+label+'"]').dispatchEvent(new KeyboardEvent("keydown",{key,bubbles:true,cancelable:true}));
+ date.$.month.openPopup();let dialog=document.querySelector('dialog[open].luna-multi-picker');const count=dialog.querySelectorAll('[role=listbox]').length;move(dialog,"Месяц","ArrowDown");press(dialog,"Применить");
+ const leap=date.value.getMonth()===1&&date.value.getDate()===29&&date.value.getHours()===9&&changes===1;
+ date.$.month.openPopup();dialog=document.querySelector('dialog[open].luna-multi-picker');move(dialog,"Месяц","ArrowDown");press(dialog,"Отмена");const canceled=date.value.getMonth()===1&&changes===1;
+ date.destroy();const time=new enyo.TimePicker({value:new Date(2026,0,1,12,30),minuteInterval:5,is24HrMode:true,label:"Тест времени"});time.renderInto(host);time.removeClass("enyo-fit");time.$.minute.openPopup();dialog=document.querySelector('dialog[open].luna-multi-picker');const timeCount=dialog.querySelectorAll('[role=listbox]').length;move(dialog,"Минуты","ArrowDown");press(dialog,"Применить");const minutes=time.value.getMinutes()===35&&time.value.getHours()===12;time.destroy();host.remove();return {count,leap,canceled,timeCount,minutes};
+ });assert.deepEqual(picker,{count:3,leap:true,canceled:true,timeCount:2,minutes:true});
  assert.deepEqual(errors,[]);console.log("Luna showcase smoke passed in "+mode);
  }finally{if(browser)await browser.close();server.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

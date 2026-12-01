@@ -24,14 +24,44 @@
         var parent=this.container,group=parent;while(group&&!(group instanceof enyo.DatePicker)&&!(group instanceof enyo.TimePicker))group=group.container;
         if(!group||group.lunaWheel===false||!this.hasNode()||!this.items||!this.items.length||typeof HTMLDialogElement==="undefined")return old.apply(this,args);
         if(this.disabled)return;if(activePicker)activePicker();
-        var self=this,n=dialog(this.caption||group.label,"luna-picker-dialog"),host=document.createElement("div"),items=this.items.slice(),index=this.popup.fetchIndexByValue(this.value);title(n,group.label||this.caption);n.appendChild(host);
-        var wheel=new enyo.LunaWheelPicker({items:items.map(function(v){return typeof v==="string"?v:v.caption;}),index:Number.isInteger(index)?index:0,label:this.caption||group.label,cyclic:this!==group.$.year});wheel.renderInto(host);wheel.removeClass("enyo-fit");
-        var close=null;actions(n,function(){close();},function(){wheel.finishSelection();var selected=wheel.index;close();if(!self.destroyed&&selected>=0&&selected<items.length)self.popupSelect(self.popup,selected,index);});
-        this.setFocus(true);close=open(n,this.hasNode(),function(){wheel.destroy();if(!self.destroyed)self.setFocus(false);if(self._lunaPickerClose===close)self._lunaPickerClose=null;if(activePicker===close)activePicker=null;});this._lunaPickerClose=activePicker=close;wheel.hasNode().focus();
+        var self=this,isDate=group instanceof enyo.DatePicker,snapshot=new Date(group.value.getTime()),n=dialog(group.label||(isDate?"Дата":"Время"),"luna-picker-dialog luna-multi-picker"),host=document.createElement("div"),fields={},order=[],close=null,updating=false;
+        title(n,group.label||(isDate?"Дата":"Время"));host.className="luna-picker-columns";n.appendChild(host);
+        var labels={year:"Год",month:"Месяц",day:"День",hour:"Часы",minute:"Минуты",ampm:"Период"};
+        var names=isDate?["year","month","day"]:["hour","minute","ampm"];
+        function normalize(v){return typeof v==="object"&&v!==null?v:{caption:String(v),value:v};}
+        function findIndex(items,value){var index=items.findIndex(function(it){return String(it.value)===String(value);});return Math.max(0,index);}
+        function read(key,fallback){var f=fields[key],v=f&&f.items[f.wheel.index];return v?Number(v.value):fallback;}
+        function makeField(key,control,initial){
+            var cell=document.createElement("div"),caption=document.createElement("div"),wheelHost=document.createElement("div"),items=(control.items||[]).map(normalize);if(!items.length)return;
+            cell.className="luna-picker-column";caption.className="luna-picker-column-label";caption.textContent=labels[key];cell.append(caption,wheelHost);host.appendChild(cell);
+            var wheel=new enyo.LunaWheelPicker({items:items.map(function(v){return v.caption;}),index:findIndex(items,initial),label:labels[key],cyclic:key!=="year"});
+            fields[key]={wheel:wheel,items:items};order.push(key);wheel.doChange=function(){if(!updating&&(key==="year"||key==="month"))syncDays();};wheel.renderInto(wheelHost);wheel.removeClass("enyo-fit");
+        }
+        var initial=isDate?{year:snapshot.getFullYear(),month:snapshot.getMonth(),day:snapshot.getDate()}:{hour:group.is24HrMode?snapshot.getHours():snapshot.getHours()%12||12,minute:Math.floor(snapshot.getMinutes()/group.minuteInterval)*group.minuteInterval,ampm:snapshot.getHours()>=12?12:0};
+        // Respect the original locale's field order and hideDay/hideMonth/hideYear.
+        group.pickers.filter(function(p){return names.indexOf(p.name)>=0&&p.showing;}).forEach(function(p){makeField(p.name,p,initial[p.name]);});
+        if(!order.length){n.remove();return old.apply(this,args);}
+        function syncDays(){if(!fields.day)return;var f=fields.day,old=read("day",initial.day),year=read("year",initial.year),month=read("month",initial.month),max=group.monthLength(year,month);if(max===f.items.length)return;updating=true;
+            try{f.items=Array.from({length:max},function(_,i){return {caption:String(i+1),value:i+1};});f.wheel.setItems(f.items.map(function(v){return v.caption;}));f.wheel.setIndex(Math.min(max,Math.max(1,old))-1);}finally{updating=false;}}
+        syncDays();
+        function commit(){if(group.destroyed||self.destroyed){close();return;}var value=new Date(snapshot.getTime());
+            // Resolve year/month first; a shorter month may clamp the day wheel.
+            if(isDate){["year","month"].forEach(function(k){if(fields[k])fields[k].wheel.finishSelection();});syncDays();if(fields.day)fields.day.wheel.finishSelection();
+                var y=read("year",initial.year),m=read("month",initial.month),d=Math.min(group.monthLength(y,m),read("day",initial.day));value.setFullYear(y,m,d);
+            }else{order.forEach(function(k){fields[k].wheel.finishSelection();});var h=read("hour",initial.hour),minute=read("minute",initial.minute);if(!group.is24HrMode)h=h%12+read("ampm",initial.ampm);value.setHours(h,minute);}
+            close();if(value.getTime()!==snapshot.getTime()&&!group.destroyed){group.setValue(value);group.doChange(group.value);}
+        }
+        actions(n,function(){close();},commit);group.applyToPickers("setFocus",[true]);
+        close=open(n,this.hasNode(),function(){order.forEach(function(k){fields[k].wheel.destroy();});if(!group.destroyed)group.applyToPickers("setFocus",[false]);if(self._lunaPickerClose===close)self._lunaPickerClose=null;if(group._lunaPickerClose===close)group._lunaPickerClose=null;if(activePicker===close)activePicker=null;});
+        self._lunaPickerClose=group._lunaPickerClose=activePicker=close;var focused=fields[this.name]||fields[order[0]];focused.wheel.hasNode().focus();
+
     });
     wrap(picker,"closePopup",function(old,args){if(this._lunaPickerClose){this._lunaPickerClose();return;}return old.apply(this,args);});
     wrap(picker,"destroy",function(old,args){if(this._lunaPickerClose)this._lunaPickerClose();return old.apply(this,args);});
+    [enyo.DatePicker.prototype,enyo.TimePicker.prototype].forEach(function(proto){wrap(proto,"destroy",function(old,args){if(this._lunaPickerClose)this._lunaPickerClose();return old.apply(this,args);});});
     // Existing date/time APIs accept invalid ranges/intervals; prevent unbounded loops.
+    wrap(enyo.DatePicker.prototype,"yearRangeChanged",function(old,args){this.minYear=M.clamp(Math.floor(Number(this.minYear)||1900),1,9999);this.maxYear=M.clamp(Math.floor(Number(this.maxYear)||2099),this.minYear,9999);return old.apply(this,args);});
+    enyo.DatePicker.prototype.monthLength=function(year,month){var d=new Date(0);d.setFullYear(year,month+1,0);return d.getDate();};
     wrap(enyo.TimePicker.prototype,"minuteIntervalChanged",function(old,args){this.minuteInterval=M.clamp(Math.floor(Number(this.minuteInterval)||1),1,60);old.apply(this,args);});
     // Shared settings surface, with changes applied only on confirmation.
     var activeSettings=null;

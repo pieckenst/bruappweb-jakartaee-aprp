@@ -47,3 +47,9 @@
 .luna-enhanced :is(.enyo-button,.enyo-radiobutton,.enyo-picker-button,.enyo-toggle-button-bar,.enyo-progress-button,.enyo-progress-bar,.enyo-toolbar){-webkit-border-image:none;border-image:none}
 .luna-enhanced .enyo-progress-button-inner,.luna-enhanced .enyo-progress-bar-inner{-webkit-border-image:none;border-image:none}
 .luna-floating[data-presentation=center]{inset:0;margin:auto}
+
+.luna-multi-picker{max-width:min(620px,calc(100vw - 24px));width:100%;padding:14px}
+.luna-picker-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:7px;min-width:0}
+.luna-picker-column{display:grid;gap:4px;min-width:0}.luna-picker-column-label{text-align:center;font-size:12px;color:#d5dde6;font-weight:600;overflow-wrap:break-word}
+.luna-picker-column .luna-inertial-wheel{width:100%;border-radius:8px}.luna-picker-column .luna-inertial-wheel [role=option]{font-size:clamp(13px,3vw,16px)}
+@media(max-width:360px){.luna-multi-picker{padding:10px}.luna-picker-columns{gap:4px;grid-template-columns:repeat(auto-fit,minmax(70px,1fr))}}
