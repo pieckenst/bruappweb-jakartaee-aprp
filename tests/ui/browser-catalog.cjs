@@ -6,7 +6,10 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://local
 (async()=>{let browser;try{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));browser=await chromium.launch();
  const page=await browser.newPage({viewport:{width:1440,height:1000},reducedMotion:'reduce'}),errors=[];page.on('pageerror',e=>{errors.push(String(e.stack||e));console.error(e.stack||e);});await page.goto('http://127.0.0.1:'+server.address().port+'/showcase.html');
- const nav=page.getByRole('region',{name:'Каталог Enyo'});await nav.waitFor();assert.equal(await nav.locator('.luna-catalog-filters button').count(),11);assert(await page.locator('[data-catalog]').count()>=20);
+ const nav=page.getByRole('region',{name:'Каталог Enyo'});await nav.waitFor();
+ const glyphs=await page.evaluate(()=>{const names=['search','filter','reset','refresh','edit','records','copy','delete','theme','layout','settings','overview','table','cards','catalog','bell','home'];return names.map(name=>{const svg=enyo.LunaIcons.create(name);return {name,actual:svg.getAttribute('data-luna-icon'),path:svg.querySelector('path').getAttribute('d'),hidden:svg.getAttribute('aria-hidden'),focusable:svg.getAttribute('focusable')};});});assert(glyphs.every(g=>g.actual===g.name&&g.hidden==='true'&&g.focusable==='false'));assert.equal(new Set(glyphs.map(g=>g.path)).size,glyphs.length);
+ const surface=await page.evaluate(()=>{const panel=document.createElement('div');panel.className='luna-surface';panel.dataset.surface='graphite';document.body.appendChild(panel);const c=getComputedStyle(panel).getPropertyValue('--luna-icon-muted').trim();panel.remove();return c;});assert.equal(surface,'#dbe4ed');
+assert.equal(await nav.locator('.luna-catalog-filters button').count(),11);assert(await page.locator('[data-catalog]').count()>=20);
  await nav.getByRole('button',{name:'Контролы',exact:true}).click();
  assert(await page.locator('[data-catalog=controls]:visible').count()>=2);assert.equal(await page.locator('[data-catalog=motion]:visible').count(),0);
  await nav.getByRole('button',{name:'Все',exact:true}).click();

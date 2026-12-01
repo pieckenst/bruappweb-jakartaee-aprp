@@ -100,7 +100,7 @@
         commandsChanged:function(){var n=this.hasNode(),self=this;if(!n)return;
             if(!n._lunaKeys){n._lunaKeys=true;n.addEventListener("keydown",function(e){if(!/^(ArrowDown|ArrowUp|Home|End)$/.test(e.key))return;var buttons=Array.from(n.querySelectorAll("button:not(:disabled)"));if(!buttons.length)return;var i=buttons.indexOf(document.activeElement);i=e.key==="Home"?0:e.key==="End"?buttons.length-1:e.key==="ArrowDown"?(i+1)%buttons.length:(i<=0?buttons.length-1:i-1);e.preventDefault();buttons[i].focus();});}
             // Command descriptors are data, never injected HTML.
-            Array.from(n.children).forEach(M.cancel);n.replaceChildren();(this.commands||[]).forEach(function(command){var b=button(command.label,function(){if(command.disabled)return;self.closePanel(command.id);self.doCommand(command.id);});b.disabled=!!command.disabled;if(command.danger)b.className="luna-danger";n.appendChild(b);});
+            Array.from(n.children).forEach(M.cancel);n.replaceChildren();(this.commands||[]).forEach(function(command){var b=button(command.label,function(){if(command.disabled)return;self.closePanel(command.id);self.doCommand(command.id);});b.disabled=!!command.disabled;if(command.danger)b.className="luna-danger";if(command.icon&&enyo.LunaIcons){var label=document.createElement("span");label.className="luna-command-label";label.textContent=command.label;b.replaceChildren(enyo.LunaIcons.create(command.icon),label);}n.appendChild(b);});
         },
         openFor:function(anchor){if(!this.inherited(arguments))return false;
             M.stagger(this.hasNode().children,[{opacity:0,transform:"translateY(9px)"},{opacity:1,transform:"none"}]);return true;

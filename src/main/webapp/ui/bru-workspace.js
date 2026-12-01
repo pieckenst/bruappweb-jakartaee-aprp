@@ -20,13 +20,13 @@
         var table=row.closest("table"),actions=[],select,remove,model,price,fio,age;
         if(table.classList.contains("lab6-car-table")){
             model=row.cells[1].textContent.trim();price=Number(row.cells[2].textContent.replace(/[\s\u00a0\u202f]/g,""));
-            actions=[{id:"find",label:"Найти цену на сервере"},{id:"filter",label:"Фильтр до этой цены",disabled:!Number.isSafeInteger(price)||price<0},{id:"copy",label:"Использовать модель в форме добавления"}];
+            actions=[{id:"find",icon:"search",label:"Найти цену на сервере"},{id:"filter",icon:"filter",label:"Фильтр до этой цены",disabled:!Number.isSafeInteger(price)||price<0},{id:"copy",icon:"copy",label:"Использовать модель в форме добавления"}];
         }else if(table.classList.contains("lab7-table")){
             select=row.querySelector("[data-select-student]");fio=row.cells[0].textContent.trim();age=row.cells[1].textContent.trim();
-            actions=[{id:"edit",label:"Редактировать возраст",disabled:!select||select.disabled},{id:"search",label:"Найти по ФИО"},{id:"delete",label:"Удалить запись",danger:true}];
+            actions=[{id:"edit",icon:"edit",label:"Редактировать возраст",disabled:!select||select.disabled},{id:"search",icon:"search",label:"Найти по ФИО"},{id:"delete",icon:"delete",label:"Удалить запись",danger:true}];
         }else if(table.classList.contains("lab8-table")){
             remove=row.querySelector('input[type=submit].bru-danger,button.bru-danger');fio=row.cells[1]&&row.cells[1].textContent.trim();
-            actions=[{id:"search",label:"Подставить ФИО в поиск",disabled:!fio},{id:"delete",label:"Удалить сотрудника",danger:true,disabled:!remove||remove.disabled}];
+            actions=[{id:"search",icon:"search",label:"Подставить ФИО в поиск",disabled:!fio},{id:"delete",icon:"delete",label:"Удалить сотрудника",danger:true,disabled:!remove||remove.disabled}];
         }
         if(!actions.length)return;
         openCommands(anchor,actions,function(id){

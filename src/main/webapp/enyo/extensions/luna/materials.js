@@ -1,8 +1,26 @@
 /* Rendering policy for stock Enyo controls. Original bitmap mode stays available. */
 (function(){
  var M=enyo.LunaMotion,T=enyo.LunaTheme,root=document.documentElement;
- var paths={search:"M10 3a7 7 0 1 0 0 14a7 7 0 0 0 0-14M15 15l6 6",back:"M15 4l-8 8 8 8",close:"M6 6l12 12M18 6L6 18",check:"M4 12l5 5L20 6",plus:"M12 4v16M4 12h16",menu:"M4 7h16M4 12h16M4 17h16",folder:"M3 6h7l2 3h9v12H3z",empty:"M4 8l3-4h10l3 4v12H4zM4 13h5l2 3h2l2-3h5",warning:"M12 3l10 18H2zM12 9v5M12 17v1",info:"M12 10v8M12 6v1M12 2a10 10 0 1 0 0 20a10 10 0 0 0 0-20"};
- enyo.LunaIcons={create:function(name){var ns="http://www.w3.org/2000/svg",s=document.createElementNS(ns,"svg"),p=document.createElementNS(ns,"path");s.setAttribute("viewBox","0 0 24 24");s.setAttribute("aria-hidden","true");s.classList.add("luna-icon");p.setAttribute("d",paths[name]||paths.info);p.setAttribute("fill","none");p.setAttribute("stroke","currentColor");p.setAttribute("stroke-width","1.8");p.setAttribute("stroke-linecap","round");p.setAttribute("stroke-linejoin","round");s.appendChild(p);return s;}};
+ var paths={
+  home:"M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10",
+  filter:"M3 5h18l-7 8v6l-4 2v-8z",
+  reset:"M4 10a8 8 0 1 1 1 7M4 4v6h6",
+  refresh:"M20 9a8 8 0 0 0-14-4L3 8M3 3v5h5M4 15a8 8 0 0 0 14 4l3-3M21 21v-5h-5",
+  edit:"M4 16L16 4l4 4L8 20H4zM13 7l4 4",
+  records:"M4 4h16v16H4zM8 9h8M8 13h8M8 17h5",
+  copy:"M8 8h12v13H8zM16 8V3H4v13h4",
+  delete:"M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7",
+  theme:"M12 2a10 10 0 1 0 0 20zM12 2a10 10 0 0 1 0 20",
+  layout:"M3 4h18v13H3zM8 21h8M12 17v4",
+  settings:"M4 6h16M4 12h16M4 18h16M8 3v6M15 9v6M10 15v6",
+  overview:"M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z",
+  table:"M3 4h18v16H3zM3 9h18M3 14h18M10 9v11",
+  cards:"M3 4h8v16H3zM13 4h8v16h-8zM5 8h4M15 8h4",
+  auto:"M4 5h16M4 12h16M4 19h16M7 3v4M17 10v4M10 17v4",
+  catalog:"M3 4h8v7H3zM13 4h8v7h-8zM3 13h8v7H3zM13 13h8v7h-8z",
+  bell:"M5 17h14l-2-3V9a5 5 0 0 0-10 0v5zM10 20h4",
+  search:"M10 3a7 7 0 1 0 0 14a7 7 0 0 0 0-14M15 15l6 6",back:"M15 4l-8 8 8 8",close:"M6 6l12 12M18 6L6 18",check:"M4 12l5 5L20 6",plus:"M12 4v16M4 12h16",menu:"M4 7h16M4 12h16M4 17h16",folder:"M3 6h7l2 3h9v12H3z",empty:"M4 8l3-4h10l3 4v12H4zM4 13h5l2 3h2l2-3h5",warning:"M12 3l10 18H2zM12 9v5M12 17v1",info:"M12 10v8M12 6v1M12 2a10 10 0 1 0 0 20a10 10 0 0 0 0-20"};
+ enyo.LunaIcons={create:function(name){var ns="http://www.w3.org/2000/svg",s=document.createElementNS(ns,"svg"),p=document.createElementNS(ns,"path");s.setAttribute("viewBox","0 0 24 24");s.setAttribute("aria-hidden","true");s.setAttribute("focusable","false");s.setAttribute("data-luna-icon",Object.prototype.hasOwnProperty.call(paths,name)?name:"info");s.classList.add("luna-icon");p.setAttribute("d",Object.prototype.hasOwnProperty.call(paths,name)?paths[name]:paths.info);p.setAttribute("fill","none");p.setAttribute("stroke","currentColor");p.setAttribute("stroke-width","2");p.setAttribute("stroke-linecap","round");p.setAttribute("stroke-linejoin","round");s.appendChild(p);return s;}};
  function apply(){root.classList.toggle("luna-enhanced",T.get("rendering")!=="original");}
  apply();document.addEventListener("luna-themechange",function(e){if(e.detail.key==="rendering")apply();});
  // Preserve original APIs and actual native states. The renderer never toggles values.

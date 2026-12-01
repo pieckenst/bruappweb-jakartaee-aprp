@@ -16,3 +16,18 @@
 @media(prefers-reduced-motion:reduce){.bru-shell *,.bru-dialog *,.bru-toast{transition:none!important;animation:none!important}}
 
 .bru-navigation-overlay .bru-navigation-spinner{flex:none;color:#9ac8ff;width:40px;height:40px}
+
+/* webOS-inspired optical hierarchy: chrome, inset labels, and raised controls.
+   Keep words intact until emergency overflow; do not impose fixed card heights. */
+.bru-shell,.bru-shell :is(button,input,select,textarea){font-family:var(--luna-font-family)}
+.bru-shell :is(.bru-brand-title,.bru-brand-sub,.bru-nav-name,.bru-nav-detail,.bru-hero h1,.bru-hero p,.bru-info-item strong,.bru-launch strong,.bru-launch span:last-child,.bru-panel h2,.bru-panel>summary,.bru-field label,.bru-live-status,.bru-result){word-break:normal;overflow-wrap:break-word;hyphens:manual;text-wrap:pretty;min-width:0}
+.bru-shell :is(.bru-brand-title,.bru-hero h1,.bru-launch strong){text-wrap:balance}
+.bru-nav-text,.bru-hero>div:not(.bru-emblem),.bru-enhanced-panel-header{min-width:0}
+.bru-nav-item.selected{background:linear-gradient(color-mix(in srgb,var(--blue1) 68%,#15334c),color-mix(in srgb,var(--blue2) 85%,#102b43));color:#fff}
+.bru-nav-item.selected .bru-nav-detail{opacity:1}
+.bru-header-actions [data-bru-app-menu],.bru-actionbar>button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:0}
+.bru-header-actions [data-bru-app-menu] .luna-icon,.bru-actionbar>button .luna-icon{width:18px;height:18px}
+.bru-actionbar-commands button{min-width:0;text-align:start;white-space:normal}
+:root[data-bru-layout=tv] .bru-actionbar-commands .luna-icon{width:24px;height:24px}
+:root[data-bru-layout=tv] .bru-launch{min-height:170px;height:auto;align-self:stretch}
+@media(max-width:700px){.bru-header-actions [data-bru-app-menu] .luna-icon{width:15px;height:15px}.bru-actionbar-commands button{gap:6px;justify-content:flex-start}.bru-nav-name{text-wrap:balance}}

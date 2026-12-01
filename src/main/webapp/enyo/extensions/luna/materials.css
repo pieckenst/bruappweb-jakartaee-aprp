@@ -43,3 +43,15 @@
 /* Native disabled checkbox frames already contain opacity; do not dim twice. */
 .luna-enhanced .enyo-checkbox[data-luna-state=disabled]{opacity:1}
 :root[data-luna-rendering=vector] .enyo-checkbox[data-luna-state=disabled]{opacity:.5}
+
+/* Surface-local foregrounds: white graphite chrome is not the light page theme.
+   Raised control glyphs follow their own text, not the document accent. */
+:root{--luna-icon-muted:#505d69;--luna-font-family:"Prelude","Segoe UI",Roboto,Arial,sans-serif}
+:root[data-bru-theme=dark]{--luna-icon-muted:#c5d0dc}
+.luna-surface:is([data-surface=graphite],[data-surface=glass]),.luna-floating:is([data-surface=graphite],[data-surface=glass]){--luna-muted:#d1dae4;--luna-icon-muted:#dbe4ed;--luna-heading-color:#f4f6f9;--luna-danger:#ffbcb9;--luna-success:#b7e5c4;--luna-warning:#ffda99}
+.luna-icon{display:inline-block;flex:0 0 auto;color:inherit;vertical-align:middle;overflow:visible}
+.luna-icon path{stroke:currentColor}
+.luna-panel-symbol,.bru-enhanced-panel-header .luna-icon{color:var(--luna-icon-muted)}
+.luna-empty-symbol .luna-icon,.luna-empty-inline .luna-icon{opacity:1;color:var(--luna-icon-muted)}
+.luna-command-menu button,.luna-toolbar button,.luna-toast,.luna-search button{font-family:var(--luna-font-family)}
+@media(forced-colors:active){.luna-icon{color:currentColor;filter:none}}

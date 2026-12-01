@@ -48,3 +48,11 @@
 
 .luna-search-readonly{cursor:default}.luna-search-readonly:hover{background:transparent;color:var(--luna-text)}.luna-search-readonly:hover small{color:var(--luna-muted)}
 .luna-dashboard{display:grid;gap:14px;min-width:0}.luna-workspace-overview{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;min-width:0}.luna-workspace-card{min-width:0;text-align:left;overflow-wrap:break-word;text-wrap:pretty}.luna-workspace-card[aria-current=page],.luna-workspace-card[aria-pressed=true]{box-shadow:inset 0 2px 6px #0005,0 0 0 2px var(--luna-accent-top)}.luna-dashboard-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px;margin:0}.luna-dashboard-fact{min-width:0;border:var(--luna-border);border-radius:10px;padding:12px;background:var(--luna-inset);box-shadow:var(--luna-track-shadow)}.luna-dashboard-fact dt{font-size:13px;color:var(--luna-muted);margin-bottom:5px}.luna-dashboard-fact dd{font-weight:600;margin:0;overflow-wrap:anywhere}
+
+/* Command rows use a fixed optical glyph column and an independent wrapping caption. */
+.luna-command-menu button:has(>.luna-icon),.luna-toolbar-command:has(>.luna-icon){display:flex;align-items:center;gap:10px;text-align:start;min-width:0}
+.luna-command-menu .luna-icon,.luna-toolbar-command .luna-icon{width:20px;height:20px}
+.luna-command-label{flex:1 1 auto;min-width:0;white-space:normal;word-break:normal;overflow-wrap:break-word;text-wrap:pretty;line-height:1.35}
+.luna-list-text,.luna-toast-message,.luna-dashboard-fact dd{word-break:normal;overflow-wrap:break-word;text-wrap:pretty}
+.luna-panel-labels,.luna-panel-detail,.luna-empty-detail,.luna-search-result,.luna-workspace-card{word-break:normal;overflow-wrap:break-word;text-wrap:pretty}
+:root[data-bru-layout=tv] :is(.luna-command-menu,.luna-toolbar-command) .luna-icon{width:24px;height:24px}
