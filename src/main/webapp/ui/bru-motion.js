@@ -6,8 +6,9 @@
     if(!ui||!window.enyo)return;
     var reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
     var observed=new Set(), widths=new WeakMap(), seenRows=new WeakSet(), animations=new WeakMap();
-    var observer, installed=false, initial=true, navTimer, navTimeout, navHost, navOverlay, working;
-    var motionNodes='.bru-header,.bru-nav,.bru-nav-item,.bru-footer,.bru-hero,.bru-panel,.bru-launch,.bru-table-wrap tbody tr';
+    var observer, installed=false, initial=true, transitioning=false, navTimer, navTimeout, navHost, navOverlay, working;
+    var layoutNodes='.bru-header,.bru-nav,.bru-footer,.bru-hero,.bru-panel,.bru-launch';
+    var recordNodes='.bru-table-wrap tbody tr';
     var controlSelector='button,input[type=button],input[type=submit],a.bru-nav-item,a.bru-launch,summary,[role=button],.enyo-button';
     function animate(node,frames,options){
         if(reduced.matches||!node||!node.animate)return;
@@ -16,19 +17,21 @@
             a.onfinish=a.oncancel=function(){if(animations.get(node)===a)animations.delete(node);};
         }catch(_){}
     }
-    function snapshot(){
+    function snapshot(selector,scope){
         var positions=new Map();
         if(reduced.matches)return positions;
-        Array.from(document.querySelectorAll(motionNodes)).slice(0,140).forEach(function(n){
+        Array.from((scope||document).querySelectorAll(selector)).slice(0,140).forEach(function(n){
             var r=n.getBoundingClientRect();if(r.width&&r.height)positions.set(n,r);
         });
         return positions;
     }
     function flip(before){
+        // Read all final positions before writing any transforms.
+        var finalPositions=new Map();
+        before.forEach(function(r,n){if(n.isConnected)finalPositions.set(n,n.getBoundingClientRect());});
         before.forEach(function(r,n){
-            if(!n.isConnected)return;
-            var t=n.getBoundingClientRect(),dx=r.left-t.left,dy=r.top-t.top;
-            if(!t.width||!t.height)return;
+            var t=finalPositions.get(n);if(!t||!t.width||!t.height)return;
+            var dx=r.left-t.left,dy=r.top-t.top;
             if(Math.abs(dx)+Math.abs(dy)>2){
                 animate(n,[{transform:'translate('+dx+'px,'+dy+'px)',opacity:.78},{transform:'translate(0,0)',opacity:1}],{duration:280,easing:'cubic-bezier(.22,.75,.22,1)'});
             }else if(Math.abs(r.width-t.width)>12||Math.abs(r.height-t.height)>12){
@@ -50,8 +53,11 @@
         var previous=widths.get(wrap);
         // Hysteresis avoids repeatedly switching close to a breakpoint.
         var cards=previous===undefined?width<limit:previous?width<limit+20:width<limit-10;
+        if(previous===cards&&wrap.classList.contains('bru-auto-cards')===cards)return;
+        var before=(!initial&&!transitioning&&root.dataset.bruRecords==='auto'&&previous!==undefined)?snapshot('tbody tr',wrap):null;
         widths.set(wrap,cards);
         wrap.classList.toggle('bru-auto-cards',cards);
+        if(before)flip(before);
     }
     function refresh(){
         var wrappers=Array.from(document.querySelectorAll('.bru-main .bru-table-wrap'));
@@ -67,7 +73,13 @@
     ui.decorate=function(){var result=oldDecorate.apply(this,arguments);refresh();return result;};
     ['toggleLayout','records'].forEach(function(name){
         var original=ui[name];
-        ui[name]=function(){var before=snapshot();var value=original.apply(this,arguments);refresh();flip(before);return value;};
+        ui[name]=function(){
+            var before=snapshot(name==='records'?recordNodes:layoutNodes), value;
+            transitioning=true;
+            try{value=original.apply(this,arguments);refresh();}
+            finally{transitioning=false;}
+            flip(before);return value;
+        };
     });
     var oldBusy=ui.busy;
     ui.busy=function(active,message){
@@ -121,14 +133,20 @@
     }
     function install(){
         if(installed)return;installed=true;
-        if(window.ResizeObserver){observer=new ResizeObserver(function(entries){entries.forEach(function(e){measure(e.target);});});}
+        if(window.ResizeObserver){
+            observer=new ResizeObserver(function(entries){entries.forEach(function(e){measure(e.target);});});
+            // decorate() can have discovered tables before mount() installed the observer.
+            observed.forEach(function(w){if(w.isConnected)observer.observe(w);});
+        }
         refresh();
         window.addEventListener('resize',function(){refresh();},{passive:true});
         document.addEventListener('click',navigationClick);
         window.addEventListener('pagehide',hideNavigation);
         window.addEventListener('pageshow',hideNavigation);
         window.addEventListener('pageswap',hideNavigation);
-        if(!('onpagereveal' in window))root.classList.add('bru-page-fallback');
+        // A browser can implement same-document transitions but not cross-document ones.
+        // On unsupported browsers keep an ordinary entrance animation.
+        if(!('onpagereveal' in window)||!('onpageswap' in window))root.classList.add('bru-page-fallback');
         // Pointer state is cleaned up even if the pointer leaves or is cancelled.
         var pressed=null;
         function release(){if(pressed)pressed.classList.remove('bru-pressed');pressed=null;}

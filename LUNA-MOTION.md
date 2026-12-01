@@ -27,3 +27,7 @@ Run Clean and Build in NetBeans, deploy to GlassFish, and open all four screens.
 References: https://www.palminfocenter.com/news/10150/hp-touchpad-review/ and https://developer.chrome.com/docs/web-platform/view-transitions/cross-document.
 
 The extension is separate from the vendor source so the old Enyo build can still be restored without patching generated framework internals. No live GlassFish validation is implied by this commit.
+
+## Browser smoke test
+
+With Node.js, the restored vendor tree, and Playwright installed (test-only), run `node tests/ui/browser-motion.cjs`. Use `npm install --no-save --no-package-lock playwright` and `npx playwright install chromium` if needed. The test uses actual Enyo 1 and mock HTTP responses; it does not start GlassFish or SQL Server.

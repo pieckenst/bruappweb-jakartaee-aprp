@@ -1,0 +1,77 @@
+/* Browser smoke: original Enyo build + real UI scripts + local HTTP fixtures.
+   Install Playwright separately; it is not a runtime dependency. */
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
+const {chromium}=require('playwright');
+const root=path.resolve('src/main/webapp'),read=p=>fs.readFileSync(path.join(root,p),'utf8');
+const scripts=['ui/bru-ui.js','ui/bru-motion.js','app.js','lab6.js','lab7.js','lab8.js'];
+const head='<meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><script>window.enyo={enyoPath:"/enyo/framework/",args:{},isBuild:true};</script><script src="/enyo/framework/build/enyo-build.js"></script><link rel=stylesheet href="/enyo/framework/build/enyo-build.css"><link rel=stylesheet href="/ui/bru-ui.css"><link rel=stylesheet href="/ui/bru-motion.css">'+scripts.map(s=>'<script src="/'+s+'"></script>').join('');
+const carTable='<table class="lab6-car-table"><thead><tr><th>ID</th><th>Модель</th><th>Цена</th></tr></thead><tbody><tr><td>1</td><td>KIA</td><td class="lab6-price">15000</td></tr></tbody></table>';
+const row='<tr><td>1</td><td>Иванов Иван Иванович</td><td>Отдел информационных технологий</td><td>г. Могилёв, ул. Ленинская, 10</td><td>18,50</td><td><input type="submit" class="bru-danger" value="Удалить"></td></tr>';
+const empTable='<table class="lab8-table"><thead><tr><th>ID</th><th>ФИО</th><th>Отдел</th><th>Адрес</th><th>Оклад</th><th>Действие</th></tr></thead><tbody>'+row+'</tbody></table>';
+const pages={
+ '/index.jsp':'<div id="app"></div><script>new ServerInformationApp().renderInto(document.getElementById("app"));enyo.ready();</script>',
+ '/my.htm':'<div id="lab6-app" data-base="/"></div><template id="lab6-initial-cars">'+carTable+'</template><script>new Lab6CarApp().renderInto(document.getElementById("lab6-app"));enyo.ready();</script>',
+ '/lab7.jsp':'<div id="lab7-app"></div><script>new Lab7App().renderInto(document.getElementById("lab7-app"));enyo.ready();</script>',
+ '/lab8.xhtml':'<div class="bru-shell"><div id="lab8-header" class="bru-header-slot"></div><div id="lab8-nav" class="bru-nav-slot"></div><main class="bru-main"><div class="bru-faces-page">'+
+ '<section class="bru-hero"><h1>Справочник сотрудников</h1></section><div class="bru-workspace"><div class="bru-stack"><section class="bru-panel"><h2>Список сотрудников</h2><div class="bru-panel-body"><form id="recordsForm" class="bru-faces-form"><div id="records"><div class="bru-record-tools"><span>Найдено: 1</span><div class="bru-segment"><button type=button data-record-mode=auto>Авто</button><button type=button data-record-mode=table>Таблица</button><button type=button data-record-mode=cards>Карточки</button></div></div>'+empTable+'</div></form></div></section></div><div class="bru-stack bru-tools"><section class="bru-panel"><h2>Добавление сотрудника</h2><div class="bru-panel-body"><label for="name">ФИО</label><input id="name"><button type=button>Добавить сотрудника</button></div></section></div></div><details class="bru-panel bru-theory"><summary>Jakarta Faces</summary><div class="bru-panel-body">Теория</div></details></div></main><div id="lab8-toolbar" class="bru-footer-slot"></div></div><script>BruFacesMount();enyo.ready();</script>'
+};
+function send(res,body,type='text/html; charset=utf-8'){res.writeHead(200,{'Content-Type':type});res.end(body);}
+let slow=false;
+const server=http.createServer((req,res)=>{
+ const u=new URL(req.url,'http://localhost'),p=u.pathname;
+ if(p==='/lab7/api'||p==='/lab7/api/search')return send(res,JSON.stringify([{fio:'Иванов Иван Иванович',age:20}]),'application/json');
+ if(p.startsWith('/lab6/'))return send(res,JSON.stringify([{id:1,model:'KIA',price:15000}]),'application/json');
+ if(pages[p]){const html='<!doctype html><html lang="ru"><head>'+head+'</head><body>'+pages[p]+'</body></html>';return slow&&p==='/lab7.jsp'?setTimeout(()=>send(res,html),750):send(res,html);}
+ const file=path.resolve(root,'.'+p);
+ if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.writeHead(404);return res.end();}
+ send(res,fs.readFileSync(file),p.endsWith('.js')?'application/javascript':p.endsWith('.css')?'text/css':p.endsWith('.png')?'image/png':'application/octet-stream');
+});
+(async()=>{
+ assert(fs.existsSync(path.join(root,'enyo/framework/build/enyo-build.js')),'Restore Enyo first');
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ let browser;
+ try{
+  browser=await chromium.launch({headless:true});
+  const page=await browser.newPage({viewport:{width:1920,height:1080}});
+  const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+  const base='http://127.0.0.1:'+server.address().port;
+  await page.goto(base+'/lab8.xhtml');await page.locator('.bru-nav-item').last().waitFor();
+  await page.locator('.bru-header-actions button').last().click();
+  await page.locator('[data-record-mode=table]').click();
+  await page.waitForTimeout(360);
+  assert.equal(await page.locator('html').getAttribute('data-bru-layout'),'tv');
+  for(const n of [1,5,6])assert.equal(await page.locator('.lab8-table th:nth-child('+n+')').evaluate(el=>getComputedStyle(el).whiteSpace),'nowrap');
+  assert.equal(await page.locator('.lab8-table td:nth-child(5)').evaluate(el=>getComputedStyle(el).whiteSpace),'nowrap');
+  await page.locator('#name').fill('Незавершённый ввод');
+  await page.locator('[data-record-mode=cards]').click();
+  assert.equal(await page.locator('.lab8-table').evaluate(el=>getComputedStyle(el).display),'block');
+  assert.equal(await page.locator('#name').inputValue(),'Незавершённый ввод');
+  await page.locator('.bru-header-actions button').last().click();
+  await page.locator('[data-record-mode=auto]').click();
+  await page.setViewportSize({width:390,height:844});await page.waitForTimeout(350);
+  assert.equal(await page.locator('.lab8-table').evaluate(el=>getComputedStyle(el).display),'block');
+  assert(await page.locator('.bru-nav').evaluate(el=>parseFloat(getComputedStyle(el).borderTopLeftRadius)>=20));
+  assert(await page.locator('.bru-main').evaluate(el=>el.scrollWidth<=el.clientWidth+2));
+  await page.locator('[data-record-mode=table]').click();await page.waitForTimeout(350);
+  assert.equal(await page.locator('.lab8-table').evaluate(el=>getComputedStyle(el).display),'table');
+  assert(await page.locator('.bru-table-wrap').evaluate(el=>el.scrollWidth>el.clientWidth));
+  // Simulate a Faces partial update: actual form stays in the document.
+  await page.evaluate(()=>{let table=document.querySelector('.lab8-table');table.parentElement.parentElement.insertAdjacentHTML('beforeend',table.outerHTML);table.parentElement.remove();});
+  await page.waitForTimeout(150);
+  assert.equal(await page.locator('.bru-table-wrap .lab8-table').count(),1);
+  await page.locator('[data-record-mode=auto]').click();
+  await page.setViewportSize({width:1650,height:900});await page.waitForTimeout(350);
+  const widths=await page.locator('.bru-table-wrap').evaluate(el=>({width:el.clientWidth,cards:el.classList.contains('bru-auto-cards')}));
+  assert.equal(widths.cards,widths.width<760);
+  slow=true;
+  const nav=page.locator('.bru-nav-item[href$="lab7.jsp"]');
+  await Promise.all([page.waitForURL('**/lab7.jsp'),nav.click()]);
+  await page.locator('#lab7-students tbody tr').waitFor();
+  assert.equal(await page.locator('.bru-nav-item').count(),4);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto(base+'/my.htm');await page.locator('.lab6-car-table').first().waitFor();
+  assert(await page.locator('.bru-main button').first().evaluate(el=>parseFloat(getComputedStyle(el).transitionDuration)<.01));
+  assert.deepEqual(errors,[]);
+  console.log('Enyo browser motion smoke passed (mock backend)');
+ }finally{if(browser)await browser.close();server.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

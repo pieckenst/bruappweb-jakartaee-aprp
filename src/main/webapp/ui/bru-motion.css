@@ -91,7 +91,8 @@
   .bru-header .bru-button{font-size:12px;min-height:36px;padding:7px 8px}
   .bru-toast{bottom:calc(120px + env(safe-area-inset-bottom))}
   .bru-main .bru-record-tools{gap:8px}.bru-segment{max-width:100%}.bru-segment button{padding-inline:10px}
-  .bru-main .bru-table-wrap.bru-auto-cards table{min-width:0}
+  :root[data-bru-records=auto] .bru-main .bru-table-wrap table{min-width:0}
+  :root[data-bru-records=auto] .bru-main .bru-table-wrap td{min-width:0!important;white-space:normal!important}
   .bru-dialog{margin:auto 10px max(10px,env(safe-area-inset-bottom));width:calc(100% - 20px);border-radius:18px}
   :root[data-bru-layout=tv] .bru-nav{padding:6px;gap:4px}
   :root[data-bru-layout=tv] .bru-nav-item{min-height:65px;padding:5px 2px}
@@ -138,3 +139,30 @@
 .bru-navigation-overlay .bru-spinner{flex:none;width:30px;height:30px;margin:0}
 .bru-navigation-overlay strong{font-size:16px;display:block}.bru-navigation-overlay small{display:block;margin-top:3px;color:var(--muted);font-size:13px}
 @media(prefers-reduced-motion:reduce){.bru-shell *,.bru-dialog,.bru-navigation-overlay{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation-duration:.01ms!important}}
+
+/* Keep the shell visually anchored during a real server navigation. */
+@media(prefers-reduced-motion:no-preference){
+ .bru-header{view-transition-name:bru-header}
+ .bru-nav{view-transition-name:bru-navigation}
+ .bru-footer{view-transition-name:bru-footer}
+ .bru-main{view-transition-name:bru-content}
+ ::view-transition-old(root){animation:bru-fade-out 160ms ease both}
+ ::view-transition-new(root){animation:bru-fade-in 180ms ease both}
+ ::view-transition-old(bru-content){animation:bru-page-out 200ms var(--bru-ease) both}
+ ::view-transition-new(bru-content){animation:bru-page-in 330ms var(--bru-ease) both}
+ ::view-transition-old(bru-header),::view-transition-old(bru-navigation),::view-transition-old(bru-footer){animation:bru-fade-out 130ms ease both}
+ ::view-transition-new(bru-header),::view-transition-new(bru-navigation),::view-transition-new(bru-footer){animation:bru-fade-in 180ms ease both}
+ @keyframes bru-fade-out{to{opacity:0}}
+}
+@supports selector(details::details-content){
+ @media(prefers-reduced-motion:no-preference){
+  .bru-theory{interpolate-size:allow-keywords}
+  .bru-theory::details-content{block-size:0;opacity:0;overflow:clip;transition:block-size var(--bru-normal) var(--bru-ease),opacity var(--bru-normal),content-visibility var(--bru-normal) allow-discrete}
+  .bru-theory[open]::details-content{block-size:auto;opacity:1}
+  .bru-theory[open]>.bru-panel-body{animation:none}
+ }
+}
+.bru-toast{transition:opacity var(--bru-normal),transform var(--bru-normal) var(--bru-spring);transform:translateY(12px) scale(.97)}
+.bru-toast.visible{transform:translateY(0) scale(1)}
+.bru-main .lab7-loading{display:flex;align-items:center;justify-content:center;min-height:110px}
+.bru-main .bru-empty,.bru-main .lab7-error,.bru-main .lab6-empty{animation:bru-fade-in var(--bru-normal) ease-out}
