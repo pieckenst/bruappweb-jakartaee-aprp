@@ -101,7 +101,7 @@
         return oldBusy.apply(this,arguments);
     };
     enyo.kind({name:'BruMotionOverlay',kind:'Control',className:'bru-navigation-overlay',components:[
-        {className:'bru-spinner',domAttributes:{'aria-hidden':'true'}},
+        {kind:'enyo.LunaSpinner',className:'bru-navigation-spinner',variant:'cycle',domAttributes:{'aria-hidden':'true'}},
         {components:[{name:'heading',nodeTag:'strong',content:'Открытие страницы…'},{name:'detail',nodeTag:'small',content:'Загрузка представления с сервера'},{name:'dismiss',kind:'enyo.MotionButton',className:'bru-button bru-navigation-dismiss',content:'Скрыть',showing:false,onclick:'dismissOverlay'}]}
     ],setDestination:function(title){this.$.heading.setContent(title||'Открытие страницы…');this.$.detail.setContent('Загрузка представления с сервера');this.$.dismiss.setShowing(false);},slow:function(){this.$.detail.setContent('Сервер отвечает дольше обычного. Можно скрыть индикатор или продолжить ожидание.');this.$.dismiss.setShowing(true);},dismissOverlay:function(){hideNavigation();}});
     function hideNavigation(){

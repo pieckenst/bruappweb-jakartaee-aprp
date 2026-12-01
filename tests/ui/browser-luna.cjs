@@ -26,5 +26,9 @@ const server=http.createServer((req,res)=>{const u=new URL(req.url,"http://local
  pane.destroy();host.remove();return {natural,explicitKept,narrow,wide};
  });
  assert.deepEqual(core,{natural:true,explicitKept:true,narrow:true,wide:true});
+ await page.getByRole("button",{name:"Вперёд",exact:true}).click();
+ await page.getByText("Второе представление",{exact:true}).waitFor();await page.getByRole("button",{name:"Назад",exact:true}).click();await page.getByText("Первое представление",{exact:true}).waitFor();
+ await page.getByRole("button",{name:"Пуск",exact:true}).click();assert.equal(await page.locator(".luna-frame-sequence img").first().getAttribute("src"),"enyo/extensions/luna/assets/frame-2.svg");
+ assert(await page.locator(".luna-demo-card.luna-surface").count()>=8);
  assert.deepEqual(errors,[]);console.log("Luna showcase smoke passed in "+mode);
  }finally{if(browser)await browser.close();server.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

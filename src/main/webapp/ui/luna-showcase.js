@@ -25,13 +25,23 @@ enyo.kind({name:"LunaShowcase",kind:"Control",className:"luna-demo",
             {kind:"enyo.LunaSurface",className:"luna-demo-card",components:[{nodeTag:"h2",content:"Строки и действия"},
                 {kind:"enyo.LunaSwipeItem",label:"Сотрудник · пример",actionLabel:"Архив",onAction:"action"},
                 {content:"Сдвиг влево или кнопка с многоточием открывают действие."}]},
+            {kind:"enyo.LunaSurface",className:"luna-demo-card",components:[{nodeTag:"h2",content:"Стек представлений"},
+                {kind:"enyo.LunaPageStack",name:"stack",components:[{content:"Первое представление"},{content:"Второе представление"},{content:"Третье представление"}]},
+                {className:"luna-demo-row",components:[{kind:"enyo.MotionButton",content:"Вперёд",onclick:"forward"},{kind:"enyo.MotionButton",content:"Назад",onclick:"back"}]}
+            ]},
+            {kind:"enyo.LunaSurface",className:"luna-demo-card",components:[{nodeTag:"h2",content:"Быстрый индекс"},
+                {kind:"enyo.LunaQuickIndex",entries:["А","Б","В","Г","Д","Е","Ж","З","И","К","Л","М"],onJump:"jump"}]},
+            {kind:"enyo.LunaSurface",className:"luna-demo-card",components:[{nodeTag:"h2",content:"Интерполяция кадров"},
+                {kind:"enyo.LunaFrameSequence",name:"frames",frames:["enyo/extensions/luna/assets/frame-0.svg","enyo/extensions/luna/assets/frame-1.svg","enyo/extensions/luna/assets/frame-2.svg"]},
+                {className:"luna-demo-row",components:[{kind:"enyo.MotionButton",content:"Пуск",onclick:"play"},{kind:"enyo.MotionButton",content:"Обратно",onclick:"rewind"}]}
+            ]},
             {kind:"enyo.LunaSurface",className:"luna-demo-card",components:[{nodeTag:"h2",content:"Индикаторы загрузки"},
                 {className:"luna-demo-row",components:[{kind:"enyo.LunaSpinner",variant:"classic",label:"Классический"},{kind:"enyo.LunaSpinner",variant:"arc",label:"Дуга"},{kind:"enyo.LunaSpinner",variant:"orbit",label:"Орбита"},{kind:"enyo.LunaSpinner",variant:"cycle",label:"Составной"}]}]}
         ]},
         {name:"status",className:"luna-demo-status",domAttributes:{role:"status","aria-live":"polite"},content:"Готово"}
     ],
     rendered:function(){this.inherited(arguments);this.removeClass("enyo-fit");},
-    theme:function(){BruUI.toggleTheme();},narrow:function(){this.$.grid.applyStyle("max-width","360px");},wide:function(){this.$.grid.applyStyle("max-width",null);},
+    forward:function(){this.$.stack.push((this.$.stack.selected+1)%3);},back:function(){this.$.stack.back();},jump:function(sender,value){this.$.status.setContent("Индекс: "+value);},play:function(){this.$.frames.playTo(1,450);},rewind:function(){this.$.frames.playTo(0,450);},theme:function(){BruUI.toggleTheme();},narrow:function(){this.$.grid.applyStyle("max-width","360px");},wide:function(){this.$.grid.applyStyle("max-width",null);},
     changed:function(sender,value){this.$.status.setContent(value?"Включено":"Выключено");},minus:function(){this.$.progress.setValue(Math.max(0,this.$.progress.value-10));},plus:function(){this.$.progress.setValue(Math.min(100,this.$.progress.value+10));},
     menu:function(){this.$.commands.openFor(this.$.menuButton.hasNode());},command:function(sender,id){this.$.status.setContent("Команда: "+id);},
     wheelChanged:function(sender,event){this.$.status.setContent("Месяц: "+event.value);},action:function(){this.$.status.setContent("Демонстрационное действие выполнено. Данные не изменены.");}
