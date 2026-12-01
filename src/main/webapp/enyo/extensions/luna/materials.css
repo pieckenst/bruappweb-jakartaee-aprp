@@ -39,3 +39,7 @@
 /* Pseudo-element state animation must obey both the OS and application motion policies. */
 :root[data-luna-motion=off] .enyo-checkbox::after{transition:none!important}
 @media(prefers-reduced-motion:reduce){.enyo-checkbox::after{transition:none!important}}
+
+/* Native disabled checkbox frames already contain opacity; do not dim twice. */
+.luna-enhanced .enyo-checkbox[data-luna-state=disabled]{opacity:1}
+:root[data-luna-rendering=vector] .enyo-checkbox[data-luna-state=disabled]{opacity:.5}

@@ -381,21 +381,23 @@ html, body, input, button {
 	background: url(palm/themes/Onyx/images/checkbox.png) -1px -1px;
 }
 
-@media (-webkit-min-device-pixel-ratio:1.5) {
+/* Source artwork order: unchecked, checked, disabled unchecked, disabled checked. */
+.enyo-checkbox-checked { background-position: -1px -33px; }
+.enyo-checkbox-disabled { background-position: -1px -65px; }
+.enyo-checkbox-disabled.enyo-checkbox-checked { background-position: -1px -97px; }
+
+/* The 1.5x strip reverses both pairs; keep the native state contract.
+   See decoded sprite contact sheets from the pixel audit, not just PNG dimensions. */
+@media (-webkit-min-device-pixel-ratio:1.5), (min-resolution:1.5dppx) {
 	.enyo-checkbox {
 		background-image: url(palm/themes/Onyx/images-1.5/checkbox.png);
 		background-size: 32px 128px;
+		background-position: -1px -33px;
 	}
+	.enyo-checkbox-checked { background-position: -1px -1px; }
+	.enyo-checkbox-disabled { background-position: -1px -97px; }
+	.enyo-checkbox-disabled.enyo-checkbox-checked { background-position: -1px -65px; }
 }
-
-.enyo-checkbox-checked {
-	background-position: -1px -33px;
-}
-
-.enyo-checkbox-disabled {
-	opacity: 0.4;
-}
-
 
 /* palm/themes/Onyx/css/Button.css */
 

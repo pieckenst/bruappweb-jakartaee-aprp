@@ -10,3 +10,5 @@ for(const f of ["dependency-loader.js","dom/Control.js","dom/Animation.js","base
 }
 new vm.Script(read('enyo.js'));new vm.Script(bundle);
 console.log('Patched original Enyo source sections match the shipped bundle.');
+
+const checkbox=read('source/palm/themes/Onyx/css/CheckBox.css').trim().replaceAll('../images','palm/themes/Onyx/images');assert(read('build/enyo-build.css').includes('/* palm/themes/Onyx/css/CheckBox.css */\n\n'+checkbox+'\n'),'Checkbox CSS source/bundle mismatch');

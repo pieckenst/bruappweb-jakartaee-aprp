@@ -254,7 +254,8 @@ const server=http.createServer((req,res)=>{
    for(const [name,url] of [['home','/index.jsp'],['lab6','/my.htm'],['lab7','/lab7.jsp'],['lab8','/lab8.xhtml']]){
     await page.goto(base+url);await page.locator('.bru-nav-item').last().waitFor();
     if(name==='lab7')await page.locator('#lab7-students tbody tr').first().waitFor();
-    for(const theme of ['light','dark']){await page.evaluate(({theme,device})=>{document.documentElement.dataset.bruTheme=theme;document.documentElement.dataset.bruLayout=device==='tv'?'tv':'auto';BruUI.decorate();},{theme,device:device.name});await page.waitForTimeout(100);
+    assert.equal(await page.locator('.bru-nav-item[aria-current=page]').count(),1);assert.equal(await page.locator('.bru-nav-item[aria-current=page]').getAttribute('data-launch-id'),name);assert.equal(await page.locator('.bru-actionbar-commands [data-command]').first().getAttribute('data-command'),name==='home'?'refresh':'find');
+    for(const theme of ['light','dark']){await page.evaluate(({theme,device})=>{BruUI.setTheme(theme);BruUI.setLayout(device==='tv'?'tv':'auto');BruUI.decorate();},{theme,device:device.name});await page.waitForTimeout(100);
       await page.screenshot({path:path.join(output,device.name+'-'+name+'-'+theme+'.png'),animations:'disabled'});
     }
    }

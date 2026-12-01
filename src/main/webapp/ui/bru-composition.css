@@ -13,3 +13,7 @@
 @container workspace (min-width:1051px){:root:not([data-bru-layout=tv]) .bru-adaptive-workspace[data-pane-mode=both]>.bru-stack{max-height:calc(100dvh - 190px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-bottom:4px}}
 @container workspace (min-width:1401px){:root[data-bru-layout=tv] .bru-adaptive-workspace[data-pane-mode=both]>.bru-stack{max-height:calc(100dvh - 220px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}}
 @media(max-width:700px){.bru-actionbar{gap:4px;padding:6px}.bru-actionbar-commands{flex-basis:100%}.bru-actionbar-commands button{flex:1}.bru-header-actions [data-bru-app-menu]{font-size:12px;padding:5px}.bru-footer [data-bru-notifications]{font-size:11px;padding:4px;min-height:28px}.bru-footer{flex-wrap:wrap;gap:4px}.bru-workspace-tabs{margin-bottom:8px}}
+
+/* Search remains a usable field rather than shrinking between two commands. */
+.bru-actions>.luna-search{flex:1 1 210px;min-width:min(100%,210px)}
+@media(max-width:700px){.bru-actions>.luna-search{flex:1 1 100%;min-width:0}.bru-actions>.luna-search~button{flex:1 1 auto}.bru-brand-title{font-size:14px;line-height:1.18}.bru-brand-sub{font-size:10px}.bru-header-actions{max-width:48%}.bru-actionbar-commands{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.bru-actionbar-commands button{min-width:0;padding:7px;line-height:1.25;overflow-wrap:break-word;text-wrap:pretty}.bru-footer-tech{max-width:40%;text-wrap:pretty}.bru-footer .bru-live-status{text-align:right}.bru-main .bru-hero p{text-wrap:pretty;overflow-wrap:break-word}}

@@ -67,6 +67,8 @@ for name,side in (("spinner",32),("spinner-large",128)):
     ff=frames(im,list(range(0,side*12,side)),side)
     assert len({x.tobytes() for x in ff})>1,name
     sheet([(f"frame {i}",x) for i,x in enumerate(ff)],"heritage-"+name+"-frames.png",cols=6,w=180,h=170)
+checkbox=next(p for p in pairs if p['asset']=='checkbox')
+assert checkbox['nearest_hidpi_frame']==[1,0,3,2], 'CheckBox artwork order changed; review CSS mapping'
 report=dict(count=len(records),assets=records,frame_comparisons=pairs,
             methodology="RGBA decoded equality source/build; alpha bounding boxes; two-background resized mean absolute RGB difference. Nearest frame is diagnostic, not semantic proof. Contact sheets retain original pixels; no source art modified.")
 (out/"pixel-audit.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
