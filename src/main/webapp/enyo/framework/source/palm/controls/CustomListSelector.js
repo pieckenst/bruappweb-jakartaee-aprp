@@ -83,6 +83,7 @@ enyo.kind({
 	layoutKind: "HFlexLayout",
 	itemKind: "MenuCheckItem",
 	className: "enyo-listselector",
+	domAttributes:{role:"button",tabindex:"0","aria-haspopup":"true","aria-expanded":"false"},
 	align: "center",
 	chrome: [
 		{name: "content", kind: "HFlexBox", flex: 1, components: [
@@ -104,16 +105,20 @@ enyo.kind({
 		this.disabledChanged();
 		this.labelChanged();
 		this.hideArrowChanged();
+		this.hideItemChanged();
 	},
 	disabledChanged: function() {
 		this.$.itemContainer.addRemoveClass("enyo-disabled", this.disabled);
+		this.setAttribute("aria-disabled",String(!!this.disabled));
+		this.setAttribute("tabindex",this.disabled?"-1":"0");
+		if(this.disabled&&this.popup&&this.popup.isOpen)this.popup.close();
 	},
 	contentPackChanged: function() {
 		this.$.content.pack = this.contentPack;
 		this.$.content.flow();
 	},
 	hideItemChanged: function() {
-		this.item.setShowing(!this.hideItem);
+		this.item.setShowing(!this.hideItem&&!!(this.items&&this.items.length));
 	},
 	labelChanged: function() {
 		this.$.label.setContent(this.label);
@@ -131,13 +136,23 @@ enyo.kind({
 		this.popup = this.createComponent({
 			kind: "PopupSelect",
 			onBeforeOpen: "popupBeforeOpen",
+			onClose:"popupClosed",
 			onSelect: "popupSelect",
 			defaultKind: this.itemKind
 		});
 	},
 	openPopup: function(inEvent) {
-		this.popup.openAroundControl(this, false, this.popupAlign);
+		if(this.disabled||!this.items.length||this.popup.isOpen)return;
+		this.popup.openAroundControl(this,false,this.popupAlign);
+		this.setAttribute("aria-expanded",String(!!this.popup.isOpen));
 		this.popup.scrollToSelected();
+	},
+	popupClosed:function(){this.setAttribute("aria-expanded","false");},
+	keydownHandler:function(inSender,e){
+		if(this.disabled)return;
+		if(e.key==="Enter"||e.key===" "||e.key==="ArrowDown"){
+			e.preventDefault();if(!e.repeat)this.openPopup(e);return true;
+		}
 	},
 	popupBeforeOpen: function() {
 		this.valueChanged();
@@ -155,7 +170,7 @@ enyo.kind({
 	itemsChanged: function() {
 		this.items = this.items || [];
 		this.popup.setItems(this.items);
-		this.item.setShowing(this.items && this.items.length);
+		this.hideItemChanged();
 		this.valueChanged();
 	},
 	valueChanged: function(inOldValue) {

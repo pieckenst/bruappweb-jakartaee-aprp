@@ -78,6 +78,27 @@ const server=http.createServer((req,res)=>{
     return {scroll,reopened,closed,checked,disabled,strategyStopped};
   });
   assert.deepEqual(more,{scroll:true,reopened:true,closed:true,checked:true,disabled:true,strategyStopped:true});
+  const controls=await page.evaluate(()=>{
+    const host=document.createElement('div');document.body.appendChild(host);
+    const make=(ctor,props)=>{const c=new ctor(props||{});c.renderInto(host);c.removeClass('enyo-fit');return c;};
+    const progress=make(enyo.ProgressBar,{minimum:3,maximum:12,snap:5,position:11,animatePosition:false});
+    progress.setPosition(12);const endpoint=progress.position===12&&progress.hasNode().getAttribute('aria-valuenow')==='12';
+    progress.setMaximum(3);const zeroRange=progress.position===3&&progress.calcPercent(3)===0;progress.destroy();
+    const slider=make(enyo.Slider,{position:20,snap:5,animatePosition:false});
+    let changed=0;slider.doChange=function(){changed++;};
+    slider.keydownHandler(slider,{key:'ArrowRight',preventDefault(){}});
+    const sliderKey=slider.position===25&&changed===1;
+    slider.clickHandler(slider,{pageX:100,dispatchTarget:slider});
+    const sliderTap=changed===2&&!slider._clicked;
+    slider.setDisabled(true);slider.keydownHandler(slider,{key:'End',preventDefault(){}});
+    const sliderDisabled=changed===2&&slider.hasNode().getAttribute('aria-disabled')==='true';slider.destroy();
+    const selector=make(enyo.ListSelector,{items:['', {caption:'Zero',value:0},{caption:'One',value:1}],value:1});
+    selector.setItems([{caption:'Zero',value:0}]);
+    const replace=selector.value===0;
+    selector.setItems([]);const empty=selector.value===undefined&&!selector.item.showing;selector.destroy();
+    host.remove();return {endpoint,zeroRange,sliderKey,sliderTap,sliderDisabled,replace,empty};
+  });
+  assert.deepEqual(controls,{endpoint:true,zeroRange:true,sliderKey:true,sliderTap:true,sliderDisabled:true,replace:true,empty:true});
   // Regression: native cancel follows motion, but cannot undo accepted confirmation.
   const dialogs=await page.evaluate(async()=>{
     function wait(ms){return new Promise(r=>setTimeout(r,ms));}

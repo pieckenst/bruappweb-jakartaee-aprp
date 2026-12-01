@@ -25,8 +25,9 @@ enyo.kind({
 		this.$.list.createComponent({name: "item", kind: this.defaultKind, owner: this});
 	},
 	menuItemClick: function(inSender, inEvent) {
-		this._itemClicked = true;
-		this.setSelected(inEvent.rowIndex);
+		if(typeof inEvent.rowIndex!=="number"||inEvent.rowIndex%1||inEvent.rowIndex<0||inEvent.rowIndex>=this.items.length)return;
+		this._itemClicked=true;
+		if(this.selected===inEvent.rowIndex)this.selectedChanged(this.selected);else this.setSelected(inEvent.rowIndex);
 	},
 	// NOTE: PopupList assumes items are strings; however, it's valid in its superclass Menu
 	// for items to be objects.
@@ -49,8 +50,9 @@ enyo.kind({
 		}
 	},
 	fetchIndexByValue: function(inValue) {
-		for (var i=0, item; item=this.items[i]; i++) {
-			var v = this.fetchItemValue(item);
+		for(var i=0;i<this.items.length;i++){
+			var item=this.items[i];if(item==null)continue;
+			var v=this.fetchItemValue(item);
 			if (v == inValue) {
 				return i;
 			}
@@ -74,6 +76,7 @@ enyo.kind({
 		}
 	},
 	scrollToSelected: function() {
+		if(this.selected==null||this.selected<0)return;
 		var n = this.fetchRowNode(this.selected), pn = this.$.list.hasNode();
 		if (n && pn) {
 			var offset = enyo.dom.calcNodeOffset(n, pn);

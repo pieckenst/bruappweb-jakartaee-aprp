@@ -40,3 +40,7 @@ Native scroll strategy and legacy gesture arbitration, full keyboard/pointer acc
 
 ## Review follow-up
 Fixed modal exit decision/legacy WAAPI fallback, independent pointer presses, slow navigation recovery, panel-based mobile Auto rules, explicit overflow, reduced-motion pulse, dependency ordering, and staged vendor restoration with WAR metadata exclusions. Popup transition completion remains scoped to transition mode and ignores early/descendant events; it must not unconditionally change visibility in manual mode.
+
+## Third pass: original progress and selection controls
+
+Range math, endpoint snapping, empty ranges, progress re-targeting and accessible progress/slider states; keyboard input for sliders, cancel button semantics, and lockBar reset for ProgressSlider. ListSelector and popup selection state: handle empty/replaced lists, zero/empty-string options, avoid mutating caller data and guard empty selected rows. Browser regression covers range math, slider input and replaced/empty selectors. This is a targeted pass, not an exhaustive audit.

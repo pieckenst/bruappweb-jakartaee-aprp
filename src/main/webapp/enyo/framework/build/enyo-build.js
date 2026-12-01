@@ -6425,38 +6425,82 @@ this.$.label.setContent(this.label);
 
 // base/controls/Progress.js
 
+/**
+A virtual base class for anything with a range and position
+within that range, like a <a href="#enyo.ProgressBar">ProgressBar</a> or
+<a href="#enyo.Slider">Slider</a>.
+
+To set the progress, do this:
+
+	madeProgress: function(inValue) {
+		this.$.progress.setPosition(inValue);
+	}
+
+The default range is 0-100, but it can be customized like so:
+
+	{kind: "Progress", minimum: 50, maximum: 220, position: 70}
+
+This will make a progress with a range of 50-220 and an initial position of 70.
+*/
 enyo.kind({
-name: "enyo.Progress",
-kind: enyo.Control,
-published: {
-maximum: 100,
-minimum: 0,
-position: 0,
-snap: 1
-},
-lastPosition: -1,
-statified: {
-lastPosition: 0
-},
-create: function() {
-this.inherited(arguments), this.positionChanged();
-},
-positionChanged: function(a) {
-this.position = this.calcNormalizedPosition(this.position), this.lastPosition != this.position && (this.applyPosition(), this.lastPosition = this.position);
-},
-applyPosition: function() {},
-calcNormalizedPosition: function(a) {
-return a = Math.max(this.minimum, Math.min(this.maximum, a)), Math.round(a / this.snap) * this.snap;
-},
-calcRange: function() {
-return this.maximum - this.minimum;
-},
-calcPercent: function(a) {
-return Math.round(100 * (a - this.minimum) / this.calcRange());
-},
-calcPositionByPercent: function(a) {
-return a / 100 * this.calcRange() + this.minimum;
-}
+	name: "enyo.Progress",
+	kind: enyo.Control,
+	published: {
+		/** The maximum value of the range. */
+		maximum: 100,
+		/** The minimum value of the range. */
+		minimum: 0,
+		/** The current progress. */
+		position: 0,
+		/** The position will be rounded to a multiple of this property. */
+		snap: 1
+	},
+	lastPosition: -1,
+	statified: {
+		lastPosition: 0
+	},
+	//* @protected
+	create: function() {
+		this.inherited(arguments);
+		this.lastPosition=NaN;
+		this.positionChanged();
+	},
+	positionChanged: function(inOldPosition) {
+		this.position = this.calcNormalizedPosition(this.position);
+		if (this.lastPosition != this.position) {
+			this.applyPosition();
+			this.lastPosition = this.position;
+		}
+	},
+	applyPosition: function() {
+	},
+	minimumChanged:function(){this.refreshRange();},
+	maximumChanged:function(){this.refreshRange();},
+	snapChanged:function(){this.refreshRange();},
+	refreshRange:function(){
+		if(this.$ && this.$.animator)this.$.animator.stop();
+		this._displayPercent=null;this.lastPosition=NaN;this.positionChanged();
+	},
+	calcNormalizedPosition: function(inPosition) {
+		var min=Number(this.minimum),max=Number(this.maximum),step=Number(this.snap),p=Number(inPosition);
+		if(!isFinite(min))min=0;if(!isFinite(max)||max<min)max=min;
+		if(!isFinite(p))p=min;
+		p=Math.max(min,Math.min(max,p));
+		if(p!==min&&p!==max&&isFinite(step)&&step>0)p=Math.round(p/step)*step;
+		return Math.max(min,Math.min(max,p));
+	},
+	calcRange: function() {
+		var range=Number(this.maximum)-Number(this.minimum);
+		return isFinite(range)&&range>0?range:0;
+	},
+	calcPercent: function(inPosition) {
+		var range=this.calcRange(),p=range?100*(Number(inPosition)-Number(this.minimum))/range:0;
+		return isFinite(p)?Math.max(0,Math.min(100,p)):0;
+	},
+	calcPositionByPercent: function(inPercent) {
+		var p=Number(inPercent);if(!isFinite(p))p=0;
+		return Math.max(0,Math.min(100,p))/100*this.calcRange()+(Number(this.minimum)||0);
+	}
 });
 
 // base/containers/Box.js
@@ -10431,114 +10475,185 @@ this.setChecked(a);
 
 // palm/controls/popup/PopupSelect.js
 
+/**
+A <a href="#enyo.Menu">Menu</a> with support for selection.
+
+	{kind: "PopupSelect", onSelect: "popupSelect"}
+
+The onSelect event is fired when a selection is made, like so:
+
+	popupSelect: function(inSender, inSelected) {
+		var value = inSelected.getValue();
+	}
+*/
 enyo.kind({
-name: "enyo.PopupSelect",
-kind: enyo.Menu,
-published: {
-items: [],
-selected: null
-},
-events: {
-onSelect: ""
-},
-className: "enyo-popup enyo-popup-menu enyo-popupselect",
-canCreateItems: !1,
-importProps: function(a) {
-a.components && (a.items = a.items ? a.items.concat(a.components) : a.components, a.components = []), this.inherited(arguments);
-},
-componentsReady: function() {
-this.inherited(arguments), this.canCreateItems = !0, this.itemsChanged();
-},
-menuItemClick: function(a) {
-this._itemClicked = !0, this.setSelected(a);
-},
-itemsChanged: function() {
-this.selected = null, this.canCreateItems && this.createItems();
-},
-createItems: function() {
-this.destroyControls();
-for (var a = 0, b, c; b = this.items[a]; a++) b = enyo.isString(b) ? {
-caption: b
-} : b, this.createComponent(b);
-this.generated && this.render(), this.hasItems = !0;
-},
-selectedChanged: function(a) {
-enyo.call(this.selected, "setSelected", [ !0 ]), a != this.selected && enyo.call(a, "setSelected", [ !1 ]), this._itemClicked && (this._itemClicked = !1, this.doSelect(this.selected, a));
-},
-fetchItemByValue: function(a) {
-return this.hasItems ? this.inherited(arguments) : this.fetchItemDataByValue(a);
-},
-fetchItemDataByValue: function(a) {
-for (var b = 0, c = this.items, d; d = c[b]; b++) {
-d.value = d.value || d.caption;
-if (d.value == a) return d;
-}
-},
-scrollToSelected: function() {
-var a = this.selected.getBounds();
-this.scrollIntoView(a.top);
-}
+	name: "enyo.PopupSelect",
+	kind: enyo.Menu,
+	published: {
+		/**
+		An array of config objects or strings representing items. Note, specified components are 
+		automatically added to the items array.
+		Items are owned by the PopupSelect and therefore event handlers should not be specified on them.
+		Use the onSelect event to respond to an item selection.
+		*/
+		items: [],
+		selected: null
+	},
+	events: {
+		onSelect: ""
+	},
+	className: "enyo-popup enyo-popup-menu enyo-popupselect",
+	canCreateItems: false,
+	//* @protected
+	importProps: function(inProps) {
+		if (inProps.components) {
+			inProps.items = inProps.items ? inProps.items.concat(inProps.components) : inProps.components;
+			inProps.components = [];
+		}
+		this.inherited(arguments);
+	},
+	componentsReady: function() {
+		this.inherited(arguments);
+		this.canCreateItems = true;
+		this.itemsChanged();
+	},
+	// NOTE: default MenuItem.onclick
+	menuItemClick: function(inSender) {
+		this._itemClicked=true;
+		if(this.selected===inSender)this.selectedChanged(this.selected);else this.setSelected(inSender);
+	},
+	itemsChanged: function() {
+		this.selected = null;
+		if (this.canCreateItems) {
+			this.createItems();
+		}
+	},
+	createItems: function() {
+		this.destroyControls();
+		for(var i=0;i<this.items.length;i++){
+			var item=this.items[i];if(item==null)continue;
+			item=enyo.isString(item)?{caption:item}:enyo.clone(item);
+			// we want these controls to be owned by us so we get events
+			this.createComponent(item);
+		}
+		if (this.generated) {
+			this.render();
+		}
+		this.hasItems = true;
+	},
+	selectedChanged: function(inOldValue) {
+		enyo.call(this.selected, "setSelected", [true]);
+		if (inOldValue != this.selected) {
+			enyo.call(inOldValue, "setSelected", [false]);
+		}
+		if (this._itemClicked) {
+			this._itemClicked = false;
+			this.doSelect(this.selected, inOldValue);
+		}
+	},
+	fetchItemByValue: function(inValue) {
+		return !this.hasItems ? this.fetchItemDataByValue(inValue) : this.inherited(arguments);
+	},
+	fetchItemDataByValue: function(inValue) {
+		for(var i=0;i<this.items.length;i++){
+			var c=this.items[i];if(c==null)continue;
+			c=enyo.isString(c)?{caption:c,value:c}:enyo.clone(c);
+			if(c.value===undefined)c.value=c.caption;
+			if(c.value==inValue)return c;
+		}
+	},
+	scrollToSelected: function() {
+		if(this.selected&&this.selected.getBounds){var b=this.selected.getBounds();this.scrollIntoView(b.top);}
+	}
 });
 
 // palm/controls/popup/PopupList.js
 
+/**
+A <a href="#enyo.PopupSelect">PopupSelect</a> that renders items inside a <a href="#enyo.VirtualRepeater">VirtualRepeater</a>.
+
+	{kind: "PopupList", onSelect: "popupSelect"}
+	
+To set items, use <code>setItems</code>:
+
+	this.$.popupList.setItems([
+		"Jan", "Feb", "Mar", "Apr", "May", "Jun",
+		"Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+	]);
+*/
 enyo.kind({
-name: "enyo.PopupList",
-kind: enyo.PopupSelect,
-events: {
-onSetupItem: ""
-},
-components: [ {
-name: "list",
-kind: "VirtualRepeater",
-onSetupRow: "listSetupRow"
-} ],
-componentsReady: function() {
-this.inherited(arguments), this.$.list.createComponent({
-name: "item",
-kind: this.defaultKind,
-owner: this
-});
-},
-menuItemClick: function(a, b) {
-this._itemClicked = !0, this.setSelected(b.rowIndex);
-},
-listSetupRow: function(a, b) {
-var c = this.items.length;
-if (b < c && this.$.item) {
-var d = this.items[b], e = enyo.isString(d) ? d : d.caption;
-return this.$.item.addRemoveItemClass("enyo-single", c == 1), this.$.item.addRemoveItemClass("enyo-first", b == 0), this.$.item.addRemoveItemClass("enyo-last", b == c - 1), this.$.item.setCaption(e), this.doSetupItem(this.$.item, b, d), !0;
-}
-},
-itemsChanged: function() {
-this.$.list && this.generated && this.$.list.render();
-},
-fetchIndexByValue: function(a) {
-for (var b = 0, c; c = this.items[b]; b++) {
-var d = this.fetchItemValue(c);
-if (d == a) return b;
-}
-},
-fetchItemValue: function(a) {
-return enyo.isString(a) ? a : a.value === undefined ? a.caption : a.value;
-},
-fetchValue: function(a) {
-var b = this.items[a];
-if (b !== undefined) return this.fetchItemValue(b);
-},
-fetchRowNode: function(a) {
-return this.$.list && this.$.list.fetchRowNode(a);
-},
-fetchItem: function(a) {
-if (this.$.list && this.$.list.prepareRow(a)) return this.$.item;
-},
-scrollToSelected: function() {
-var a = this.fetchRowNode(this.selected), b = this.$.list.hasNode();
-if (a && b) {
-var c = enyo.dom.calcNodeOffset(a, b);
-this.scrollIntoView(c.top);
-}
-}
+	name: "enyo.PopupList",
+	kind: enyo.PopupSelect,
+	events: {
+		onSetupItem: ""
+	},
+	components: [
+		{name: "list", kind: "VirtualRepeater", onSetupRow: "listSetupRow"}
+	],
+	//* @protected
+	componentsReady: function() {
+		this.inherited(arguments);
+		this.$.list.createComponent({name: "item", kind: this.defaultKind, owner: this});
+	},
+	menuItemClick: function(inSender, inEvent) {
+		if(typeof inEvent.rowIndex!=="number"||inEvent.rowIndex%1||inEvent.rowIndex<0||inEvent.rowIndex>=this.items.length)return;
+		this._itemClicked=true;
+		if(this.selected===inEvent.rowIndex)this.selectedChanged(this.selected);else this.setSelected(inEvent.rowIndex);
+	},
+	// NOTE: PopupList assumes items are strings; however, it's valid in its superclass Menu
+	// for items to be objects.
+	listSetupRow: function(inSender, inIndex) {
+		var l = this.items.length;
+		if (inIndex < l && this.$.item) {
+			var item = this.items[inIndex];
+			var caption = enyo.isString(item) ? item : item.caption;
+			this.$.item.addRemoveItemClass("enyo-single", l == 1);
+			this.$.item.addRemoveItemClass("enyo-first", inIndex == 0);
+			this.$.item.addRemoveItemClass("enyo-last", inIndex == l-1);
+			this.$.item.setCaption(caption);
+			this.doSetupItem(this.$.item, inIndex, item);
+			return true;
+		}
+	},
+	itemsChanged: function() {
+		if (this.$.list && this.generated) {
+			this.$.list.render();
+		}
+	},
+	fetchIndexByValue: function(inValue) {
+		for(var i=0;i<this.items.length;i++){
+			var item=this.items[i];if(item==null)continue;
+			var v=this.fetchItemValue(item);
+			if (v == inValue) {
+				return i;
+			}
+		}
+	},
+	fetchItemValue: function(inItem) {
+		return enyo.isString(inItem) ? inItem : (inItem.value === undefined ? inItem.caption : inItem.value);
+	},
+	fetchValue: function(inIndex) {
+		var item = this.items[inIndex];
+		if (item !== undefined) {
+			return this.fetchItemValue(item);
+		}
+	},
+	fetchRowNode: function(inIndex) {
+		return this.$.list && this.$.list.fetchRowNode(inIndex);
+	},
+	fetchItem: function(inIndex) {
+		if (this.$.list && this.$.list.prepareRow(inIndex)) {
+			return this.$.item;
+		}
+	},
+	scrollToSelected: function() {
+		if(this.selected==null||this.selected<0)return;
+		var n = this.fetchRowNode(this.selected), pn = this.$.list.hasNode();
+		if (n && pn) {
+			var offset = enyo.dom.calcNodeOffset(n, pn);
+			this.scrollIntoView(offset.top);
+		}
+	}
 });
 
 // palm/controls/popup/ModalDialog.js
@@ -10595,159 +10710,322 @@ this.$.client && (this.$.client.align = this.align, this.$.client.pack = this.pa
 
 // palm/controls/CustomListSelector.js
 
+/**
+A control that provides a display similar to an html select, used to 
+select one item from a set of many choices. When the CustomListSelector is tapped, 
+a scrolling popup of available choices is shown. The user taps an item
+to select it, closing the popup and changing the displayed item to the selected one.
+
+The items for a CustomListSelector can be specified as an array of strings
+or objects specifying a caption and a value. For example:
+
+	components: [
+		{kind: "CustomListSelector", value: 2, onChange: "itemChanged", items: [
+			{caption: "One", value: 1},
+			{caption: "Two", value: 2},
+			{caption: "Three", value: 3},
+		]}
+	],
+	itemChanged: function(inSender, inValue, inOldValue) {
+		this.setSomeOption(inValue);
+	}
+
+The onChange event fires when the selected item changes. Note that the onSelect event
+fires whenever an item is selected.
+
+The value of a CustomListSelector may be set directly or retrieved as follows:
+
+	buttonClick: function() {
+		if (this.$.customListSelector.getValue() > 10) {
+			this.$.customListSelector.setValue(10);
+		}
+	}
+
+Note that you cannot set a value not in the items list.
+
+The property <code>hideItem</code> can be used to hide the displayed item.
+
+*/
 enyo.kind({
-name: "enyo.CustomListSelector",
-kind: enyo.Control,
-published: {
-value: undefined,
-items: [],
-label: "",
-hideItem: !1,
-hideArrow: !1,
-disabled: !1,
-popupAlign: "right",
-contentPack: "start"
-},
-events: {
-onChange: "",
-onSelect: ""
-},
-layoutKind: "HFlexLayout",
-itemKind: "MenuCheckItem",
-className: "enyo-listselector",
-align: "center",
-chrome: [ {
-name: "content",
-kind: "HFlexBox",
-flex: 1,
-components: [ {
-name: "itemContainer"
-}, {
-name: "client"
-} ]
-}, {
-name: "label",
-className: "enyo-listselector-label enyo-label"
-}, {
-name: "arrow",
-className: "enyo-listselector-arrow"
-} ],
-create: function(a) {
-this.inherited(arguments), this.item = this.$.itemContainer.createComponent({
-kind: this.itemKind,
-itemClassName: "enyo-listselector-item",
-tapHighlight: !1,
-owner: this
-}), this.makePopup(), this.contentPackChanged(), this.itemsChanged(), this.disabledChanged(), this.labelChanged(), this.hideArrowChanged();
-},
-disabledChanged: function() {
-this.$.itemContainer.addRemoveClass("enyo-disabled", this.disabled);
-},
-contentPackChanged: function() {
-this.$.content.pack = this.contentPack, this.$.content.flow();
-},
-hideItemChanged: function() {
-this.item.setShowing(!this.hideItem);
-},
-labelChanged: function() {
-this.$.label.setContent(this.label);
-},
-hideArrowChanged: function() {
-this.$.arrow.setShowing(!this.hideArrow);
-},
-fetchDefaultItem: function() {
-var a = this.popup.getControls();
-if (a.length) return a[0];
-},
-makePopup: function() {
-this.popup = this.createComponent({
-kind: "PopupSelect",
-onBeforeOpen: "popupBeforeOpen",
-onSelect: "popupSelect",
-defaultKind: this.itemKind
-});
-},
-openPopup: function(a) {
-this.popup.openAroundControl(this, !1, this.popupAlign), this.popup.scrollToSelected();
-},
-popupBeforeOpen: function() {
-this.valueChanged();
-},
-clickHandler: function(a, b) {
-this.disabled || (this.doClick(b), this.openPopup(b));
-},
-resizeHandler: function() {
-this.inherited(arguments), this.popup.resized();
-},
-itemsChanged: function() {
-this.items = this.items || [], this.popup.setItems(this.items), this.item.setShowing(this.items && this.items.length), this.valueChanged();
-},
-valueChanged: function(a) {
-var b = this.popup.fetchItemByValue(this.value);
-b || (b = this.fetchDefaultItem(), this.value = b ? b.getValue() : ""), this.value != a && (b === undefined ? this.value = a : (this.updateItem(b), this.popup.setSelected(b)));
-},
-updateItem: function(a) {
-this.hideItem || this.setItemProps(a), this.hideItemChanged();
-},
-setItemProps: function(a) {
-this.item.setCaption(a.caption), this.item.setIcon(a.icon);
-},
-popupSelect: function(a, b, c) {
-var d = this.value;
-this.setValue(b.value), this.selected = b, this.doSelect(b, this.item), this.value != d && this.doChange(this.value, d);
-}
+	name: "enyo.CustomListSelector",
+	kind: enyo.Control,
+	published: {
+		/**
+		The currently selected value.
+		*/
+		value: undefined,
+		/**
+		An array of strings or objects specifying the item choices. If objects are specified,
+		they are component configurations and do not specify a kind. Typically, a caption and value
+		are specified.
+		*/
+		items: [],
+		/**
+		A label descibing the set of available choices. It is shown to the left of the drop-down arrow.
+		*/
+		label: "",
+		/**
+		Hides the displayed item.
+		*/
+		hideItem: false,
+		/**
+		Hides the drop-down arrow.
+		*/
+		hideArrow: false,
+		disabled: false,
+		/**
+			Determines with which side of the list selector to align the popup; defaults to right, can also be left.
+		*/
+		popupAlign: "right",
+		/**
+			Determines if the content of the list selector is packed to start (default), middle, or end.
+		*/
+		contentPack: "start"
+	},
+	events: {
+		/**
+		Event fired when the selected value changes. The event sends both the current and previous values.
+		*/
+		onChange: "",
+		/**
+		Event fired whenever an item is selected, even if it is the same item that was previously selected.
+		*/
+		onSelect: ""
+	},
+	layoutKind: "HFlexLayout",
+	itemKind: "MenuCheckItem",
+	className: "enyo-listselector",
+	domAttributes:{role:"button",tabindex:"0","aria-haspopup":"true","aria-expanded":"false"},
+	align: "center",
+	chrome: [
+		{name: "content", kind: "HFlexBox", flex: 1, components: [
+			{name: "itemContainer"},
+			{name: "client"}
+		]},
+		{name: "label", className: "enyo-listselector-label enyo-label"},
+		{name: "arrow", className: "enyo-listselector-arrow"}
+	],
+	//* @protected
+	create: function(inProps) {
+		this.inherited(arguments);
+		this.item = this.$.itemContainer.createComponent(
+			{kind: this.itemKind, itemClassName: "enyo-listselector-item", tapHighlight: false, owner: this}
+		);
+		this.makePopup();
+		this.contentPackChanged();
+		this.itemsChanged();
+		this.disabledChanged();
+		this.labelChanged();
+		this.hideArrowChanged();
+		this.hideItemChanged();
+	},
+	disabledChanged: function() {
+		this.$.itemContainer.addRemoveClass("enyo-disabled", this.disabled);
+		this.setAttribute("aria-disabled",String(!!this.disabled));
+		this.setAttribute("tabindex",this.disabled?"-1":"0");
+		if(this.disabled&&this.popup&&this.popup.isOpen)this.popup.close();
+	},
+	contentPackChanged: function() {
+		this.$.content.pack = this.contentPack;
+		this.$.content.flow();
+	},
+	hideItemChanged: function() {
+		this.item.setShowing(!this.hideItem&&!!(this.items&&this.items.length));
+	},
+	labelChanged: function() {
+		this.$.label.setContent(this.label);
+	},
+	hideArrowChanged: function() {
+		this.$.arrow.setShowing(!this.hideArrow);
+	},
+	fetchDefaultItem: function() {
+		var items = this.popup.getControls();
+		if (items.length) {
+			return items[0];
+		}
+	},
+	makePopup: function() {
+		this.popup = this.createComponent({
+			kind: "PopupSelect",
+			onBeforeOpen: "popupBeforeOpen",
+			onClose:"popupClosed",
+			onSelect: "popupSelect",
+			defaultKind: this.itemKind
+		});
+	},
+	openPopup: function(inEvent) {
+		if(this.disabled||!this.items.length||this.popup.isOpen)return;
+		this.popup.openAroundControl(this,false,this.popupAlign);
+		this.setAttribute("aria-expanded",String(!!this.popup.isOpen));
+		this.popup.scrollToSelected();
+	},
+	popupClosed:function(){this.setAttribute("aria-expanded","false");},
+	keydownHandler:function(inSender,e){
+		if(this.disabled)return;
+		if(e.key==="Enter"||e.key===" "||e.key==="ArrowDown"){
+			e.preventDefault();if(!e.repeat)this.openPopup(e);return true;
+		}
+	},
+	popupBeforeOpen: function() {
+		this.valueChanged();
+	},
+	clickHandler: function(inSender, inEvent) {
+		if (!this.disabled) {
+			this.doClick(inEvent);
+			this.openPopup(inEvent);
+		}
+	},
+	resizeHandler: function() {
+		this.inherited(arguments);
+		this.popup.resized();
+	},
+	itemsChanged: function() {
+		this.items = this.items || [];
+		this.popup.setItems(this.items);
+		this.hideItemChanged();
+		this.valueChanged();
+	},
+	valueChanged: function(inOldValue) {
+		var i = this.popup.fetchItemByValue(this.value);
+		if (!i) {
+			i = this.fetchDefaultItem();
+			this.value = i ? i.getValue() : "";
+		}
+		if (this.value != inOldValue) {
+			// disallow changes to invalid values
+			if (i === undefined) {
+				this.value = inOldValue;
+			} else {
+				// set content and style selection
+				this.updateItem(i);
+				this.popup.setSelected(i);
+			}
+		}
+	},
+	updateItem: function(inItem) {
+		if (!this.hideItem) {
+			this.setItemProps(inItem);
+		}
+		this.hideItemChanged();
+	},
+	setItemProps: function(inItem) {
+		this.item.setCaption(inItem.caption);
+		this.item.setIcon(inItem.icon);
+	},
+	popupSelect: function(inSender, inSelected, inOldItem) {
+		var oldValue = this.value;
+		this.setValue(inSelected.value);
+		this.selected = inSelected;
+		this.doSelect(inSelected, this.item);
+		if (this.value != oldValue) {
+			this.doChange(this.value, oldValue);
+		}
+	}
 });
 
 // palm/controls/ListSelector.js
 
+/**
+A control that provides a display similar to an html select, used to 
+select one item from a set of many choices. When the ListSelector is tapped, 
+a scrolling popup of available choices is shown. The user taps an item
+to select it, closing the popup and changing the displayed item to the selected one.
+
+The items for a ListSelector can be specified as an array of strings
+or objects specifying a caption and a value. For example:
+
+	components: [
+		{kind: "ListSelector", value: 2, onChange: "itemChanged", items: [
+			{caption: "One", value: 1},
+			{caption: "Two", value: 2},
+			{caption: "Three", value: 3},
+		]}
+	],
+	itemChanged: function(inSender, inValue, inOldValue) {
+		this.setSomeOption(inValue);
+	}
+	
+ListSelector uses <a href="#enyo.PopupList">PopupList</a> which uses
+<a href="#enyo.VirtualRepeater">VirtualRepeater</a> to render items to optimize
+creation and rendering time.  This makes ListSelector less customizable, for example
+it can't have different kinds for items.  If you need to customize ListSelector use
+<a href="#enyo.CustomListSelector">CustomListSelector</a>.
+
+The onChange event fires when the selected item changes. Note that the onSelect event
+fires whenever an item is selected.
+
+The value of a ListSelector may be set directly or retrieved as follows:
+
+	buttonClick: function() {
+		if (this.$.listSelector.getValue() > 10) {
+			this.$.listSelector.setValue(10);
+		}
+	}
+
+Note that you cannot set a value not in the items list.
+
+The property <code>hideItem</code> can be used to hide the displayed item.
+
+*/
 enyo.kind({
-name: "enyo.ListSelector",
-kind: enyo.CustomListSelector,
-makePopup: function() {
-this.popup = this.createComponent({
-kind: "PopupList",
-onSelect: "popupSelect",
-onBeforeOpen: "popupBeforeOpen",
-onSetupItem: "popupSetupItem",
-defaultKind: this.itemKind
-});
-},
-popupBeforeOpen: function() {
-this.valueChanged();
-},
-valueChanged: function(a) {
-this.value === undefined && this.items.length && (this.value = this.popup.fetchValue(0));
-if (this.value != a) {
-var b = this.popup.fetchIndexByValue(this.value);
-if (b === undefined) this.value = a; else {
-this.popup.selected = b;
-var c = this.items[b];
-c = enyo.isString(c) ? {
-caption: c
-} : c, this.updateItem(c), this.updateSelected(b, this.popup.fetchIndexByValue(a));
-}
-}
-},
-popupSetupItem: function(a, b, c, d) {
-b.setIcon(d.icon), b.setChecked(c == a.selected);
-},
-updateSelected: function(a, b) {
-this.addRemoveChecked(b, !1), this.addRemoveChecked(a, !0);
-},
-addRemoveChecked: function(a, b) {
-if (a >= 0) {
-var c = this.popup.fetchItem(a);
-c && c.setChecked(b);
-}
-},
-popupSelect: function(a, b, c) {
-var d = this.popup.fetchValue(b);
-this.doSelect(b, this.item);
-if (d !== undefined) {
-var e = this.value;
-this.setValue(d), this.value != e && this.doChange(this.value, e);
-}
-}
+	name: "enyo.ListSelector",
+	kind: enyo.CustomListSelector,
+	//* @protected
+	makePopup: function() {
+		this.popup = this.createComponent({
+			kind: "PopupList",
+			onSelect: "popupSelect",
+			onBeforeOpen: "popupBeforeOpen",
+			onClose:"popupClosed",
+			onSetupItem: "popupSetupItem",
+			defaultKind: this.itemKind
+		});
+	},
+	popupBeforeOpen: function() {
+		this.valueChanged();
+	},
+	valueChanged: function(inOldValue) {
+		var i=this.popup.fetchIndexByValue(this.value);
+		if(i===undefined){
+			var previous=this.popup.fetchIndexByValue(inOldValue);
+			i=previous!==undefined?previous:(this.items.length?0:undefined);
+		}
+		if(i===undefined){
+			this.value=undefined;this.popup.selected=null;this.item.setShowing(false);return;
+		}
+		var old=this.popup.selected;
+		this.value=this.popup.fetchValue(i);this.popup.selected=i;
+		var item=this.items[i];
+		this.updateItem(enyo.isString(item)?{caption:item}:item);
+		if(old!==i)this.updateSelected(i,old);
+	},
+	popupSetupItem: function(inSender, inItem, inRowIndex, inRowItem) {
+		inItem.setIcon(inRowItem.icon);
+		inItem.setChecked(inRowIndex == inSender.selected);
+	},
+	updateSelected: function(inSelected, inOldSelected) {
+		this.addRemoveChecked(inOldSelected, false);
+		this.addRemoveChecked(inSelected, true);
+	},
+	addRemoveChecked: function(inIndex, inChecked) {
+		if (inIndex >= 0) {
+			var item = this.popup.fetchItem(inIndex);
+			if (item) {
+				item.setChecked(inChecked);
+			}
+		}
+	},
+	popupSelect: function(inSender, inSelected, inOldSelected) {
+		var v = this.popup.fetchValue(inSelected);
+		this.doSelect(inSelected, this.item);
+		if (v !== undefined) {
+			var oldValue = this.value;
+			this.setValue(v);
+			if (this.value != oldValue) {
+				this.doChange(this.value, oldValue);
+			}
+		}
+	}
 });
 
 // palm/controls/button/RadioGroup.js
@@ -11462,85 +11740,127 @@ this.setValue(new Date(d, b, c, e, f, g, h)), this.doChange(this.value);
 
 // palm/controls/progress/ProgressBar.js
 
+/**
+A control that shows the current progress of a process in a horizontal bar. By default, it animates progress changes.
+
+	{kind: "ProgressBar"}
+	{kind: "ProgressBar", animationPosition: false}
+
+See <a href="#enyo.Progress">Progress</a> for usage examples.
+*/
 enyo.kind({
-name: "enyo.ProgressBar",
-kind: enyo.Progress,
-className: "enyo-progress-bar",
-published: {
-animatePosition: !0
-},
-events: {
-onBeginAnimation: "",
-onEndAnimation: ""
-},
-chrome: [ {
-name: "animator",
-kind: enyo.Animator,
-onBegin: "beginAnimation",
-onAnimate: "stepAnimation",
-onEnd: "endAnimation",
-onStop: "stopAnimation"
-}, {
-name: "bar",
-className: "enyo-progress-bar-inner"
-}, {
-name: "client"
-} ],
-create: function() {
-this.inherited(arguments), this.contentChanged();
-},
-contentChanged: function() {
-this.$.client.setContent(this.content);
-},
-layoutKindChanged: function() {
-this.$.client.align = this.align, this.$.client.pack = this.pack, this.$.client.setLayoutKind(this.layoutKind);
-},
-setPositionImmediate: function(a) {
-var b = this.animatePosition;
-this.animatePosition = !1, this.setPosition(a), this.animatePosition = b;
-},
-setPosition: function(a) {
-this.$.animator.stop();
-var b = this.position;
-this.position = a, this.positionChanged(b);
-},
-applyPosition: function() {
-var a = this.calcPercent(this.position);
-this.lastPosition >= 0 && this.animatePosition && this.canAnimate() ? this.$.animator.play(this.calcPercent(this.lastPosition), a) : this.renderPosition(a);
-},
-renderPosition: function(a) {
-this.$.bar.applyStyle("visibility", a <= 0 ? "hidden" : "visible"), this.$.bar.applyStyle("width", a + "%");
-},
-renderPositionDirect: function(a, b) {
-a.visibility = b <= 0 ? "hidden" : "visible", a.width = b + "%";
-},
-canAnimate: function() {
-return this.$.bar.hasNode();
-},
-beginAnimation: function(a, b, c) {
-this.$.bar.domStyles.visibility = c <= 0 ? "hidden" : "visible", this.$.bar.domStyles.width = c + "%", this.$.bar.hasNode() && (a.setNode(this.$.bar.node), a.style = this.$.bar.node.style, this.doBeginAnimation());
-},
-stepAnimation: function(a, b) {
-this.renderPositionDirect(a.style, b);
-},
-endAnimation: function(a, b) {
-this.completeAnimation(a, b);
-},
-stopAnimation: function(a, b, c, d) {
-a.setNode(null), this.completeAnimation(a, d);
-},
-completeAnimation: function(a, b) {
-this.renderPositionDirect(a.style, b), this.doEndAnimation();
-},
-forceBeginAnimation: function(a, b) {
-this.beginAnimation(this.$.animator, a, b);
-},
-forceStepAnimation: function(a) {
-this.stepAnimation(this.$.animator, a);
-},
-forceCompleteAnimation: function(a) {
-this.completeAnimation(this.$.animator, a);
-}
+	name: "enyo.ProgressBar",
+	kind: enyo.Progress,
+	className: "enyo-progress-bar",
+	domAttributes:{role:"progressbar"},
+	published: {
+		/** Controls whether progress changes are animated. */
+		animatePosition: true
+	},
+	events: {
+		onBeginAnimation: "",
+		onEndAnimation: ""
+	},
+	//* @protected
+	chrome: [
+		{name: "animator", kind: enyo.Animator, onBegin: "beginAnimation", onAnimate: "stepAnimation", onEnd: "endAnimation", onStop: "stopAnimation"},
+		{name: "bar", className: "enyo-progress-bar-inner"},
+		{name: "client"}
+	],
+	create: function() {
+		this.inherited(arguments);
+		this.contentChanged();
+	},
+	contentChanged: function() {
+		this.$.client.setContent(this.content);
+	},
+	layoutKindChanged: function() {
+		this.$.client.align = this.align;
+		this.$.client.pack = this.pack;
+		this.$.client.setLayoutKind(this.layoutKind);
+	},
+	//* @public
+	/**
+	Set position immediately to the given position, bypassing animation.
+	*/
+	setPositionImmediate: function(inPosition) {
+		var ap = this.animatePosition;
+		this.animatePosition = false;
+		try{this.setPosition(inPosition);}finally{this.animatePosition=ap;}
+	},
+	//* @protected
+	setPosition: function(inPosition) {
+		// Preserve the currently displayed position across rapid updates.
+		var current=this._displayPercent;
+		this.$.animator.stop();
+		this._displayPercent=current;
+		var l=this.position;
+		this.position=inPosition;
+		this.positionChanged(l);
+		if(l===this.position&&!this.$.animator.isAnimating()){
+			this._displayPercent=this.calcPercent(this.position);this.renderPosition(this._displayPercent);
+		}
+	},
+	applyPosition: function() {
+		var p = this.calcPercent(this.position);
+		var reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+		if(typeof this._displayPercent==="number"&&this.animatePosition&&!reduced&&this.canAnimate()&&this._displayPercent!==p){
+			this.$.animator.play(this._displayPercent,p);
+		}else{
+			this._displayPercent=p;this.renderPosition(p);
+		}
+	},
+	positionChanged:function(inOld){
+		this.inherited(arguments);
+		this.setAttribute("aria-valuemin",String(this.minimum));
+		this.setAttribute("aria-valuemax",String(Math.max(Number(this.minimum),Number(this.maximum))));
+		this.setAttribute("aria-valuenow",String(this.position));
+	},
+	renderPosition: function(inPercent) {
+		this.$.bar.applyStyle("visibility", inPercent <= 0 ? "hidden" : "visible");
+		this.$.bar.applyStyle("width",  inPercent + "%");
+	},
+	renderPositionDirect: function(inDomStyle, inPercent) {
+		inDomStyle.visibility = inPercent <= 0 ? "hidden" : "visible";
+		inDomStyle.width = inPercent + "%";
+	},
+	canAnimate: function() {
+		return this.$.bar.hasNode();
+	},
+	beginAnimation: function(inSender, inStart, inEnd) {
+		this.$.bar.domStyles.visibility = inEnd <= 0 ? "hidden" : "visible";
+		this.$.bar.domStyles.width = inEnd + "%";
+		if (this.$.bar.hasNode()) {
+			inSender.setNode(this.$.bar.node);
+			inSender.style = this.$.bar.node.style;
+			this.doBeginAnimation();
+		}
+	},
+	stepAnimation: function(inSender, inValue) {
+		this._displayPercent=inValue;
+		if(inSender.style)this.renderPositionDirect(inSender.style,inValue);
+	},
+	endAnimation: function(inSender, inValue) {
+		this.completeAnimation(inSender, inValue);
+	},
+	stopAnimation: function(inSender, inValue, inStart, inEnd) {
+		inSender.setNode(null);
+		this.completeAnimation(inSender, inEnd);
+	},
+	completeAnimation: function(inSender, inValue) {
+		this._displayPercent=inValue;
+		if(inSender.style)this.renderPositionDirect(inSender.style,inValue);
+		if(!this.destroyed)this.doEndAnimation();
+	},
+	forceBeginAnimation: function(inStart, inEnd) {
+		this.beginAnimation(this.$.animator, inStart, inEnd);
+	},
+	forceStepAnimation: function(inValue) {
+		this.stepAnimation(this.$.animator, inValue);
+	},
+	forceCompleteAnimation: function(inValue) {
+		this.completeAnimation(this.$.animator, inValue);
+	}
 });
 
 // palm/controls/progress/ProgressBarItem.js
@@ -11556,217 +11876,293 @@ this.inherited(arguments), this.$.bar.setClassName("enyo-progress-bar-item-inner
 
 // palm/controls/progress/ProgressButton.js
 
+/**
+A progress bar that looks like a list item.
+
+	{kind: "ProgressButton"}
+
+See <a href="#enyo.Progress">Progress</a> for usage examples.
+*/
 enyo.kind({
-name: "enyo.ProgressButton",
-kind: enyo.ProgressBar,
-className: "enyo-progress-button",
-events: {
-onCancel: ""
-},
-published: {
-cancelable: !0
-},
-chrome: [ {
-name: "animator",
-kind: enyo.Animator,
-onBegin: "beginAnimation",
-onAnimate: "stepAnimation",
-onEnd: "endAnimation",
-onStop: "stopAnimation"
-}, {
-name: "bar",
-className: "enyo-progress-button-inner"
-}, {
-className: "enyo-fit",
-kind: "HFlexBox",
-components: [ {
-name: "client",
-flex: 1,
-align: "center",
-layoutKind: "HFlexLayout",
-className: "enyo-progress-button-client"
-}, {
-name: "cancelButton",
-className: "enyo-progress-button-cancel",
-requiresDomMousedown: !0,
-onclick: "doCancel"
-} ]
-} ],
-create: function() {
-this.inherited(arguments), this.cancelableChanged();
-},
-cancelableChanged: function() {
-this.$.cancelButton.setShowing(this.cancelable);
-}
+	name: "enyo.ProgressButton",
+	kind: enyo.ProgressBar,
+	className: "enyo-progress-button",
+	events: {
+		onCancel: "" //* Sent when cancel button is clicked.
+	},
+	published: {
+		cancelable: true
+	},
+	chrome: [
+		{name: "animator", kind: enyo.Animator, onBegin: "beginAnimation", onAnimate: "stepAnimation", onEnd: "endAnimation", onStop: "stopAnimation"},
+		{name: "bar", className: "enyo-progress-button-inner"},
+		{className: "enyo-fit", kind: "HFlexBox", components: [
+			{name: "client", flex:1, align:"center", layoutKind:"HFlexLayout", className: "enyo-progress-button-client"},
+			{name:"cancelButton",kind:"enyo.MotionButton",className:"enyo-progress-button-cancel",domAttributes:{type:"button","aria-label":enyo._$L("Cancel")},requiresDomMousedown:true,onclick:"doCancel",style:"border:0;padding:0;cursor:pointer;"}
+		]}
+	],
+	//* @protected
+	create: function() {
+		this.inherited(arguments);
+		this.cancelableChanged();
+	},
+	cancelableChanged: function() {
+		this.$.cancelButton.setShowing(this.cancelable);
+	}
 });
 
 // palm/controls/progress/Slider.js
 
+/**
+A control that presents a range of selection options in the form of a horizontal
+slider with a control knob that can be tapped and dragged to the desired
+location.
+
+	{kind: "Slider", onChanging: "sliderChanging", onChange: "sliderChange"}
+
+The onChanging event is fired when dragging the control knob. The onChange
+event is fired when the position is set, either by finishing a drag or by
+tapping the bar.
+*/
 enyo.kind({
-name: "enyo.Slider",
-kind: enyo.ProgressBar,
-className: "enyo-slider",
-published: {
-tapPosition: !0
-},
-events: {
-onChange: "",
-onChanging: ""
-},
-chrome: [ {
-name: "animator",
-kind: enyo.Animator,
-onBegin: "beginAnimation",
-onAnimate: "stepAnimation",
-onEnd: "endAnimation",
-onStop: "stopAnimation"
-}, {
-className: "enyo-slider-progress",
-components: [ {
-name: "bar",
-className: "enyo-slider-inner",
-components: [ {
-name: "button",
-kind: "CustomButton",
-caption: " ",
-toggle: !0,
-allowDrag: !0,
-className: "enyo-slider-button"
-} ]
-} ]
-}, {
-name: "client"
-} ],
-positionChanged: function(a) {
-this.handlingDrag && !this.dragChange ? this.position = a : this.inherited(arguments);
-},
-renderPosition: function(a) {
-this.$.button.applyStyle("left", a + "%");
-},
-renderPositionDirect: function(a, b) {
-a.left = b + "%";
-},
-canAnimate: function() {
-return this.$.button.hasNode();
-},
-beginAnimation: function(a, b, c) {
-this.$.button.domStyles.left = c + "%", this.$.button.hasNode() && (a.setNode(this.$.button.node), a.style = this.$.button.node.style), this.doBeginAnimation();
-},
-calcWidth: function() {
-var a = this.$.bar.hasNode();
-return a.offsetWidth;
-},
-calcEventPosition: function(a) {
-var b = this.$.bar.getOffset(), c = a - b.left;
-return c / this.calcWidth() * (this.maximum - this.minimum) + this.minimum;
-},
-dragstartHandler: function(a, b) {
-return this.handlingDrag = !0, this._width = this.calcWidth(), this.$.button.setDown(!0), !0;
-},
-dragHandler: function(a, b) {
-if (this.handlingDrag) {
-var c = this.calcEventPosition(b.pageX);
-this.dragChange = !0, this.setPositionImmediate(c), this.dragChange = !1, this.doChanging(this.position);
-}
-},
-dragfinishHandler: function(a, b) {
-this.handlingDrag && (this.toggleButtonUp(), this.doChange(this.position), this.handlingDrag = !1, b.preventClick());
-},
-completeAnimation: function(a, b) {
-this.inherited(arguments), this._clicked && (this._clicked = !1, a.setNode(null), this.doChange(this.position));
-},
-clickHandler: function(a, b) {
-if (this.tapPosition && b.dispatchTarget != this.$.button) {
-this.$.animator.stop();
-var c = this.calcEventPosition(b.pageX);
-this._clicked = !0, this.setPosition(c), this.animatePosition || this.doChange(this.position);
-}
-},
-mouseupHandler: function() {
-this.toggleButtonUp();
-},
-toggleButtonUp: function() {
-this.$.button.setDown(!1);
-}
+	name: "enyo.Slider",
+	kind: enyo.ProgressBar,
+	className: "enyo-slider",
+	domAttributes:{role:"slider",tabindex:"0","aria-orientation":"horizontal"},
+	published: {
+		/** Controls whether position may be set by tapping
+		an arbitrary position on the bar.  If false, position may only be set by dragging the knob. */
+		tapPosition: true,
+		disabled:false
+	},
+	events: {
+		onChange: "",
+		onChanging: ""
+	},
+	chrome: [
+		{name: "animator", kind: enyo.Animator, onBegin: "beginAnimation", onAnimate: "stepAnimation", onEnd: "endAnimation", onStop: "stopAnimation"},
+		// FIXME: this node exists so our entire height can encompass the margin used for centering this div
+		{className: "enyo-slider-progress", components: [
+			{name: "bar", className: "enyo-slider-inner", components: [
+				// NOTE: using a toggle so that mouseout doesn't abort down state
+				// manually setting down/up when dragging and on mouseup.
+				{name: "button", kind: "CustomButton", caption: " ", toggle: true, allowDrag: true, className: "enyo-slider-button"}
+			]}
+		]},
+		{name: "client"}
+	],
+	//* @protected
+	create:function(){this.inherited(arguments);this.disabledChanged();},
+	disabledChanged:function(){
+		this.setAttribute("aria-disabled",String(!!this.disabled));
+		this.setAttribute("tabindex",this.disabled?"-1":"0");
+		this.$.button.setDisabled(this.disabled);
+		if(this.disabled){this.handlingDrag=false;this.dragChange=false;this.toggleButtonUp();}
+	},
+	keydownHandler:function(inSender,e){
+		if(this.disabled||e.altKey||e.ctrlKey||e.metaKey)return;
+		var step=Number(this.snap)>0?Number(this.snap):this.calcRange()/100||1,p=this.position;
+		switch(e.key){
+			case "ArrowLeft":case "ArrowDown":p-=step;break;
+			case "ArrowRight":case "ArrowUp":p+=step;break;
+			case "Home":p=this.minimum;break;
+			case "End":p=this.maximum;break;
+			case "PageDown":p-=step*10;break;
+			case "PageUp":p+=step*10;break;
+			default:return;
+		}
+		e.preventDefault();var old=this.position;this.setPositionImmediate(p);
+		if(this.position!==old)this.doChange(this.position);
+		return true;
+	},
+	positionChanged: function(inOldPosition) {
+		// disallow position changes not a result of dragging while control is dragging
+		if (this.handlingDrag && !this.dragChange) {
+			this.position = inOldPosition;
+		} else {
+			this.inherited(arguments);
+		}
+	},
+	renderPosition: function(inPercent) {
+		this.$.button.applyStyle("left",  inPercent + "%");
+	},
+	renderPositionDirect: function(inDomStyle, inPercent) {
+		inDomStyle.left = inPercent + "%";
+	},
+	canAnimate: function() {
+		return this.$.button.hasNode();
+	},
+	beginAnimation: function(inSender, inStart, inEnd) {
+		this.$.button.domStyles.left = inEnd + "%";
+		if (this.$.button.hasNode()) {
+			inSender.setNode(this.$.button.node);
+			inSender.style = this.$.button.node.style;
+		}
+		this.doBeginAnimation();
+	},
+	calcWidth: function() {
+		var n = this.$.bar.hasNode();
+		return n?n.offsetWidth:0;
+	},
+	calcEventPosition: function(inX) {
+		var o = this.$.bar.getOffset();
+		var x = inX - o.left;
+		var width=this.calcWidth();return width?this.calcPositionByPercent(100*x/width):this.position;
+	},
+	// drag processing
+	dragstartHandler: function(inSender, inEvent) {
+		if(this.disabled)return;
+		this.handlingDrag = true;
+		this._width = this.calcWidth();
+		this.$.button.setDown(true);
+		return true;
+	},
+	dragHandler: function(inSender, inEvent) {
+		if (this.handlingDrag) {
+			var p = this.calcEventPosition(inEvent.pageX);
+			this.dragChange = true;
+			this.setPositionImmediate(p);
+			this.dragChange = false;
+			this.doChanging(this.position);
+		}
+	},
+	dragfinishHandler: function(inSender, inEvent) {
+		if (this.handlingDrag) {
+			this.toggleButtonUp();
+			this.doChange(this.position);
+			this.handlingDrag = false;
+			inEvent.preventClick();
+		}
+	},
+	//
+	completeAnimation: function(inSender, inValue) {
+		this.inherited(arguments);
+		if (this._clicked) {
+			this._clicked = false;
+			inSender.setNode(null);
+			this.doChange(this.position);
+		}
+	},
+	clickHandler: function(inSender, e) {
+		if (!this.disabled && this.tapPosition && (e.dispatchTarget != this.$.button)) {
+			this.$.animator.stop();
+			var p = this.calcEventPosition(e.pageX);
+			this._clicked = true;
+			this.setPosition(p);
+			if(this._clicked&&!this.$.animator.isAnimating()){
+				this._clicked=false;
+				this.doChange(this.position);
+			}
+		}
+	},
+	mouseupHandler: function() {
+		this.toggleButtonUp();
+	},
+	toggleButtonUp: function() {
+		this.$.button.setDown(false);
+	}
 });
 
 // palm/controls/progress/ProgressSlider.js
 
+/**
+A control that combines a <a href="#enyo.Slider">Slider</a> with a
+<a href="#enyo.ProgressBar">ProgressBar</a>.
+
+	{kind: "ProgressSlider"}
+
+The lockBar, barPosition, barMinimum, and barMaximum properties can be used
+to constrain user input. The barPosition, barMinimum, and barMaximum properties
+are only active when lockBar is true.
+
+For example, to make a progress slider that allows dragging between 50 and 70,
+do this:
+
+	{kind: "ProgressSlider", lockBar: true, barMinimum: 50, barMaximum: 70}
+
+To make a progress slider that snaps to multiples of 10, do this:
+
+	{kind: "ProgressSlider", lockBar: true, snap: 10}
+*/
 enyo.kind({
-name: "enyo.ProgressSlider",
-kind: enyo.Slider,
-published: {
-lockBar: !1,
-barPosition: 0,
-altBarPosition: 0,
-barMinimum: 0,
-barMaximum: 100
-},
-chrome: [ {
-name: "animator",
-kind: enyo.Animator,
-onBegin: "beginAnimation",
-onAnimate: "stepAnimation",
-onEnd: "endAnimation",
-onStop: "stopAnimation"
-}, {
-className: "enyo-progressslider-progress",
-components: [ {
-name: "bar",
-kind: enyo.ProgressBar,
-className: "enyo-progress-slider",
-components: [ {
-name: "altBar",
-className: "enyo-progress-slider-alt-bar"
-}, {
-name: "button",
-kind: "CustomButton",
-caption: " ",
-toggling: !0,
-allowDrag: !0,
-className: "enyo-slider-button"
-} ]
-} ]
-}, {
-name: "client"
-} ],
-create: function() {
-this.inherited(arguments), this.barMinimumChanged(), this.barMaximumChanged(), this.barPositionChanged();
-},
-barPositionChanged: function() {
-this.$.bar.setPosition(this.lockBar ? this.position : this.barPosition);
-},
-altBarPositionChanged: function() {
-var a = this.$.bar.calcPercent(this.altBarPosition);
-this.$.altBar.applyStyle("visibility", a <= 0 ? "hidden" : "visible"), this.$.altBar.applyStyle("width", a + "%");
-},
-barMinimumChanged: function() {
-this.$.bar.setMinimum(this.lockBar ? this.minimum : this.barMinimum);
-},
-barMaximumChanged: function() {
-this.$.bar.setMaximum(this.lockBar ? this.maximum : this.barMaximum);
-},
-renderPosition: function(a) {
-this.inherited(arguments), this.lockBar && this.$.bar.renderPosition(a);
-},
-positionChanged: function(a) {
-this.inherited(arguments), this.lockBar && a !== undefined && !this.$.animator.isAnimating() && this.$.bar.setPositionImmediate(this.position);
-},
-lockBarChanged: function() {
-this.lockBar && (this.$.bar.setMaximum(this.maximum), this.$.bar.setMinimum(this.minimum), this.$.bar.setPositionImmediate(this.position));
-},
-canAnimate: function() {
-return this.inherited(arguments) && this.$.bar.canAnimate();
-},
-beginAnimation: function(a, b, c) {
-this.inherited(arguments), this.lockBar && this.$.bar.forceBeginAnimation(b, c);
-},
-stepAnimation: function(a, b) {
-this.inherited(arguments), this.lockBar && this.$.bar.forceStepAnimation(b);
-},
-completeAnimation: function(a, b) {
-this.inherited(arguments), this.lockBar && this.$.bar.forceCompleteAnimation(b);
-}
+	name: "enyo.ProgressSlider",
+	kind: enyo.Slider,
+	published: {
+		lockBar: false,
+		barPosition: 0,
+		altBarPosition: 0,
+		barMinimum: 0,
+		barMaximum: 100
+	},
+	chrome: [
+		{name: "animator", kind: enyo.Animator, onBegin: "beginAnimation", onAnimate: "stepAnimation", onEnd: "endAnimation", onStop: "stopAnimation"},
+		{className: "enyo-progressslider-progress", components: [
+			{name: "bar", kind: enyo.ProgressBar, className: "enyo-progress-slider", components: [
+				{name: "altBar", className: "enyo-progress-slider-alt-bar"},
+				{name: "button", kind: "CustomButton", caption: " ", toggling: true, allowDrag: true, className: "enyo-slider-button"}
+			]}
+		]},
+		{name: "client"}
+	],
+	//* @protected
+	create: function() {
+		this.inherited(arguments);
+		this.barMinimumChanged();
+		this.barMaximumChanged();
+		this.barPositionChanged();this.altBarPositionChanged();
+	},
+	barPositionChanged: function() {
+		this.$.bar.setPosition(this.lockBar ? this.position : this.barPosition);
+	},
+	altBarPositionChanged: function() {
+		var pct = this.$.bar.calcPercent(this.altBarPosition);
+		this.$.altBar.applyStyle("visibility", pct <= 0 ? "hidden" : "visible");
+		this.$.altBar.applyStyle("width",  pct + "%");
+	},
+	barMinimumChanged: function() {
+		this.$.bar.setMinimum(this.lockBar ? this.minimum : this.barMinimum);
+	},
+	barMaximumChanged: function() {
+		this.$.bar.setMaximum(this.lockBar ? this.maximum : this.barMaximum);
+	},
+	renderPosition: function(inPercent) {
+		this.inherited(arguments);
+		if (this.lockBar) {
+			this.$.bar.renderPosition(inPercent);
+		}
+	},
+	positionChanged: function(inOldPosition) {
+		this.inherited(arguments);
+		if (this.lockBar && inOldPosition !== undefined && !this.$.animator.isAnimating()) {
+			this.$.bar.setPositionImmediate(this.position);
+		}
+	},
+	lockBarChanged: function() {
+		this.barMinimumChanged();this.barMaximumChanged();
+		this.$.bar.setPositionImmediate(this.lockBar?this.position:this.barPosition);
+		this.altBarPositionChanged();
+	},
+	canAnimate: function() {
+		return this.inherited(arguments) && this.$.bar.canAnimate();
+	},
+	beginAnimation: function(inSender, inStart, inEnd) {
+		this.inherited(arguments);
+		if (this.lockBar) {
+			this.$.bar.forceBeginAnimation(inStart, inEnd);
+		}
+	},
+	stepAnimation: function(inSender, inValue) {
+		this.inherited(arguments);
+		if (this.lockBar) {
+			this.$.bar.forceStepAnimation(inValue);
+		}
+	},
+	completeAnimation: function(inSender, inValue) {
+		this.inherited(arguments);
+		if (this.lockBar) {
+			this.$.bar.forceCompleteAnimation(inValue);
+		}
+	}
 });
 
 // palm/controls/ConfirmPrompt.js

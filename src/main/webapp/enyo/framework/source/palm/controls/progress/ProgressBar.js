@@ -10,6 +10,7 @@ enyo.kind({
 	name: "enyo.ProgressBar",
 	kind: enyo.Progress,
 	className: "enyo-progress-bar",
+	domAttributes:{role:"progressbar"},
 	published: {
 		/** Controls whether progress changes are animated. */
 		animatePosition: true
@@ -43,24 +44,35 @@ enyo.kind({
 	setPositionImmediate: function(inPosition) {
 		var ap = this.animatePosition;
 		this.animatePosition = false;
-		this.setPosition(inPosition);
-		this.animatePosition = ap;
+		try{this.setPosition(inPosition);}finally{this.animatePosition=ap;}
 	},
 	//* @protected
 	setPosition: function(inPosition) {
-		// complete any animation before next change.
+		// Preserve the currently displayed position across rapid updates.
+		var current=this._displayPercent;
 		this.$.animator.stop();
-		var l = this.position;
-		this.position = inPosition;
+		this._displayPercent=current;
+		var l=this.position;
+		this.position=inPosition;
 		this.positionChanged(l);
+		if(l===this.position&&!this.$.animator.isAnimating()){
+			this._displayPercent=this.calcPercent(this.position);this.renderPosition(this._displayPercent);
+		}
 	},
 	applyPosition: function() {
 		var p = this.calcPercent(this.position);
-		if ((this.lastPosition >= 0) && this.animatePosition /*&& !this.$.animator.isAnimating()*/ && this.canAnimate()) {
-			this.$.animator.play(this.calcPercent(this.lastPosition), p);
-		} else {
-			this.renderPosition(p);
+		var reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+		if(typeof this._displayPercent==="number"&&this.animatePosition&&!reduced&&this.canAnimate()&&this._displayPercent!==p){
+			this.$.animator.play(this._displayPercent,p);
+		}else{
+			this._displayPercent=p;this.renderPosition(p);
 		}
+	},
+	positionChanged:function(inOld){
+		this.inherited(arguments);
+		this.setAttribute("aria-valuemin",String(this.minimum));
+		this.setAttribute("aria-valuemax",String(Math.max(Number(this.minimum),Number(this.maximum))));
+		this.setAttribute("aria-valuenow",String(this.position));
 	},
 	renderPosition: function(inPercent) {
 		this.$.bar.applyStyle("visibility", inPercent <= 0 ? "hidden" : "visible");
@@ -83,7 +95,8 @@ enyo.kind({
 		}
 	},
 	stepAnimation: function(inSender, inValue) {
-		this.renderPositionDirect(inSender.style, inValue);
+		this._displayPercent=inValue;
+		if(inSender.style)this.renderPositionDirect(inSender.style,inValue);
 	},
 	endAnimation: function(inSender, inValue) {
 		this.completeAnimation(inSender, inValue);
@@ -93,8 +106,9 @@ enyo.kind({
 		this.completeAnimation(inSender, inEnd);
 	},
 	completeAnimation: function(inSender, inValue) {
-		this.renderPositionDirect(inSender.style, inValue);
-		this.doEndAnimation();
+		this._displayPercent=inValue;
+		if(inSender.style)this.renderPositionDirect(inSender.style,inValue);
+		if(!this.destroyed)this.doEndAnimation();
 	},
 	forceBeginAnimation: function(inStart, inEnd) {
 		this.beginAnimation(this.$.animator, inStart, inEnd);

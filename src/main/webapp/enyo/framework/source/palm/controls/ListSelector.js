@@ -49,6 +49,7 @@ enyo.kind({
 			kind: "PopupList",
 			onSelect: "popupSelect",
 			onBeforeOpen: "popupBeforeOpen",
+			onClose:"popupClosed",
 			onSetupItem: "popupSetupItem",
 			defaultKind: this.itemKind
 		});
@@ -57,22 +58,19 @@ enyo.kind({
 		this.valueChanged();
 	},
 	valueChanged: function(inOldValue) {
-		if (this.value === undefined && this.items.length) {
-			this.value = this.popup.fetchValue(0);
+		var i=this.popup.fetchIndexByValue(this.value);
+		if(i===undefined){
+			var previous=this.popup.fetchIndexByValue(inOldValue);
+			i=previous!==undefined?previous:(this.items.length?0:undefined);
 		}
-		if (this.value != inOldValue) {
-			var i = this.popup.fetchIndexByValue(this.value);
-			// disallow changes to invalid values
-			if (i === undefined) {
-				this.value = inOldValue;
-			} else {
-				this.popup.selected = i;
-				var item = this.items[i];
-				item = enyo.isString(item) ? {caption: item} : item;
-				this.updateItem(item);
-				this.updateSelected(i, this.popup.fetchIndexByValue(inOldValue));
-			}
+		if(i===undefined){
+			this.value=undefined;this.popup.selected=null;this.item.setShowing(false);return;
 		}
+		var old=this.popup.selected;
+		this.value=this.popup.fetchValue(i);this.popup.selected=i;
+		var item=this.items[i];
+		this.updateItem(enyo.isString(item)?{caption:item}:item);
+		if(old!==i)this.updateSelected(i,old);
 	},
 	popupSetupItem: function(inSender, inItem, inRowIndex, inRowItem) {
 		inItem.setIcon(inRowItem.icon);
